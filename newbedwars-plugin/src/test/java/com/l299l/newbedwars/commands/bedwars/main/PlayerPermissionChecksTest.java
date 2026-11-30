@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.main;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.join.ArenaJoinService;
 import com.l299l.newbedwars.commands.bedwars.SubCommand;
@@ -42,7 +43,7 @@ class PlayerPermissionChecksTest {
 
     private void assertDenied(SubCommand cmd, String... args) {
         cmd.perform(player, args, null);
-        verify(messages).send(player, "NoPermissions");
+        verify(messages).send(player, Msg.NO_PERMISSIONS);
         verifyNoMoreInteractions(messages);
     }
 
@@ -79,7 +80,7 @@ class PlayerPermissionChecksTest {
     @Test
     void joinNeedsPermission() {
         assertFalse(ArenaJoinService.mayJoin(player));
-        verify(messages).send(player, "NoPermissions");
+        verify(messages).send(player, Msg.NO_PERMISSIONS);
         verify(player).hasPermission("newbedwars.bw.join");
     }
 
@@ -88,6 +89,6 @@ class PlayerPermissionChecksTest {
         when(player.isOp()).thenReturn(true);
         when(messages.getMsg(any(Player.class), anyString())).thenReturn("");
         new HelpCommand(p -> Map.of()).perform(player, new String[]{"help"}, null);
-        verify(messages, never()).send(player, "NoPermissions");
+        verify(messages, never()).send(player, Msg.NO_PERMISSIONS);
     }
 }

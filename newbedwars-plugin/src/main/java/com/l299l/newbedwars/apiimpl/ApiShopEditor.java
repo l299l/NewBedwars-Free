@@ -1,11 +1,15 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.api.shop.ArenaShops;
 import com.l299l.newbedwars.api.shop.ItemTexts;
 import com.l299l.newbedwars.api.shop.ShopEditor;
 import com.l299l.newbedwars.api.shop.ShopGui;
 import com.l299l.newbedwars.api.shop.ShopItem;
 import com.l299l.newbedwars.api.shop.ShopOptions;
 import com.l299l.newbedwars.api.shop.ShopResult;
+import com.l299l.newbedwars.api.shop.UpgradePrice;
+import com.l299l.newbedwars.api.shop.UpgradeTier;
 import com.l299l.newbedwars.arena.shops.editor.ShopEditService;
 
 import java.util.List;
@@ -13,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
+import java.util.logging.Level;
 
 public final class ApiShopEditor implements ShopEditor {
 
@@ -25,7 +30,7 @@ public final class ApiShopEditor implements ShopEditor {
             try {
                 return action.get();
             } catch (RuntimeException e) {
-                com.l299l.newbedwars.NewBedwars.plugin.getLogger().log(java.util.logging.Level.SEVERE, "Shop editor change failed", e);
+                NewBedwars.plugin.getLogger().log(Level.SEVERE, "Shop editor change failed", e);
                 return new ShopResult(ShopResult.Code.FAILED, String.valueOf(e.getMessage()));
             }
         });
@@ -87,7 +92,7 @@ public final class ApiShopEditor implements ShopEditor {
     }
 
     @Override
-    public CompletableFuture<List<com.l299l.newbedwars.api.shop.ArenaShops>> getArenaShops() {
+    public CompletableFuture<List<ArenaShops>> getArenaShops() {
         return run(ShopEditService::arenaShops);
     }
 
@@ -102,12 +107,12 @@ public final class ApiShopEditor implements ShopEditor {
     }
 
     @Override
-    public CompletableFuture<List<com.l299l.newbedwars.api.shop.UpgradePrice>> getUpgradePrices() {
+    public CompletableFuture<List<UpgradePrice>> getUpgradePrices() {
         return run(ShopEditService::upgradePrices);
     }
 
     @Override
-    public CompletableFuture<ShopResult> saveUpgradePrices(String upgrade, List<com.l299l.newbedwars.api.shop.UpgradeTier> tiers) {
+    public CompletableFuture<ShopResult> saveUpgradePrices(String upgrade, List<UpgradeTier> tiers) {
         return change(() -> ShopEditService.saveUpgradePrices(upgrade, tiers));
     }
 }

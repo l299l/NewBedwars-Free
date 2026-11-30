@@ -1,6 +1,6 @@
 # NewBedwars
 
-NewBedwars is a free Bedwars plugin for **Paper 1.17 to 26.x**. Arenas are built and configured in-game, the shop, scoreboards and boss bars are YAML files, and the same plugin runs on a single server or behind a Velocity proxy. PlaceholderAPI, WorldEdit and Citizens are supported but never required.
+NewBedwars is a free Bedwars plugin for **Paper 1.21.4 to 26.x**. Arenas are built and configured in-game, the shop, scoreboards and boss bars are YAML files, and the same plugin runs on a single server or behind a Velocity proxy. PlaceholderAPI, WorldEdit and Citizens are supported but never required.
 
 [:material-download: Download on Modrinth](https://modrinth.com/plugin/new-bedwars){ .md-button .md-button--primary }
 [:material-rocket-launch: Get started](installation.md){ .md-button }

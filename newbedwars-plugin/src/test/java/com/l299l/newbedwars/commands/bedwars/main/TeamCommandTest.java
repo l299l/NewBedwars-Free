@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.main;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -7,6 +9,7 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.arena.team.TeamSelectorManager;
+import com.l299l.newbedwars.commands.bedwars.SubCommand;
 import com.l299l.newbedwars.config.Messages;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -90,10 +93,10 @@ class TeamCommandTest {
     @Test
     void noArenaOrNoManagerSendsNotNow() {
         cmd.perform(player, new String[]{"team"}, null);
-        verify(messages).send(player, "TeamSelectorNotNow");
+        verify(messages).send(player, Msg.TEAM_SELECTOR_NOT_NOW);
         setInstance(null);
         cmd.perform(player, new String[]{"team", "red"}, arena);
-        verify(messages, times(2)).send(player, "TeamSelectorNotNow");
+        verify(messages, times(2)).send(player, Msg.TEAM_SELECTOR_NOT_NOW);
     }
 
     @Test
@@ -118,7 +121,7 @@ class TeamCommandTest {
     @Test
     void unknownTeamSendsUnknownTeamMessage() {
         cmd.perform(player, new String[]{"team", "green"}, arena);
-        verify(messages).send(player, "TeamSelectorUnknownTeam", Map.of("/team/", "green"));
+        verify(messages).send(player, Msg.TEAM_SELECTOR_UNKNOWN_TEAM, RenderContext.of(player).withText("team", "green"));
         verify(manager, never()).pick(any(), any(), anyString());
     }
 
@@ -129,7 +132,7 @@ class TeamCommandTest {
         rules.TeamSelection = false;
         when(arena.getGamerules()).thenReturn(rules);
         cmd.perform(player, new String[]{"team"}, arena);
-        verify(messages).send(player, "TeamSelectorDisabled");
+        verify(messages).send(player, Msg.TEAM_SELECTOR_DISABLED);
         assertFalse(real.canPickNow(player, arena));
     }
 
@@ -143,7 +146,7 @@ class TeamCommandTest {
         when(arena.isPlayerInArena(player)).thenReturn(true);
         when(arena.status()).thenReturn(GameStatus.playing);
         cmd.perform(player, new String[]{"team", "red"}, arena);
-        verify(messages).send(player, "TeamSelectorNotNow");
+        verify(messages).send(player, Msg.TEAM_SELECTOR_NOT_NOW);
     }
 
     @Test

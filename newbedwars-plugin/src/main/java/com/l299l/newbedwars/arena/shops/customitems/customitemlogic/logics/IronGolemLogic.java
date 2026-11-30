@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogic;
@@ -7,7 +8,12 @@ import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.LogicType;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.arena.shops.NpcNames;
+import com.l299l.newbedwars.config.Messages;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextRenderer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Entity;
@@ -45,7 +51,7 @@ public class IronGolemLogic implements CustomLogic {
         String pdcKey = arena.getArenaName() + ":" + team.getName();
 
         if (!allowsMultipleGolems(arena) && hasActiveGolem(pdcKey)) {
-            NewBedwars.plugin.getMessages().send(player, "GolemAlreadyActive");
+            NewBedwars.plugin.getMessages().send(player, Msg.GOLEM_ALREADY_ACTIVE);
             return false;
         }
 
@@ -60,7 +66,7 @@ public class IronGolemLogic implements CustomLogic {
         golem.getPersistentDataContainer().set(TEAM_GOLEM_KEY, PersistentDataType.STRING, pdcKey);
         golem.getPersistentDataContainer().set(GOLEM_OWNER_KEY, PersistentDataType.STRING, player.getUniqueId().toString());
 
-        golem.setCustomName(golemName(team, lifetime));
+        golem.customName(golemName(team, lifetime));
 
         new BukkitRunnable() {
             long remaining = lifetime;
@@ -68,7 +74,7 @@ public class IronGolemLogic implements CustomLogic {
             public void run() {
                 if (!golem.isValid()) { cancel(); return; }
                 remaining--;
-                golem.setCustomName(golemName(team, remaining));
+                golem.customName(golemName(team, remaining));
             }
         }.runTaskTimer(NewBedwars.plugin, 20L, 20L);
 
@@ -102,13 +108,13 @@ public class IronGolemLogic implements CustomLogic {
         return true;
     }
 
-    private static String golemName(Team team, long seconds) {
-        String timeColor;
-        if (seconds > 90) timeColor = ChatColor.GREEN.toString();
-        else if (seconds > 30) timeColor = ChatColor.YELLOW.toString();
-        else timeColor = ChatColor.RED.toString();
-        return NewBedwars.plugin.getMessages().getMsgToConsole("GolemName").replace("/team/", team.getColor() + team.getDisplayName())
-                + " " + ChatColor.DARK_GRAY + "[" + timeColor + seconds + "s" + ChatColor.DARK_GRAY + "]";
+    static Component golemName(Team team, long seconds) {
+        NamedTextColor timeColor = seconds > 90 ? NamedTextColor.GREEN : seconds > 30 ? NamedTextColor.YELLOW : NamedTextColor.RED;
+        Messages messages = NewBedwars.plugin.getMessages();
+        Component name = NpcNames.teamName(Msg.GOLEM_NAME, team);
+        Component time = Component.text(seconds + messages.rawText(null, null, Msg.UNIT_SECONDS_SHORT), timeColor);
+        RenderContext ctx = RenderContext.server().with("name", name).with("seconds", time);
+        return TextRenderer.render(messages.rawText(null, null, Msg.GOLEM_COUNTDOWN_NAME), ctx);
     }
 
     private static boolean hasActiveGolem(String teamKey) {

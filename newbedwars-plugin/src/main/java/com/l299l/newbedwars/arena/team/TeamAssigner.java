@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.arena.team;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
@@ -30,7 +31,7 @@ public final class TeamAssigner {
             while (from < ordered.size()) {
                 int to = from;
                 while (to < ordered.size() && ordered.get(to).size() == ordered.get(from).size()) to++;
-                java.util.Collections.shuffle(ordered.subList(from, to), rnd);
+                Collections.shuffle(ordered.subList(from, to), rnd);
                 from = to;
             }
         }

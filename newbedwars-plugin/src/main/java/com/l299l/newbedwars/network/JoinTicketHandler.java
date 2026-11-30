@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.network;
 
+import com.l299l.newbedwars.common.protocol.payload.TargetKind;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
@@ -7,6 +9,7 @@ import com.l299l.newbedwars.common.protocol.NetMessage;
 import com.l299l.newbedwars.common.protocol.payload.JoinReject;
 import com.l299l.newbedwars.common.protocol.payload.JoinTicket;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -149,7 +152,7 @@ public final class JoinTicketHandler implements Listener {
             Player p = Bukkit.getPlayer(e.getKey());
             if (p != null && !NetworkLobbyHandler.inAnyArena(p)) {
                 plugin.getLogger().info("[Network] " + p.getName() + " got no join ticket in time, sending them to the lobby");
-                NewBedwars.plugin.getMessages().send(p, "NetworkNoTicket");
+                NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_NO_TICKET);
                 sendToLobby.accept(p);
                 if (!localLobby) lobbyRetries.put(p.getUniqueId(), new LobbyRetry(now + LOBBY_RETRY_MILLIS, LOBBY_RETRIES));
             }
@@ -164,7 +167,7 @@ public final class JoinTicketHandler implements Listener {
             if (retry.at() > now) continue;
             Player p = Bukkit.getPlayer(e.getKey());
             if (p == null || !p.isOnline() || awaiting.containsKey(e.getKey()) || NetworkLobbyHandler.inAnyArena(p)
-                    || p.getGameMode() != org.bukkit.GameMode.SPECTATOR) {
+                    || p.getGameMode() != GameMode.SPECTATOR) {
                 it.remove();
                 continue;
             }
@@ -188,11 +191,11 @@ public final class JoinTicketHandler implements Listener {
             return;
         }
         int n = players.size();
-        if (g.ticket.kind == com.l299l.newbedwars.common.protocol.payload.TargetKind.REJOIN) {
+        if (g.ticket.kind == TargetKind.REJOIN) {
             rejoin(players.get(0), g.ticket);
             return;
         }
-        if (g.ticket.kind == com.l299l.newbedwars.common.protocol.payload.TargetKind.SPECTATE) {
+        if (g.ticket.kind == TargetKind.SPECTATE) {
             spectate(players.get(0), g.ticket);
             return;
         }
@@ -221,7 +224,7 @@ public final class JoinTicketHandler implements Listener {
             plugin.getLogger().info("[Network] " + p.getName() + " is spectating arena " + arena.getArenaName());
             return;
         }
-        NewBedwars.plugin.getMessages().send(p, "SpectateFailed");
+        NewBedwars.plugin.getMessages().send(p, Msg.SPECTATE_FAILED);
         messenger.send(p, NetMessage.of(serverId, new JoinReject(t.requestId, p.getUniqueId(), t.arena, JoinReject.Reason.NOT_JOINABLE)));
         awaiting.put(p.getUniqueId(), System.currentTimeMillis() + timeoutMillis);
     }
@@ -230,11 +233,11 @@ public final class JoinTicketHandler implements Listener {
         IArena arena = t.arena == null ? null : ArenaRegistry.find(t.arena);
         if (arena != null && arena.isPlayerInArena(p) && arena.rejoin(p)) {
             awaiting.remove(p.getUniqueId());
-            NewBedwars.plugin.getMessages().send(p, "Rejoined");
+            NewBedwars.plugin.getMessages().send(p, Msg.REJOINED);
             plugin.getLogger().info("[Network] " + p.getName() + " rejoined arena " + arena.getArenaName());
             return;
         }
-        NewBedwars.plugin.getMessages().send(p, "RejoinFailed");
+        NewBedwars.plugin.getMessages().send(p, Msg.REJOIN_FAILED);
         plugin.getLogger().info("[Network] Rejoin of " + p.getName() + " into " + t.arena + " failed");
         messenger.send(p, NetMessage.of(serverId, new JoinReject(t.requestId, p.getUniqueId(), t.arena, JoinReject.Reason.OTHER)));
         awaiting.put(p.getUniqueId(), System.currentTimeMillis() + timeoutMillis);
@@ -244,7 +247,7 @@ public final class JoinTicketHandler implements Listener {
         plugin.getLogger().info("[Network] Join ticket " + t.requestId + " rejected (" + why + ", arena " + arena + ")");
         long deadline = System.currentTimeMillis() + timeoutMillis;
         for (Player p : players) {
-            NewBedwars.plugin.getMessages().send(p, "NetworkJoinRejected");
+            NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_JOIN_REJECTED);
             messenger.send(p, NetMessage.of(serverId, new JoinReject(t.requestId, p.getUniqueId(), arena, why)));
             awaiting.put(p.getUniqueId(), deadline);
         }

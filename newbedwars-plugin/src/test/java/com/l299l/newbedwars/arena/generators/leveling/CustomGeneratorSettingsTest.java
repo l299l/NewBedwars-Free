@@ -1,8 +1,10 @@
 package com.l299l.newbedwars.arena.generators.leveling;
 
+import com.l299l.newbedwars.testsupport.MockServerExtension;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 
 import java.util.Map;
 import java.util.logging.Logger;
@@ -11,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@ExtendWith(MockServerExtension.class)
 class CustomGeneratorSettingsTest {
 
     @Test

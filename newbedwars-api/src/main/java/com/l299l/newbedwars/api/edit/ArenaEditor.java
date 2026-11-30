@@ -30,8 +30,19 @@ public interface ArenaEditor {
      *
      * @param color a color, not a format code like {@code BOLD}
      * @throws IllegalArgumentException when the name is blank or a team with that name exists
+     * @deprecated use {@link #createTeam(String, String)}; will be removed in 3.0.0
      */
+    @Deprecated(since = "2.9-beta")
     TeamEditor createTeam(String name, ChatColor color);
+
+    /**
+     * Adds a team.
+     *
+     * @param colorId a vanilla color name such as {@code RED}, any capitalization
+     * @throws IllegalArgumentException when the name is blank, the color is unknown or a team with that name exists
+     * @since 2.9-beta
+     */
+    TeamEditor createTeam(String name, String colorId);
 
     Optional<TeamEditor> getTeam(String name);
 

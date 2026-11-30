@@ -1,9 +1,13 @@
 package com.l299l.newbedwars.arena.group;
 
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.network.NetworkManager;
+import com.l299l.newbedwars.network.RemoteArena;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
-import com.l299l.newbedwars.arena.Arena;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.join.ArenaJoinService;
@@ -24,7 +28,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -80,7 +83,7 @@ public final class MapVoteManager implements Listener {
         if (groups == null) return null;
         ArenaGroup group = groups.groupOf(arena);
         if (group == null) return null;
-        if (group.getArenas().size() < 2 && !com.l299l.newbedwars.network.NetworkManager.isGame()) return null;
+        if (group.getArenas().size() < 2 && !NetworkManager.isGame()) return null;
         if (arena.getGamerules() != null && Boolean.FALSE.equals(arena.getGamerules().MapVote)) return null;
         return group;
     }
@@ -112,10 +115,10 @@ public final class MapVoteManager implements Listener {
         List<VoteOption> all = new ArrayList<>();
         for (IArena a : options(ended)) all.add(VoteOption.local(a));
         ArenaGroup group = votingGroup(ended);
-        com.l299l.newbedwars.network.NetworkManager network = com.l299l.newbedwars.network.NetworkManager.get();
-        if (group == null || network == null || !com.l299l.newbedwars.network.NetworkManager.isGame()) return all;
+        NetworkManager network = NetworkManager.get();
+        if (group == null || network == null || !NetworkManager.isGame()) return all;
         int moving = Math.max(1, voters(ended).size());
-        for (com.l299l.newbedwars.network.RemoteArena r : network.getRemoteArenas().all()) {
+        for (RemoteArena r : network.getRemoteArenas().all()) {
             if (r.getServer().equalsIgnoreCase(network.getServerId())) continue;
             if (r.getGroup().isEmpty() || !r.getGroup().get().equalsIgnoreCase(group.getName())) continue;
             if (!r.info().isJoinable() || r.getFreeSlots() < moving) continue;
@@ -152,7 +155,7 @@ public final class MapVoteManager implements Listener {
         if (votingGroup(arena) == null) return;
         vote(arena);
         for (Player p : voters(arena)) giveItem(p);
-        arena.broadcast("MapVoteOpen");
+        arena.broadcast(Msg.MAP_VOTE_OPEN);
     }
 
     private void onLeave(IArena arena, Player player) {
@@ -177,12 +180,11 @@ public final class MapVoteManager implements Listener {
         String winnerKey = v.winner(keys, random);
         VoteOption winner = winnerKey == null ? null : optionFor(ended, winnerKey);
         if (winner == null || movers.isEmpty()) {
-            ended.broadcast("MapVoteNoArena");
+            ended.broadcast(Msg.MAP_VOTE_NO_ARENA);
             return null;
         }
         ApiEvents.mapChosen(ended, group, winner);
-        ended.broadcast("MapVoteChosen", Map.of("/arena/",
-                winner.isRemote() ? winner.arenaName() + " (" + winner.server() + ")" : winner.arenaName()));
+        ended.broadcast(Msg.MAP_VOTE_CHOSEN, viewer -> RenderContext.of(viewer).withText("arena", winner.isRemote() ? winner.arenaName() + " (" + winner.server() + ")" : winner.arenaName()));
         if (winner.isRemote()) {
 
             return () -> moveAllRemote(movers, winner);
@@ -192,7 +194,7 @@ public final class MapVoteManager implements Listener {
     }
 
     private static void moveAllRemote(List<Player> movers, VoteOption winner) {
-        com.l299l.newbedwars.network.NetworkManager network = com.l299l.newbedwars.network.NetworkManager.get();
+        NetworkManager network = NetworkManager.get();
         if (network == null) return;
         PartyManager pm = NewBedwars.plugin.getPartyManager();
         Set<UUID> handled = new HashSet<>();
@@ -226,10 +228,10 @@ public final class MapVoteManager implements Listener {
                         handled.add(other.getUniqueId());
                     }
                 }
-                if (!target.joinParty(together)) together.forEach(o -> msg.send(o, "MapVoteNoRoom"));
+                if (!target.joinParty(together)) together.forEach(o -> msg.send(o, Msg.MAP_VOTE_NO_ROOM));
                 continue;
             }
-            if (!target.join(p)) msg.send(p, "MapVoteNoRoom");
+            if (!target.join(p)) msg.send(p, Msg.MAP_VOTE_NO_ROOM);
         }
     }
 
@@ -241,22 +243,19 @@ public final class MapVoteManager implements Listener {
         Messages msg = NewBedwars.plugin.getMessages();
         MapVote v = votes.get(key(ended));
         if (v == null || !isOpen(ended)) {
-            msg.send(player, "MapVoteClosed");
+            msg.send(player, Msg.MAP_VOTE_CLOSED);
             return;
         }
         VoteOption current = optionFor(ended, choice.key());
         if (current == null) {
-            msg.send(player, "MapVoteUnavailable");
+            msg.send(player, Msg.MAP_VOTE_UNAVAILABLE);
             return;
         }
         if (current.key().equalsIgnoreCase(v.voteOf(player.getUniqueId()))) return;
         if (!ApiEvents.mapVote(ended, player, current)) return;
         v.vote(player.getUniqueId(), current.key());
         int count = v.votes(current.key());
-        ended.broadcast("MapVoted", Map.of(
-                "/player/", player.getName(),
-                "/arena/", current.arenaName(),
-                "/votes/", String.valueOf(count)), com.l299l.newbedwars.placeholder.MessageContext.about(player));
+        ended.broadcast(Msg.MAP_VOTED, viewer -> RenderContext.about(viewer, player).withText("player", player.getName()).withText("arena", current.arenaName()).withText("votes", String.valueOf(count)));
         refreshMenus(ended);
     }
 
@@ -272,11 +271,10 @@ public final class MapVoteManager implements Listener {
     }
 
     private static void giveItem(Player p) {
-        Messages messages = NewBedwars.plugin.getMessages();
         ItemStack item = new ItemStack(itemMaterial());
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(messages.getMsg(p, "MapVoteItemName"));
-        meta.setLore(Arrays.asList(messages.getMsg(p, "MapVoteItemLore").split("\n")));
+        meta.displayName(GuiText.key(p, Msg.MAP_VOTE_ITEM_NAME));
+        meta.lore(GuiText.loreFromKey(p, Msg.MAP_VOTE_ITEM_LORE));
         item.setItemMeta(meta);
         p.getInventory().setItem(itemSlot(), item);
     }

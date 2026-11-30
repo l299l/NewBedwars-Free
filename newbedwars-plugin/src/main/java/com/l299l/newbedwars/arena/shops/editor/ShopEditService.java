@@ -1,5 +1,11 @@
 package com.l299l.newbedwars.arena.shops.editor;
 
+import com.l299l.newbedwars.api.shop.ArenaShops;
+import com.l299l.newbedwars.api.shop.ItemPrice;
+import com.l299l.newbedwars.apiimpl.ApiPersistence;
+import com.l299l.newbedwars.arena.GameStatus;
+import com.l299l.newbedwars.config.lang.Msg;
+import com.l299l.newbedwars.version.LegacyNames;
 import com.l299l.newbedwars.arena.shops.customitems.ItemPricing;
 import com.l299l.newbedwars.arena.shops.upgrades.UpgradePricing;
 import com.l299l.newbedwars.arena.shops.upgrades.UpgradeTier;
@@ -21,24 +27,28 @@ import com.l299l.newbedwars.arena.shops.customitems.PriceType;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogicRegistry;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.LogicType;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent;
-import com.l299l.newbedwars.config.Language;
+import com.l299l.newbedwars.config.Languages;
 import com.l299l.newbedwars.config.data.yaml.guis.GUIDataManager;
 import com.l299l.newbedwars.config.data.yaml.guis.GuiDefinition;
 import com.l299l.newbedwars.config.data.yaml.guis.GuiRefs;
 import com.l299l.newbedwars.config.data.yaml.items.ItemsDataManager;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.gui.GUISave;
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -54,7 +64,7 @@ public final class ShopEditService {
     static final int MAX_COMMANDS = 20;
     private static final String TEXTS = "CustomItemsNames.";
     private static final int MAX_UPGRADE_PRICE = 2304;
-    private static final String DEFAULT_LORE_KEY = "shop-item-description";
+    private static final String DEFAULT_LORE_KEY = Msg.SHOP_ITEM_DESCRIPTION.name();
 
     private ShopEditService() {}
 
@@ -101,7 +111,7 @@ public final class ShopEditService {
     }
 
     public static List<String> itemUsages(String name) {
-        Set<String> out = new java.util.LinkedHashSet<>();
+        Set<String> out = new LinkedHashSet<>();
         for (GUISave save : guiData().getGuiSaves()) {
             GuiDefinition d = save.getDefinition();
             if (d != null && usesItem(d, name)) out.add("gui:" + d.id());
@@ -192,8 +202,8 @@ public final class ShopEditService {
             item = items().getCustomItem(spec.name());
             applyActions(item, onBuy, commands, openGui, givePermission, priceMaterial);
             NewBedwars.plugin.getLangMessages().addCustomItemProperty(spec.name(), "-name");
-            if (readText(Language.English, spec.name() + "-name").isEmpty()) {
-                writeTexts(Map.of(Language.English, Map.of(TEXTS + spec.name() + "-name", spec.name())));
+            if (readText(Languages.ENGLISH, spec.name() + "-name").isEmpty()) {
+                writeTexts(Map.of(Languages.ENGLISH, Map.of(TEXTS + spec.name() + "-name", spec.name())));
             }
         } else {
             item.setMaterial(material);
@@ -239,10 +249,10 @@ public final class ShopEditService {
         if (item == null) return Optional.empty();
         Map<String, ItemTexts> out = new LinkedHashMap<>();
         String loreKey = loreKey(item);
-        for (Language lang : Language.values()) {
+        for (String lang : Languages.codes()) {
             String lore = readText(lang, loreKey);
             if (lore.isEmpty() && !item.getDescription().equals(DEFAULT_LORE_KEY)) lore = readTopLevel(lang, item.getDescription());
-            out.put(lang.getCode(), new ItemTexts(readText(lang, item.getName() + "-name"),
+            out.put(lang, new ItemTexts(readText(lang, item.getName() + "-name"),
                     readText(lang, item.getName() + "-icon-description"), lore));
         }
         return Optional.of(out);
@@ -252,15 +262,15 @@ public final class ShopEditService {
         CustomItem item = name == null ? null : items().getCustomItem(name);
         if (item == null) return new ShopResult(Code.NOT_FOUND, null);
         if (texts == null || texts.isEmpty()) return invalid("texts: nothing to save");
-        Map<Language, Map<String, String>> changes = new LinkedHashMap<>();
+        Map<String, Map<String, String>> changes = new LinkedHashMap<>();
         for (Map.Entry<String, ItemTexts> e : texts.entrySet()) {
-            Language lang = Language.fromCode(e.getKey());
+            String lang = Languages.resolve(e.getKey());
             if (lang == null) return invalid("language: unknown " + e.getKey());
             ItemTexts t = e.getValue() == null ? new ItemTexts("", "", "") : e.getValue();
             if (t.name().length() > 128 || t.iconDescription().length() > 2048 || t.lore().length() > 2048) {
                 return invalid("texts: name up to 128, descriptions up to 2048 characters");
             }
-            String displayName = t.name().isEmpty() && lang == Language.English ? item.getName() : t.name();
+            String displayName = t.name().isEmpty() && Languages.ENGLISH.equals(lang) ? item.getName() : t.name();
             Map<String, String> values = new LinkedHashMap<>();
             values.put(TEXTS + item.getName() + "-name", displayName);
             values.put(TEXTS + item.getName() + "-icon-description", t.iconDescription());
@@ -269,7 +279,7 @@ public final class ShopEditService {
         }
         writeTexts(changes);
         boolean anyLore = false;
-        for (Language lang : Language.values()) {
+        for (String lang : Languages.codes()) {
             if (!readText(lang, item.getName() + "-description").isEmpty()) anyLore = true;
         }
         String wanted = anyLore ? item.getName() + "-description" : DEFAULT_LORE_KEY;
@@ -284,24 +294,24 @@ public final class ShopEditService {
         return item.getDescription().equals(DEFAULT_LORE_KEY) ? item.getName() + "-description" : item.getDescription();
     }
 
-    private static org.bukkit.configuration.file.FileConfiguration langConf(Language lang) {
+    private static FileConfiguration langConf(String lang) {
         return NewBedwars.plugin.getMessages().langConf(lang);
     }
 
-    private static String readText(Language lang, String key) {
+    private static String readText(String lang, String key) {
         return readTopLevel(lang, key.startsWith(TEXTS) ? key : TEXTS + key);
     }
 
-    private static String readTopLevel(Language lang, String path) {
-        org.bukkit.configuration.file.FileConfiguration conf = langConf(lang);
+    private static String readTopLevel(String lang, String path) {
+        FileConfiguration conf = langConf(lang);
         String value = conf == null ? null : conf.getString(path);
         return value == null ? "" : value;
     }
 
-    private static void writeTexts(Map<Language, Map<String, String>> changes) {
-        for (Map.Entry<Language, Map<String, String>> e : changes.entrySet()) {
-            Language lang = e.getKey();
-            org.bukkit.configuration.file.FileConfiguration conf = langConf(lang);
+    private static void writeTexts(Map<String, Map<String, String>> changes) {
+        for (Map.Entry<String, Map<String, String>> e : changes.entrySet()) {
+            String lang = e.getKey();
+            FileConfiguration conf = langConf(lang);
             if (conf == null) continue;
             for (Map.Entry<String, String> v : e.getValue().entrySet()) {
                 String value = v.getValue();
@@ -394,7 +404,7 @@ public final class ShopEditService {
         }
         if (gui.itemPrices() != null) {
             Map<String, Object> prices = new LinkedHashMap<>();
-            for (Map.Entry<String, com.l299l.newbedwars.api.shop.ItemPrice> e : gui.itemPrices().entrySet()) {
+            for (Map.Entry<String, ItemPrice> e : gui.itemPrices().entrySet()) {
                 CustomItem item = e.getKey() == null ? null : NewBedwars.plugin.getCustomItemManager().getCustomItem(e.getKey());
                 if (item == null) return invalid("itemPrices: unknown item " + e.getKey());
                 try {
@@ -498,13 +508,13 @@ public final class ShopEditService {
         }
     }
 
-    public static List<com.l299l.newbedwars.api.shop.ArenaShops> arenaShops() {
-        List<com.l299l.newbedwars.api.shop.ArenaShops> out = new ArrayList<>();
+    public static List<ArenaShops> arenaShops() {
+        List<ArenaShops> out = new ArrayList<>();
         for (IArena arena : ArenaRegistry.all()) {
-            out.add(new com.l299l.newbedwars.api.shop.ArenaShops(arena.getArenaName(),
-                    arena.status() == com.l299l.newbedwars.arena.GameStatus.waiting, arena.getShopGuiId(), arena.getUpgradeGuiId()));
+            out.add(new ArenaShops(arena.getArenaName(),
+                    arena.status() == GameStatus.waiting, arena.getShopGuiId(), arena.getUpgradeGuiId()));
         }
-        out.sort(java.util.Comparator.comparing(com.l299l.newbedwars.api.shop.ArenaShops::arena, String.CASE_INSENSITIVE_ORDER));
+        out.sort(Comparator.comparing(ArenaShops::arena, String.CASE_INSENSITIVE_ORDER));
         return out;
     }
 
@@ -513,7 +523,7 @@ public final class ShopEditService {
         if (arena == null) return new ShopResult(Code.NOT_FOUND, null);
         if (shopGui != null && guiData().get(shopGui) == null) return invalid("shopGui: unknown GUI " + shopGui);
         if (upgradeGui != null && guiData().get(upgradeGui) == null) return invalid("upgradeGui: unknown GUI " + upgradeGui);
-        if (arena.status() != com.l299l.newbedwars.arena.GameStatus.waiting) return new ShopResult(Code.BUSY, null);
+        if (arena.status() != GameStatus.waiting) return new ShopResult(Code.BUSY, null);
         boolean changed = false;
         if (shopGui != null && !shopGui.equals(arena.getShopGuiId())) {
             arena.setShopGuiId(shopGui);
@@ -523,7 +533,7 @@ public final class ShopEditService {
             arena.setUpgradeGuiId(upgradeGui);
             changed = true;
         }
-        if (changed) com.l299l.newbedwars.apiimpl.ApiPersistence.requestSave(arena);
+        if (changed) ApiPersistence.requestSave(arena);
         return ok();
     }
 
@@ -588,7 +598,7 @@ public final class ShopEditService {
         List<String> materials = Arrays.stream(Material.values())
                 .filter(m -> !isLegacy(m) && m.isItem() && !m.isAir()).map(Enum::name).sorted().toList();
         List<String> enchantments = new ArrayList<>();
-        for (Enchantment e : Registry.ENCHANTMENT) enchantments.add(enchantmentKey(e));
+        for (Enchantment e : RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT)) enchantments.add(enchantmentKey(e));
         enchantments.sort(null);
         List<String> flags = Arrays.stream(ItemFlag.values()).map(Enum::name).toList();
         List<String> logic = new ArrayList<>();
@@ -596,7 +606,7 @@ public final class ShopEditService {
         logic.addAll(CustomLogicRegistry.keys());
         List<String> upgrades = Upgrade.values().stream().map(Upgrade::name).toList();
         List<String> priceTypes = Arrays.stream(PriceType.values()).map(Enum::name).toList();
-        List<String> languages = Arrays.stream(Language.values()).map(Language::getCode).toList();
+        List<String> languages = Languages.codes();
         return new ShopOptions(materials, enchantments, flags, logic, upgrades, priceTypes, OFFERED_ON_BUY, languages);
     }
 
@@ -608,8 +618,7 @@ public final class ShopEditService {
     @SuppressWarnings("deprecation")
     private static Enchantment enchantment(String key) {
         if (key == null) return null;
-        NamespacedKey nk = NamespacedKey.fromString(key.trim().toLowerCase(Locale.ROOT));
-        return nk == null ? null : Enchantment.getByKey(nk);
+        return LegacyNames.enchantment(key);
     }
 
     private static void refreshGuis() {

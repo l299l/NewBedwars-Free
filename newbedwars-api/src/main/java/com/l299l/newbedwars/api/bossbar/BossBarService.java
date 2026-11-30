@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.api.bossbar;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.Player;
@@ -36,4 +37,13 @@ public interface BossBarService {
      * @throws IllegalArgumentException for a {@code null} owner, player, color or style
      */
     AddonBossBar show(Plugin owner, Player player, String text, BarColor color, BarStyle style, double progress);
+
+    /**
+     * Shows a boss bar with a finished component as text. Placeholders in it are not resolved, so the text stays
+     * as it is until {@link AddonBossBar#setText(Component)} changes it. Otherwise like
+     * {@link #show(Plugin, Player, String, BarColor, BarStyle, double)}.
+     *
+     * @since 2.9-beta
+     */
+    AddonBossBar show(Plugin owner, Player player, Component text, BarColor color, BarStyle style, double progress);
 }

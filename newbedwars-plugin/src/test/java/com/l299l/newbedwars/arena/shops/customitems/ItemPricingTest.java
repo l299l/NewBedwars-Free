@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -211,7 +212,7 @@ class ItemPricingTest {
             assertEquals(ItemPricing.base(wool), ItemPricing.offer(wool, shown, null));
         }
         ArgumentCaptor<String> msg = ArgumentCaptor.forClass(String.class);
-        org.mockito.Mockito.verify(logger, org.mockito.Mockito.times(1)).warning(msg.capture());
+        Mockito.verify(logger, Mockito.times(1)).warning(msg.capture());
         assertTrue(msg.getValue().contains("Wool"));
         assertTrue(msg.getValue().contains(shown.id()));
     }

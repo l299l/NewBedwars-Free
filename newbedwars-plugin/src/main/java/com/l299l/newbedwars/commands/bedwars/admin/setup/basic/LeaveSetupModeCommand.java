@@ -16,19 +16,12 @@ public class LeaveSetupModeCommand extends SubCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Exit settings mode! Teleports to the spawn lobby!";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw leave (-all)";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw leave";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {

@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.shops.customitems.customitemlogic;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -33,7 +34,7 @@ public final class CustomLogicRegistry {
         return LOGIC.remove(normalize(key)) != null;
     }
 
-    public static java.util.List<String> keys() {
+    public static List<String> keys() {
         return LOGIC.keySet().stream().sorted().toList();
     }
 

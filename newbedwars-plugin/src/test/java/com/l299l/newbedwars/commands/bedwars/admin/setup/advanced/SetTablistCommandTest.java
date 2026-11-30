@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.Messages;
@@ -12,9 +14,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
+import org.mockito.Mockito;
 
+import java.io.StringReader;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -36,7 +39,7 @@ class SetTablistCommandTest {
         NewBedwars plugin = mock(NewBedwars.class);
         when(plugin.getMessages()).thenReturn(messages);
         when(messages.getMsg(any(Player.class), anyString())).thenReturn("usage:");
-        TablistConfig config = TablistConfig.parse(YamlConfiguration.loadConfiguration(new java.io.StringReader(
+        TablistConfig config = TablistConfig.parse(YamlConfiguration.loadConfiguration(new StringReader(
                 "Layouts:\n  Default: {}\n  Fancy: {}\n")), null);
         when(plugin.getTablistManager()).thenReturn(new TablistManager(config, null));
         NewBedwars.plugin = plugin;
@@ -52,22 +55,22 @@ class SetTablistCommandTest {
 
     @Test
     void knownLayoutIsSetAndSavedCaseInsensitively() {
-        try (MockedConstruction<ArenaDataJson> json = org.mockito.Mockito.mockConstruction(ArenaDataJson.class)) {
+        try (MockedConstruction<ArenaDataJson> json = Mockito.mockConstruction(ArenaDataJson.class)) {
             command.perform(player, new String[]{"setTablist", "fancy"}, arena);
             verify(arena).setTablistId("Fancy");
             verify(json.constructed().get(0)).save();
         }
-        verify(messages).send(player, "TablistSet", Map.of("/id/", "Fancy"));
+        verify(messages).send(player, Msg.TABLIST_SET, RenderContext.of(player).withText("id", "Fancy"));
     }
 
     @Test
     void unknownLayoutIsRejected() {
-        try (MockedConstruction<ArenaDataJson> json = org.mockito.Mockito.mockConstruction(ArenaDataJson.class)) {
+        try (MockedConstruction<ArenaDataJson> json = Mockito.mockConstruction(ArenaDataJson.class)) {
             command.perform(player, new String[]{"setTablist", "nope"}, arena);
             assertEquals(0, json.constructed().size());
         }
         verify(arena, never()).setTablistId(any());
-        verify(messages).send(player, "TablistInvalid", Map.of("/id/", "nope", "/available/", "Default, Fancy"));
+        verify(messages).send(player, Msg.TABLIST_INVALID, RenderContext.of(player).withText("id", "nope").withText("available", "Default, Fancy"));
     }
 
     @Test

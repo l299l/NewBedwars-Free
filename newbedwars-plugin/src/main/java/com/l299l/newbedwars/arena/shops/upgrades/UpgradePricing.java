@@ -22,6 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -46,7 +48,7 @@ public class UpgradePricing {
     private final Map<String, List<UpgradeTier>> tiers = new LinkedHashMap<>();
     private boolean readOnly;
     private final Map<String, Object> broken = new LinkedHashMap<>();
-    private final java.util.Set<String> warnedOverrides = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<String> warnedOverrides = ConcurrentHashMap.newKeySet();
 
     public UpgradePricing() {
         this(NewBedwars.plugin.getDataFolder().toPath(), IOExecutor::submit, NewBedwars.plugin.getLogger(),

@@ -1,18 +1,29 @@
 package com.l299l.newbedwars.arena.game;
 
+import com.l299l.newbedwars.arena.shops.TeamUpgrades;
+import com.l299l.newbedwars.arena.shops.Upgrade;
+import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.arena.team.TeamBed;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.api.maintenance.MaintenanceResult.Code;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.game.GameControlService.Action;
 import com.l299l.newbedwars.arena.game.GameControlService.Outcome;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextParser;
+import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Mockito;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -53,7 +64,7 @@ class GameControlServiceTest {
     void startOnlyWhileWaiting() {
         Outcome ok = run(GameStatus.waiting, Action.START);
         assertTrue(ok.success());
-        verify(arena).broadcast(eq("AdminForcedStart"), eq(Map.of("/admin/", "Panel: Alex")), any());
+        verify(arena).broadcast(eq(Msg.ADMIN_FORCED_START), any(Function.class));
         verify(arena).setArenaStarting();
         for (GameStatus s : List.of(GameStatus.starting, GameStatus.playing, GameStatus.ending, GameStatus.restarting)) {
             assertEquals("GameNotWaiting", run(s, Action.START).key());
@@ -84,7 +95,7 @@ class GameControlServiceTest {
         for (GameStatus s : List.of(GameStatus.waiting, GameStatus.starting, GameStatus.playing, GameStatus.ending)) {
             assertTrue(run(s, Action.FORCE_STOP).success());
         }
-        verify(arena, times(4)).broadcast(eq("AdminStoppedGame"), any(), any());
+        verify(arena, times(4)).broadcast(eq(Msg.ADMIN_STOPPED_GAME), any(Function.class));
         verify(arena, times(4)).stop();
     }
 
@@ -98,7 +109,7 @@ class GameControlServiceTest {
         when(arena.isEnabled()).thenReturn(false);
         assertEquals(Code.BUSY, run(GameStatus.waiting, Action.FORCE_STOP).code());
         verify(arena, never()).stop();
-        verify(arena, never()).broadcast(eq("AdminStoppedGame"), any(), any());
+        verify(arena, never()).broadcast(eq(Msg.ADMIN_STOPPED_GAME), any(Function.class));
     }
 
     @Test
@@ -120,18 +131,19 @@ class GameControlServiceTest {
     void broadcastTranslatesColoursAndChecksLength() {
         Outcome o = GameControlService.broadcast("Castle", "Alex", "  &eRestart soon  ");
         assertTrue(o.success());
-        ArgumentCaptor<Map<String, String>> captor = ArgumentCaptor.forClass(Map.class);
-        verify(arena).broadcast(eq("AdminBroadcast"), captor.capture(), any());
-        assertEquals("§eRestart soon", captor.getValue().get("/message/"));
-        assertEquals(List.of("/admin/", "/message/"), List.copyOf(captor.getValue().keySet()));
+        ArgumentCaptor<Function<Player, RenderContext>> captor = ArgumentCaptor.forClass(Function.class);
+        verify(arena).broadcast(eq(Msg.ADMIN_BROADCAST), captor.capture());
+        RenderContext ctx = captor.getValue().apply(Mockito.mock(Player.class));
+        assertEquals(TextParser.parse("&eRestart soon"), ctx.values().get("message"));
+        assertEquals(Set.of("admin", "message"), ctx.values().keySet());
 
         assertEquals(Code.INVALID_NAME, GameControlService.broadcast("Castle", "Alex", "   ").code());
         assertEquals(Code.INVALID_NAME, GameControlService.broadcast("Castle", "Alex", "x".repeat(257)).code());
-        verify(arena, times(1)).broadcast(eq("AdminBroadcast"), any(), any());
+        verify(arena, times(1)).broadcast(eq(Msg.ADMIN_BROADCAST), any(Function.class));
     }
 
-    private com.l299l.newbedwars.arena.team.Team team(String name) {
-        com.l299l.newbedwars.arena.team.Team team = mock(com.l299l.newbedwars.arena.team.Team.class);
+    private Team team(String name) {
+        Team team = mock(Team.class);
         when(team.getName()).thenReturn(name);
         when(team.getDisplayName()).thenReturn(name);
         when(team.colored(anyString())).thenAnswer(inv -> inv.getArgument(0));
@@ -153,9 +165,9 @@ class GameControlServiceTest {
 
     @Test
     void destroyBedOnlyOnce() {
-        com.l299l.newbedwars.arena.team.Team red = team("Red");
+        Team red = team("Red");
         when(arena.status()).thenReturn(GameStatus.playing);
-        when(red.getTeamBed()).thenReturn(mock(com.l299l.newbedwars.arena.team.TeamBed.class));
+        when(red.getTeamBed()).thenReturn(mock(TeamBed.class));
         when(arena.destroyBed(red)).thenReturn(true);
 
         Outcome ok = GameControlService.destroyBed("castle", "red", "Panel: Alex");
@@ -170,16 +182,16 @@ class GameControlServiceTest {
 
     @Test
     void cancelledBedBreakFails() {
-        com.l299l.newbedwars.arena.team.Team red = team("Red");
+        Team red = team("Red");
         when(arena.status()).thenReturn(GameStatus.playing);
-        when(red.getTeamBed()).thenReturn(mock(com.l299l.newbedwars.arena.team.TeamBed.class));
+        when(red.getTeamBed()).thenReturn(mock(TeamBed.class));
         when(arena.destroyBed(red)).thenReturn(false);
         assertEquals(Code.FAILED, GameControlService.destroyBed("Castle", "Red", "x").code());
     }
 
     @Test
     void eliminateOnlyLivingTeams() {
-        com.l299l.newbedwars.arena.team.Team red = team("Red");
+        Team red = team("Red");
         when(arena.status()).thenReturn(GameStatus.playing);
         when(red.isAlive()).thenReturn(true);
         when(arena.eliminateTeam(red)).thenReturn(true);
@@ -190,11 +202,11 @@ class GameControlServiceTest {
 
     @Test
     void upgradeLevelsAreCheckedAndApplied() {
-        com.l299l.newbedwars.arena.team.Team red = team("Red");
+        Team red = team("Red");
         when(arena.status()).thenReturn(GameStatus.playing);
-        com.l299l.newbedwars.arena.shops.TeamUpgrades upgrades = mock(com.l299l.newbedwars.arena.shops.TeamUpgrades.class);
+        TeamUpgrades upgrades = mock(TeamUpgrades.class);
         when(red.getTeamUpgrades()).thenReturn(upgrades);
-        com.l299l.newbedwars.arena.shops.Upgrade sharpness = com.l299l.newbedwars.arena.shops.Upgrade.SHARPNESS;
+        Upgrade sharpness = Upgrade.SHARPNESS;
         when(upgrades.setLevel(sharpness, 2)).thenReturn(true);
 
         Outcome ok = GameControlService.setUpgradeLevel("Castle", "Red", "sharpness", 2, "x");

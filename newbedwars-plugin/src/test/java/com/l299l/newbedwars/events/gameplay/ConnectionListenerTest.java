@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.events.LeaveReason;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -161,7 +162,7 @@ class ConnectionListenerTest {
             listener.onWorldChange(new PlayerChangedWorldEvent(player, otherWorld));
             lobby.verify(() -> LobbyService.sendToLobby(eq(player), eq(PlayerSendToLobbyEvent.Reason.LEFT_ARENA)),
                     sentToLobby ? times(1) : never());
-            verify(messages, sentToLobby ? times(1) : never()).send(player, "NotInThisArena");
+            verify(messages, sentToLobby ? times(1) : never()).send(player, Msg.NOT_IN_THIS_ARENA);
         }
     }
 
@@ -186,7 +187,7 @@ class ConnectionListenerTest {
     @Test
     void outsiderCheckSkipsDisabledArenasAndSetupPlayers() {
         when(arena.isPlayerInArena(player)).thenReturn(false);
-        java.util.UUID id = player.getUniqueId();
+        UUID id = player.getUniqueId();
         when(arena.getPlayersOnSetup()).thenReturn(new ArrayList<>(List.of(id)));
         when(arena.isEnabled()).thenReturn(true);
         assertFalse(ConnectionListener.isOutsider(arena, player));

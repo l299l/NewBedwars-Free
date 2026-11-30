@@ -5,6 +5,8 @@ import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 
+import java.util.Optional;
+
 /**
  * Fired before a shop item, armor, tool or team upgrade is paid for. Cancelling it stops the purchase and
  * nothing is charged. {@link #setPrice(int)} changes what the player pays (from 2.8-beta).
@@ -39,8 +41,8 @@ public class ShopPurchaseEvent extends CancellableArenaEvent {
      *
      * @since 2.8-beta
      */
-    public java.util.Optional<TeamView> getTeam() {
-        return java.util.Optional.ofNullable(team);
+    public Optional<TeamView> getTeam() {
+        return Optional.ofNullable(team);
     }
 
     /**

@@ -1,11 +1,10 @@
 package com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics;
 
-import com.l299l.newbedwars.utils.TeamColor;
+import com.l299l.newbedwars.arena.Arena;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.LogicType;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -50,7 +49,7 @@ public class BridgeEggLogic implements CustomLogic {
 
     private static void placeWool(Location loc, Material woolType, IArena arena) {
         int baseY = loc.getBlockY() - 1;
-        com.l299l.newbedwars.arena.Arena arenaImpl = arena instanceof com.l299l.newbedwars.arena.Arena a ? a : null;
+        Arena arenaImpl = arena instanceof Arena a ? a : null;
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 Location wLoc = new Location(loc.getWorld(), loc.getBlockX() + dx, baseY, loc.getBlockZ() + dz);

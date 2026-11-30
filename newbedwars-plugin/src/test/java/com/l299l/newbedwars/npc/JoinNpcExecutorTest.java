@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.npc;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -8,6 +9,7 @@ import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.parties.Party;
 import com.l299l.newbedwars.parties.PartyManager;
+import com.l299l.newbedwars.text.RenderContext;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
@@ -74,7 +76,7 @@ class JoinNpcExecutorTest {
     void group_noFreeArena_sendsMessage() {
         put(arena("solo_1", GameStatus.playing, 4, 1, 4));
         JoinNpcExecutor.perform(player, JoinNpcAction.parse("GROUP", "solo_*"));
-        verify(messages).send(eq(player), eq("NpcNoFreeArena"), any());
+        verify(messages).send(eq(player), eq(Msg.NPC_NO_FREE_ARENA), any(RenderContext.class));
     }
 
     @Test
@@ -116,7 +118,7 @@ class JoinNpcExecutorTest {
             JoinNpcExecutor.perform(player, JoinNpcAction.parse("ARENA", "solo_1"));
         }
 
-        verify(messages, times(2)).send(eq(player), eq("PartyOnlyAdminCanJoin"), any(), any());
+        verify(messages, times(2)).send(eq(player), eq(Msg.PARTY_ONLY_ADMIN_CAN_JOIN), any(RenderContext.class));
         verify(a, never()).join(any());
     }
 
@@ -133,9 +135,9 @@ class JoinNpcExecutorTest {
     void arena_usesSameChecksAsJoinCommand() {
         put(arena("castle", GameStatus.playing, 2, 1, 2));
         JoinNpcExecutor.perform(player, JoinNpcAction.parse("ARENA", "castle"));
-        verify(messages).send(player, "ArenaRunningError");
+        verify(messages).send(player, Msg.ARENA_RUNNING_ERROR);
 
         JoinNpcExecutor.perform(player, JoinNpcAction.parse("ARENA", "ghost"));
-        verify(messages).send(player, "ArenaNotExists");
+        verify(messages).send(player, Msg.ARENA_NOT_EXISTS);
     }
 }

@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.proxy.core.routing;
 
+import com.l299l.newbedwars.common.protocol.payload.NetworkGroups;
 import com.l299l.newbedwars.common.routing.ServerSelector;
 import com.l299l.newbedwars.proxy.core.FakePlatform;
 import com.l299l.newbedwars.proxy.core.party.PartyService;
@@ -10,6 +11,7 @@ import com.l299l.newbedwars.common.protocol.payload.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -309,8 +311,8 @@ class RouterTest {
     }
 
     private void groups(String from, long revision) {
-        router.handle(from, leo, NetMessage.of(from, new com.l299l.newbedwars.common.protocol.payload.NetworkGroups(revision,
-                List.of(new com.l299l.newbedwars.common.protocol.payload.NetworkGroups.Group("solo", "PAPER", List.of("a"))))), 0);
+        router.handle(from, leo, NetMessage.of(from, new NetworkGroups(revision,
+                List.of(new NetworkGroups.Group("solo", "PAPER", List.of("a"))))), 0);
     }
 
     @Test
@@ -330,8 +332,8 @@ class RouterTest {
     void lobbyGroupsLabelArenasOfEveryServer() {
         state("game1", 0, arena("a", 0, 8, 1), arena("b", 0, 8, 1));
         state("game2", 0, arena("a", 0, 8, 1));
-        router.handle("lobby", leo, NetMessage.of("lobby", new com.l299l.newbedwars.common.protocol.payload.NetworkGroups(1,
-                List.of(new com.l299l.newbedwars.common.protocol.payload.NetworkGroups.Group("duels", "PAPER", List.of("a", "game1:b"))))), 0);
+        router.handle("lobby", leo, NetMessage.of("lobby", new NetworkGroups(1,
+                List.of(new NetworkGroups.Group("duels", "PAPER", List.of("a", "game1:b"))))), 0);
         var snap = servers.snapshot(0).servers;
         assertEquals("duels", snap.get(0).arenas.get(0).group);
         assertEquals("duels", snap.get(0).arenas.get(1).group);
@@ -453,7 +455,7 @@ class RouterTest {
     void serverStateWithNullArenasOrNamesDoesNotBreakRouting() {
         ServerState bad = new ServerState("game1", "GAME", false, 0, null);
         router.handle("game1", null, NetMessage.of("game1", bad), 0);
-        ServerState noName = new ServerState("game2", "GAME", false, 0, java.util.Arrays.asList(null, arena(null, 0, 8, 1), arena("ok", 0, 8, 1)));
+        ServerState noName = new ServerState("game2", "GAME", false, 0, Arrays.asList(null, arena(null, 0, 8, 1), arena("ok", 0, 8, 1)));
         router.handle("game2", null, NetMessage.of("game2", noName), 0);
         request(leo, TargetKind.GROUP, "o*", 1);
         assertEquals(List.of("Leo->game2"), pf.connects);
@@ -471,9 +473,9 @@ class RouterTest {
         UUID g = pf.add("Gamer", "game1");
         UUID h = pf.add("Hiker", "game2");
         router.handle("game1", g, NetMessage.of("game1", new SendToLobby(null)), 0);
-        router.handle("game1", g, NetMessage.of("game1", new SendToLobby(java.util.Arrays.asList(null, h, bot))), 0);
+        router.handle("game1", g, NetMessage.of("game1", new SendToLobby(Arrays.asList(null, h, bot))), 0);
         assertTrue(pf.connects.isEmpty());
-        router.handle("game1", g, NetMessage.of("game1", new SendToLobby(java.util.Arrays.asList(null, g))), 0);
+        router.handle("game1", g, NetMessage.of("game1", new SendToLobby(Arrays.asList(null, g))), 0);
         assertEquals(List.of("Gamer->lobby2"), pf.connects);
     }
 

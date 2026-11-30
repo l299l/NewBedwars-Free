@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.configuration.game.guis;
 
+import com.l299l.newbedwars.arena.shops.customitems.ItemPricing;
 import com.l299l.newbedwars.gui.model.GUIEntry;
 
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -10,6 +11,9 @@ import com.l299l.newbedwars.gui.GUIManager;
 import com.l299l.newbedwars.gui.GUISave;
 import com.l299l.newbedwars.gui.model.GUICategory;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.player.PlayerProfile;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextRenderer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -37,7 +41,8 @@ public class ShopGUI extends BasicGUI {
     }
 
     private void init(GUISave guiSave) {
-        if (inv == null) inv = Bukkit.createInventory(this, guiSave.getSize(), guiSave.getName());
+        if (inv == null) inv = Bukkit.createInventory(this, guiSave.getSize(),
+                TextRenderer.render(guiSave.getName(), RenderContext.of(getPlayer())));
         else inv.clear();
         for (int i = 0; i < guiSave.getSize(); i++) {
             items.add(null);
@@ -57,7 +62,7 @@ public class ShopGUI extends BasicGUI {
 
             IArena arena = ArenaRegistry.byWorld(getPlayer().getWorld());
             boolean isShopGui = arena != null && guiSave.getGuiId().equals(arena.getShopGuiId());
-            com.l299l.newbedwars.player.PlayerProfile playerIns = isShopGui
+            PlayerProfile playerIns = isShopGui
                     ? NewBedwars.plugin.getPlayerManager().getPlayer(getPlayer().getName()) : null;
             Map<String, List<String>> fastBuyPerCat = (isShopGui && playerIns != null)
                     ? playerIns.fastBuyPerCategory() : Map.of();
@@ -117,7 +122,7 @@ public class ShopGUI extends BasicGUI {
 
     private void render(int slot, GUIEntry item) {
         if (item == null) return;
-        if (item instanceof com.l299l.newbedwars.arena.shops.customitems.CustomItem custom) {
+        if (item instanceof CustomItem custom) {
             inv.setItem(slot, custom.getIcon(getPlayer(), offer(custom)));
         } else {
             inv.setItem(slot, item.getIcon(getPlayer()));
@@ -164,9 +169,9 @@ public class ShopGUI extends BasicGUI {
     public List<GUICategory> getCategories() { return categories; }
     public GUISave getGuiSave() { return guiSave; }
 
-    public com.l299l.newbedwars.arena.shops.customitems.ItemPricing.Offer offer(com.l299l.newbedwars.arena.shops.customitems.CustomItem item) {
-        return com.l299l.newbedwars.arena.shops.customitems.ItemPricing.offer(item, guiSave.getDefinition(),
-                com.l299l.newbedwars.arena.ArenaRegistry.byWorld(getPlayer().getWorld()));
+    public ItemPricing.Offer offer(CustomItem item) {
+        return ItemPricing.offer(item, guiSave.getDefinition(),
+                ArenaRegistry.byWorld(getPlayer().getWorld()));
     }
     public GUICategory getActualGuiCategory() { return guiCategory; }
     public GUIEntry getItemOnSlot(int slot) { return items.get(slot); }

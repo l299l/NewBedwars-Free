@@ -1,9 +1,11 @@
 package com.l299l.newbedwars.arena.team;
 
-import com.l299l.newbedwars.placeholder.MessageContext;
-import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.text.RenderContext;
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.arena.IArena;
-import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.utils.TeamColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -32,14 +34,13 @@ public final class TeamSelectorGUI implements InventoryHolder {
         this.arena = arena;
         int count = arena.getTeams().size() + 1;
         int size = Math.min(54, Math.max(9, (int) Math.ceil(count / 9.0) * 9));
-        inv = Bukkit.createInventory(this, size, NewBedwars.plugin.getMessages().getMsg(viewer, "TeamSelectorGuiTitle"));
+        inv = Bukkit.createInventory(this, size, GuiText.titleKey(viewer, Msg.TEAM_SELECTOR_GUI_TITLE));
         render();
     }
 
     public void render() {
         inv.clear();
         slots.clear();
-        Messages msg = NewBedwars.plugin.getMessages();
         String mine = manager.pickedTeam(viewer, arena);
         Map<String, Integer> counts = manager.pickedCounts(arena);
         List<Team> teams = new ArrayList<>(arena.getTeams().values());
@@ -51,33 +52,33 @@ public final class TeamSelectorGUI implements InventoryHolder {
             int count = counts.getOrDefault(name, 0);
             ItemStack item = new ItemStack(TeamColor.wool(team.getColor()), Math.min(64, Math.max(1, count)));
             ItemMeta meta = item.getItemMeta();
-            meta.setDisplayName(msg.getMsg(viewer, "TeamSelectorEntryName").replace("/team/", team.colored(team.getDisplayName())));
-            List<String> lore = new ArrayList<>(List.of(msg.getMsg(viewer, "TeamSelectorEntryLore")
-                    .replace("/players/", String.valueOf(count))
-                    .replace("/max/", String.valueOf(arena.getMaxInTeam())).split("\n")));
+            RenderContext teamCtx = RenderContext.of(viewer).with("team", team.coloredName());
+            meta.displayName(GuiText.key(viewer, Msg.TEAM_SELECTOR_ENTRY_NAME, teamCtx));
+            List<Component> lore = new ArrayList<>(GuiText.loreFromKey(viewer, Msg.TEAM_SELECTOR_ENTRY_LORE,
+                    teamCtx.with("players", count).with("max", arena.getMaxInTeam())));
             for (Player member : manager.pickedPlayers(arena, name)) {
-                lore.add(msg.getMsg(viewer, "TeamSelectorMemberLine", MessageContext.about(member))
-                        .replace("/player/", member.getName()));
+                lore.add(GuiText.key(viewer, Msg.TEAM_SELECTOR_MEMBER_LINE,
+                        RenderContext.about(viewer, member).withText("player", member.getName())));
             }
-            lore.add("");
-            String status;
+            lore.add(Component.empty());
+            MessageKey status;
             if (name.equals(mine)) {
-                status = "TeamSelectorYourTeam";
+                status = Msg.TEAM_SELECTOR_YOUR_TEAM;
             } else {
                 TeamPicks.Result result = manager.check(viewer, arena, name);
                 status = switch (result) {
-                    case OK -> "TeamSelectorClickToJoin";
-                    case FULL -> "TeamSelectorFull";
-                    case UNBALANCED -> "TeamSelectorUnbalanced";
-                    default -> "TeamSelectorUnknownTeam";
+                    case OK -> Msg.TEAM_SELECTOR_CLICK_TO_JOIN;
+                    case FULL -> Msg.TEAM_SELECTOR_FULL;
+                    case UNBALANCED -> Msg.TEAM_SELECTOR_UNBALANCED;
+                    default -> Msg.TEAM_SELECTOR_UNKNOWN_TEAM;
                 };
             }
-            if (status.equals("TeamSelectorUnknownTeam")) {
-                lore.add(msg.getMsg(viewer, status).replace("/team/", team.getDisplayName()));
+            if (status == Msg.TEAM_SELECTOR_UNKNOWN_TEAM) {
+                lore.add(GuiText.key(viewer, status, RenderContext.of(viewer).withText("team", team.getDisplayName())));
             } else {
-                lore.add(msg.getMsg(viewer, status));
+                lore.add(GuiText.key(viewer, status));
             }
-            meta.setLore(lore);
+            meta.lore(lore);
             item.setItemMeta(meta);
             inv.setItem(slot, item);
             slots.put(slot, name);
@@ -85,8 +86,8 @@ public final class TeamSelectorGUI implements InventoryHolder {
         }
         ItemStack random = new ItemStack(Material.NETHER_STAR);
         ItemMeta meta = random.getItemMeta();
-        meta.setDisplayName(msg.getMsg(viewer, "TeamSelectorRandomName"));
-        meta.setLore(new ArrayList<>(List.of(msg.getMsg(viewer, "TeamSelectorRandomLore").split("\n"))));
+        meta.displayName(GuiText.key(viewer, Msg.TEAM_SELECTOR_RANDOM_NAME));
+        meta.lore(GuiText.loreFromKey(viewer, Msg.TEAM_SELECTOR_RANDOM_LORE));
         random.setItemMeta(meta);
         inv.setItem(inv.getSize() - 1, random);
     }

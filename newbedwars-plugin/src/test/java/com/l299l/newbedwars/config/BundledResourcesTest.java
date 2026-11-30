@@ -13,12 +13,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.File;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
@@ -48,10 +51,10 @@ class BundledResourcesTest {
     void everyGeneratorFileIsCovered() {
         String[] files = new File(RES + "generators").list();
         assertNotNull(files);
-        Set<String> names = new java.util.TreeSet<>();
+        Set<String> names = new TreeSet<>();
         for (String f : files) names.add(f.replace(".yml", ""));
         names.remove("defaultGenerators");
-        assertEquals(new java.util.TreeSet<>(MODES), names);
+        assertEquals(new TreeSet<>(MODES), names);
     }
 
     @Test
@@ -100,9 +103,9 @@ class BundledResourcesTest {
             }
         });
         UpgradePricing pricing = new UpgradePricing(Files.createTempDirectory("up"), Runnable::run, log, 3);
-        assertTrue(gui.extra().get(UpgradePricing.GUI_KEY) instanceof java.util.Map<?, ?>);
+        assertTrue(gui.extra().get(UpgradePricing.GUI_KEY) instanceof Map<?, ?>);
         assertTrue(!pricing.overrides(gui).isEmpty());
-        assertEquals(((java.util.Map<?, ?>) gui.extra().get(UpgradePricing.GUI_KEY)).size(), pricing.overrides(gui).size());
+        assertEquals(((Map<?, ?>) gui.extra().get(UpgradePricing.GUI_KEY)).size(), pricing.overrides(gui).size());
         assertTrue(warnings.isEmpty(), warnings.toString());
     }
 
@@ -110,11 +113,11 @@ class BundledResourcesTest {
     void everyUpgradeGuiFileIsCovered() {
         String[] files = new File(RES + "guis").list();
         assertNotNull(files);
-        Set<String> names = new java.util.TreeSet<>();
+        Set<String> names = new TreeSet<>();
         for (String f : files) names.add(f.replace(".yml", ""));
         names.remove("exampleShop");
         names.remove("exampleUpgrade");
-        Set<String> expected = new java.util.TreeSet<>();
+        Set<String> expected = new TreeSet<>();
         for (String m : MODES) expected.add("upgrade" + m);
         assertEquals(expected, names);
     }
@@ -125,7 +128,7 @@ class BundledResourcesTest {
         Map<?, ?> modes = (Map<?, ?>) root.get("Modes");
         assertNotNull(modes);
         assertEquals(MODES, new ArrayList<>(modes.keySet().stream().map(String::valueOf).toList()));
-        Set<String> phaseIds = new java.util.HashSet<>();
+        Set<String> phaseIds = new HashSet<>();
         for (Object entry : (List<?>) root.get("GamePhases")) phaseIds.add(String.valueOf(((Map<?, ?>) entry).get("ID")));
         for (String id : MODES) {
             Map<?, ?> mode = (Map<?, ?>) modes.get(id);
@@ -141,6 +144,18 @@ class BundledResourcesTest {
             assertEquals(upgrade, GuiCodec.parse(Files.readString(Path.of(RES + "guis/" + upgrade + ".yml"))).id());
             assertTrue((Integer) mode.get("MaxInTeam") > 0, id);
             assertTrue((Integer) mode.get("Teams") > 0, id);
+        }
+    }
+
+    @Test
+    void bundledLanguageFilesAreOnTheClasspathUnderLanguageFolderOnly() throws Exception {
+        for (String code : Languages.BUNDLED) {
+            try (InputStream in = getClass().getClassLoader().getResourceAsStream("language/" + code + ".yml")) {
+                assertNotNull(in, "language/" + code + ".yml");
+            }
+            try (InputStream in = getClass().getClassLoader().getResourceAsStream(code + ".yml")) {
+                assertEquals(null, in, code + ".yml must not be at the jar root");
+            }
         }
     }
 }

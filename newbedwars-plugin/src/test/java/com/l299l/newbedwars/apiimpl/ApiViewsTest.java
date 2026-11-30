@@ -1,5 +1,13 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.google.gson.JsonObject;
+import com.l299l.newbedwars.api.NewBedwarsAPI;
+import com.l299l.newbedwars.api.view.GeneratorKind;
+import com.l299l.newbedwars.arena.generators.Generator;
+import com.l299l.newbedwars.arena.generators.GeneratorType;
+import com.l299l.newbedwars.display.TeamStyles;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.utils.TeamColorId;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.apiimpl.view.ApiArena;
 import com.l299l.newbedwars.apiimpl.view.ApiTeam;
@@ -10,21 +18,29 @@ import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.team.Team;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.ServicesManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -38,7 +54,7 @@ class ApiViewsTest {
     void setUp() {
         arena = mock(IArena.class);
         when(arena.getArenaName()).thenReturn("A1");
-        red = new Team(ChatColor.RED, "Red", arena);
+        red = new Team(TeamColorId.RED, "Red", arena);
         HashMap<String, Team> teams = new HashMap<>();
         teams.put("Red", red);
         when(arena.getTeams()).thenReturn(teams);
@@ -108,7 +124,7 @@ class ApiViewsTest {
             assertEquals(List.of(player), new ApiArena(arena).getSetupPlayers());
             assertEquals("A1", api.getSetupArena(player).orElseThrow().getName());
             assertTrue(api.getSetupArena(other).isEmpty());
-            assertEquals(java.util.Set.of(player), api.getSetupPlayers().keySet());
+            assertEquals(Set.of(player), api.getSetupPlayers().keySet());
             assertEquals("A1", api.getSetupPlayers().get(player).getName());
         }
     }
@@ -121,7 +137,7 @@ class ApiViewsTest {
         assertEquals(-40, new ApiArena(arena).getQuickVoidY());
         TeamView team = new ApiArena(arena).getTeam("Red").orElseThrow();
         assertNull(team.getBed());
-        org.bukkit.Location bed = mock(org.bukkit.Location.class);
+        Location bed = mock(Location.class);
         red.setTeamBed(bed);
         assertSame(bed, team.getBed());
     }
@@ -136,6 +152,38 @@ class ApiViewsTest {
         assertTrue(team.get().getPlayers().isEmpty());
         assertTrue(new ApiArena(arena).getTeam("Nope").isEmpty());
         assertEquals(1, new ApiArena(arena).getTeams().size());
+    }
+
+    @Test
+    void teamViewColorsNamesAndShortName() {
+        TeamView view = new ApiTeam(red);
+        assertEquals(NamedTextColor.RED, view.getTextColor());
+        assertEquals("RED", view.getColorId());
+        assertEquals("R", view.getShortName());
+        assertEquals("Red", TextOut.plain(view.getDisplayNameComponent()));
+        assertEquals(NamedTextColor.RED, view.getDisplayNameComponent().color());
+        assertEquals(ChatColor.RED, view.getColor());
+    }
+
+    @Test
+    void teamViewFollowsTeamsYmlStylesAndDisplayName() {
+        TeamStyles.load(YamlConfiguration.loadConfiguration(new StringReader("""
+                Teams:
+                  RED:
+                    Color: "#FF8800"
+                    Short: "Rd"
+                """)), Logger.getAnonymousLogger());
+        try {
+            red.setDisplayName("Crimson");
+            TeamView view = new ApiTeam(red);
+            assertEquals("Crimson", view.getDisplayName());
+            assertEquals("Rd", view.getShortName());
+            assertEquals(TextColor.color(0xFF8800), view.getTextColor());
+            assertEquals("RED", view.getColorId());
+            assertEquals(ChatColor.RED, view.getColor());
+        } finally {
+            TeamStyles.reset();
+        }
     }
 
     @Test
@@ -206,26 +254,26 @@ class ApiViewsTest {
 
     @Test
     void getReadsTheRegisteredService() {
-        org.bukkit.plugin.ServicesManager services = mock(org.bukkit.plugin.ServicesManager.class);
+        ServicesManager services = mock(ServicesManager.class);
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getServicesManager).thenReturn(services);
-            assertThrows(IllegalStateException.class, com.l299l.newbedwars.api.NewBedwarsAPI::get);
-            when(services.load(com.l299l.newbedwars.api.NewBedwarsAPI.class)).thenReturn(api);
-            assertSame(api, com.l299l.newbedwars.api.NewBedwarsAPI.get());
+            assertThrows(IllegalStateException.class, NewBedwarsAPI::get);
+            when(services.load(NewBedwarsAPI.class)).thenReturn(api);
+            assertSame(api, NewBedwarsAPI.get());
         }
     }
 
     @Test
     void generatorsAreExposedByKind() {
-        var diamond = mock(com.l299l.newbedwars.arena.generators.Generator.class);
-        when(diamond.getType()).thenReturn(com.l299l.newbedwars.arena.generators.GeneratorType.DIAMOND);
-        var location = mock(org.bukkit.Location.class);
+        var diamond = mock(Generator.class);
+        when(diamond.getType()).thenReturn(GeneratorType.DIAMOND);
+        var location = mock(Location.class);
         when(location.clone()).thenReturn(location);
         when(diamond.getLocation()).thenReturn(location);
         when(arena.getGenerators()).thenReturn(List.of(diamond));
         var generators = new ApiArena(arena).getGenerators();
         assertEquals(1, generators.size());
-        assertEquals(com.l299l.newbedwars.api.view.GeneratorKind.DIAMOND, generators.get(0).getKind());
+        assertEquals(GeneratorKind.DIAMOND, generators.get(0).getKind());
         assertSame(location, generators.get(0).getLocation());
     }
 
@@ -237,9 +285,9 @@ class ApiViewsTest {
 
     @Test
     void extraDataOfArenaAndTeamIsSeparatePerAddon() {
-        var addon = mock(org.bukkit.plugin.Plugin.class);
+        var addon = mock(Plugin.class);
         when(addon.getName()).thenReturn("MyAddon");
-        var json = new com.google.gson.JsonObject();
+        var json = new JsonObject();
         when(arena.getExtra()).thenReturn(json);
         try (MockedStatic<Bukkit> ignored = mockStatic(Bukkit.class)) {
 

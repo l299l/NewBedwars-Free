@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.gui.configuration.game.listener;
 
+import com.l299l.newbedwars.arena.shops.customitems.ItemPricing;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.gui.model.GUIEntry;
 
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -21,7 +24,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 
-import java.util.Map;
 
 public class ShopGUISettings implements Listener {
     private final Messages msg;
@@ -50,18 +52,18 @@ public class ShopGUISettings implements Listener {
             if (upgrade != null) buyUpgrade(player, upgrade, it, gui);
         } else if (item instanceof CustomItem it) {
             Bukkit.getScheduler().runTask(NewBedwars.plugin, () -> {
-                com.l299l.newbedwars.arena.shops.customitems.ItemPricing.Offer offer = gui.offer(it);
-                Map<String, String> values = Map.of(
-                        "/item/", it.getName(),
-                        "/price/", String.valueOf(offer.price()),
-                        "/priceType/", offer.priceLabel(),
-                        "/amount/", String.valueOf(offer.amount()));
+                ItemPricing.Offer offer = gui.offer(it);
+                RenderContext values = RenderContext.of(player)
+                        .withText("item", it.getName())
+                        .withText("price", String.valueOf(offer.price()))
+                        .withText("priceType", offer.priceLabel())
+                        .withText("amount", String.valueOf(offer.amount()));
                 PurchaseResult result = it.buyItem(player, offer);
                 if (result.bought()) {
                     boolean freeMenuLink = it.getOnBuyEvent() == OnBuyEvent.OPEN_GUI && offer.price() <= 0;
-                    if (!freeMenuLink) msg.send(player, "BoughtItem", values);
+                    if (!freeMenuLink) msg.send(player, Msg.BOUGHT_ITEM, values);
                 } else if (result.messageKey() != null) {
-                    msg.send(player, result.messageKey(), values);
+                    msg.sendTemplate(player, result.messageKey(), values);
                 }
             });
         } else if (item instanceof GUICategory cat) {
@@ -85,7 +87,7 @@ public class ShopGUISettings implements Listener {
             if (team == null || team.getTeamUpgrades() == null) return;
             UpgradePurchase.Result result = UpgradePurchase.buy(player, arena, team, upgrade, icon.getName());
             if (result.outcome() == UpgradePurchase.Outcome.MAXED) {
-                msg.send(player, PurchaseResult.MAXED.messageKey(), Map.of("/item/", icon.getName()));
+                msg.sendTemplate(player, PurchaseResult.MAXED.messageKey(), RenderContext.of(player).withText("item", icon.getName()));
                 return;
             }
             if (result.outcome() == UpgradePurchase.Outcome.UNAVAILABLE) {
@@ -93,17 +95,17 @@ public class ShopGUISettings implements Listener {
                 return;
             }
             if (result.tier() == null || result.outcome() == UpgradePurchase.Outcome.CANCELLED) return;
-            Map<String, String> values = Map.of(
-                    "/item/", icon.getName(),
-                    "/price/", String.valueOf(result.tier().price()),
-                    "/priceType/", result.tier().currency().name(),
-                    "/amount/", "1");
+            RenderContext values = RenderContext.of(player)
+                    .withText("item", icon.getName())
+                    .withText("price", String.valueOf(result.tier().price()))
+                    .withText("priceType", result.tier().currency().name())
+                    .withText("amount", "1");
             if (result.bought()) {
-                msg.send(player, "BoughtItem", values);
+                msg.send(player, Msg.BOUGHT_ITEM, values);
                 if (player.getOpenInventory().getTopInventory().getHolder() == gui) gui.refresh();
                 else team.getTeamUpgrades().open(player);
             } else {
-                msg.send(player, "NotEnoughMoney", values);
+                msg.send(player, Msg.NOT_ENOUGH_MONEY, values);
             }
         });
     }

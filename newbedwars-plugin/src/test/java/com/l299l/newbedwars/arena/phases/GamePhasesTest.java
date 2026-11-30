@@ -1,9 +1,14 @@
 package com.l299l.newbedwars.arena.phases;
 
+import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
+import org.bukkit.Bukkit;
+import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.scheduler.BukkitTask;
 import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
 
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -125,7 +130,7 @@ class GamePhasesTest {
     void getPhasesIsUnmodifiableAndKeepsOrder() {
         Phase first = mockPhase();
         Phase second = mockPhase();
-        GamePhases gp = new GamePhases("test", new java.util.ArrayList<>(List.of(first, second)));
+        GamePhases gp = new GamePhases("test", new ArrayList<>(List.of(first, second)));
         assertEquals(List.of(first, second), gp.getPhases());
         assertThrows(UnsupportedOperationException.class, () -> gp.getPhases().add(mockPhase()));
         assertThrows(UnsupportedOperationException.class, () -> gp.getPhases().remove(0));
@@ -151,12 +156,12 @@ class GamePhasesTest {
     @Test
     void initialDurationIsUnchangedByTheCountdown() {
         Phase phase = new Phase("One", 90, List.of());
-        org.bukkit.scheduler.BukkitScheduler scheduler = mock(org.bukkit.scheduler.BukkitScheduler.class);
-        org.bukkit.scheduler.BukkitTask task = mock(org.bukkit.scheduler.BukkitTask.class);
-        com.l299l.newbedwars.NewBedwars plugin = mock(com.l299l.newbedwars.NewBedwars.class);
-        com.l299l.newbedwars.NewBedwars.plugin = plugin;
-        try (org.mockito.MockedStatic<org.bukkit.Bukkit> bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getScheduler).thenReturn(scheduler);
+        BukkitScheduler scheduler = mock(BukkitScheduler.class);
+        BukkitTask task = mock(BukkitTask.class);
+        NewBedwars plugin = mock(NewBedwars.class);
+        NewBedwars.plugin = plugin;
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             when(scheduler.runTaskTimer(any(), any(Runnable.class), anyLong(), anyLong())).thenAnswer(i -> {
                 Runnable r = i.getArgument(1);
                 r.run();
@@ -167,7 +172,7 @@ class GamePhasesTest {
             assertEquals(88, phase.getDuration());
             assertEquals(90, phase.getInitialDuration());
         } finally {
-            com.l299l.newbedwars.NewBedwars.plugin = null;
+            NewBedwars.plugin = null;
         }
     }
 }

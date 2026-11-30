@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.world.template;
 
+import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
 import com.l299l.newbedwars.player.LobbyService;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.Arena;
@@ -9,12 +10,16 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.IllegalPluginAccessException;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
 
 public final class ArenaResetPipeline {
     private static final int MAX_UNLOAD_ATTEMPTS = 50;
@@ -50,7 +55,7 @@ public final class ArenaResetPipeline {
 
     private static void tryUnload(Arena arena, World world, Path folder, int attempt) {
         for (Player player : world.getPlayers()) {
-            LobbyService.sendToLobby(player, com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent.Reason.MAP_RESET);
+            LobbyService.sendToLobby(player, PlayerSendToLobbyEvent.Reason.MAP_RESET);
         }
         if (Bukkit.unloadWorld(world, false)) {
             arena.unbindWorld();
@@ -76,7 +81,7 @@ public final class ArenaResetPipeline {
             } catch (Exception e) {
                 error = e;
             } catch (Throwable t) {
-                error = new java.io.IOException(t.toString(), t);
+                error = new IOException(t.toString(), t);
             } finally {
                 COPYING.remove(name, done);
                 done.countDown();
@@ -92,7 +97,7 @@ public final class ArenaResetPipeline {
             COPYING.put(name, done);
             try {
                 Bukkit.getScheduler().runTaskAsynchronously(NewBedwars.plugin, copy);
-            } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException e) {
+            } catch (IllegalStateException | IllegalPluginAccessException e) {
                 COPYING.remove(name, done);
                 NewBedwars.plugin.getLogger().warning("Map reset of arena " + name
                         + " could not start because the plugin is stopping; the map is restored on shutdown or the next start");
@@ -104,7 +109,7 @@ public final class ArenaResetPipeline {
 
     private static void reload(Arena arena, String worldName, Exception error) {
         if (error != null) {
-            NewBedwars.plugin.getLogger().log(java.util.logging.Level.SEVERE, "Map restore failed for " + arena.getArenaName(), error);
+            NewBedwars.plugin.getLogger().log(Level.SEVERE, "Map restore failed for " + arena.getArenaName(), error);
             arena.failReset("the map template is missing or corrupt (" + error.getMessage() + ")");
             return;
         }
@@ -122,7 +127,7 @@ public final class ArenaResetPipeline {
 
     public static void awaitRunningCopies(long timeoutMillis) {
         long deadline = System.currentTimeMillis() + timeoutMillis;
-        for (java.util.Map.Entry<String, CountDownLatch> e : COPYING.entrySet()) {
+        for (Map.Entry<String, CountDownLatch> e : COPYING.entrySet()) {
             long left = deadline - System.currentTimeMillis();
             try {
                 if (left <= 0 || !e.getValue().await(left, TimeUnit.MILLISECONDS)) {
@@ -150,7 +155,7 @@ public final class ArenaResetPipeline {
     private static void schedule(Arena arena, Runnable task, long delayTicks) {
         try {
             Bukkit.getScheduler().runTaskLater(NewBedwars.plugin, task, delayTicks);
-        } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException e) {
+        } catch (IllegalStateException | IllegalPluginAccessException e) {
             NewBedwars.plugin.getLogger().warning("Map reset of arena " + arena.getArenaName()
                     + " stopped because the plugin is stopping; the map is restored on shutdown or the next start");
         }

@@ -1,8 +1,14 @@
 package com.l299l.newbedwars.npc;
 
+import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.config.Messages;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 
 import java.util.List;
 import java.util.Map;
@@ -12,19 +18,19 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 
 class NpcHologramTextTest {
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     void setUp() {
-        com.l299l.newbedwars.NewBedwars plugin = org.mockito.Mockito.mock(com.l299l.newbedwars.NewBedwars.class);
-        com.l299l.newbedwars.config.Messages messages = org.mockito.Mockito.mock(com.l299l.newbedwars.config.Messages.class);
-        when(messages.getRaw(org.mockito.ArgumentMatchers.isNull(), org.mockito.ArgumentMatchers.anyString()))
+        NewBedwars plugin = Mockito.mock(NewBedwars.class);
+        Messages messages = Mockito.mock(Messages.class);
+        when(messages.getRaw(ArgumentMatchers.isNull(), ArgumentMatchers.anyString()))
                 .thenAnswer(inv -> "T:" + inv.getArgument(1));
         when(plugin.getMessages()).thenReturn(messages);
-        com.l299l.newbedwars.NewBedwars.plugin = plugin;
+        NewBedwars.plugin = plugin;
     }
 
-    @org.junit.jupiter.api.AfterEach
+    @AfterEach
     void tearDown() {
-        com.l299l.newbedwars.NewBedwars.plugin = null;
+        NewBedwars.plugin = null;
     }
 
     @Test

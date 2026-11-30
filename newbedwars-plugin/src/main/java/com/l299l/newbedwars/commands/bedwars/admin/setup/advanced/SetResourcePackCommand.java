@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import org.bukkit.entity.Player;
@@ -15,19 +16,12 @@ public class SetResourcePackCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Set a per-arena resource pack URL (and optional SHA-1 hash). Use 'clear' to remove.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setResourcePack <url|clear> [sha1hash]";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setResourcePack https://example.com/pack.zip";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -39,13 +33,13 @@ public class SetResourcePackCommand extends BwCommand {
         if (urlArg.equalsIgnoreCase("clear")) {
             arena.setResourcePackUrl(null);
             arena.setResourcePackHash(null);
-            player.sendMessage(msg.getMsg(player, "ResourcePackCleared"));
+            player.sendMessage(msg.getMsg(player, Msg.RESOURCE_PACK_CLEARED));
             return;
         }
         if (args.length >= 3) {
             String hash = args[2];
             if (!isValidSha1Hex(hash)) {
-                player.sendMessage(msg.getMsg(player, "ResourcePackHashInvalid"));
+                player.sendMessage(msg.getMsg(player, Msg.RESOURCE_PACK_HASH_INVALID));
                 return;
             }
             arena.setResourcePackUrl(urlArg);
@@ -54,7 +48,7 @@ public class SetResourcePackCommand extends BwCommand {
             arena.setResourcePackUrl(urlArg);
             arena.setResourcePackHash(null);
         }
-        player.sendMessage(msg.getMsg(player, "ResourcePackSet"));
+        player.sendMessage(msg.getMsg(player, Msg.RESOURCE_PACK_SET));
     }
 
     private boolean isValidSha1Hex(String hash) {

@@ -1,7 +1,7 @@
 name: NewBedwars-Panel
 version: '${project.version}'
 main: com.l299l.newbedwars.panel.NewBedwarsPanel
-api-version: '1.17'
+api-version: '1.21'
 depend: [NewBedwars]
 author: l299l
 description: Web admin panel for NewBedwars

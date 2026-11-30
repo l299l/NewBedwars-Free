@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -19,7 +20,7 @@ class PhaseActionRegistryTest {
         added.forEach(PhaseActionRegistry::unregister);
     }
 
-    private void register(String name, java.util.function.BiConsumer<IArena, String> action) {
+    private void register(String name, BiConsumer<IArena, String> action) {
         PhaseActionRegistry.register(name, action);
         added.add(name);
     }

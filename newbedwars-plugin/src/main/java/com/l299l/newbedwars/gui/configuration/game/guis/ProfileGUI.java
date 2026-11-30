@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.gui.configuration.game.guis;
 
+import com.l299l.newbedwars.config.Languages;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.gui.ItemBuilder;
 
 import com.l299l.newbedwars.NewBedwars;
@@ -8,7 +10,11 @@ import com.l299l.newbedwars.gui.GUIManager;
 import com.l299l.newbedwars.player.PlayerProfile;
 import com.l299l.newbedwars.player.PlayerStats;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextRenderer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -25,9 +31,9 @@ public class ProfileGUI extends BasicGUI {
     public ProfileGUI(GUIManager guiManager, Player viewer, Player target) {
         super(guiManager, viewer);
         this.target = target;
-        inv = Bukkit.createInventory(this, 27,
-                ChatColor.GOLD + "" + ChatColor.BOLD + getMsg().getMsg(getPlayer(), "GuiProfileTitle",
-                        com.l299l.newbedwars.placeholder.MessageContext.named(target.getName())).replace("/player/", target.getName()));
+        inv = Bukkit.createInventory(this, 27, GuiText.bold(GuiText.color(TextRenderer.render(
+                Msg.GUI_PROFILE_TITLE,
+                RenderContext.of(viewer).withText("player", target.getName())), NamedTextColor.GOLD)));
         init();
     }
 
@@ -35,55 +41,55 @@ public class ProfileGUI extends BasicGUI {
         PlayerStats stats = NewBedwars.plugin.getPlayerManager().getStats(target.getName());
 
         inv.setItem(4, getGuiManager().getPlayerHead(target.getName(),
-                ChatColor.GOLD + "" + ChatColor.BOLD + target.getName(),
-                List.of(ChatColor.GRAY + text("GuiGamesPlayed") + ": " + ChatColor.WHITE + stats.gamesPlayed())));
+                GuiText.bold(GuiText.text(target.getName(), NamedTextColor.GOLD)),
+                List.of(GuiText.field(getPlayer(), Msg.GUI_GAMES_PLAYED, GuiText.text(String.valueOf(stats.gamesPlayed()), NamedTextColor.WHITE)))));
 
         inv.setItem(10, statItem(Material.GREEN_STAINED_GLASS_PANE,
-                ChatColor.GREEN + text("GuiWins"), stats.wins()));
+                GuiText.keyIn(getPlayer(), Msg.GUI_WINS, NamedTextColor.GREEN), stats.wins()));
         inv.setItem(11, statItem(Material.RED_STAINED_GLASS_PANE,
-                ChatColor.RED + text("GuiLosses"), stats.losses()));
+                GuiText.keyIn(getPlayer(), Msg.GUI_LOSSES, NamedTextColor.RED), stats.losses()));
         double wl = stats.losses() == 0 ? stats.wins() : (double) stats.wins() / stats.losses();
         inv.setItem(12, statItem(Material.LIME_STAINED_GLASS_PANE,
-                ChatColor.YELLOW + text("GuiWinLossRatio"), String.format("%.2f", wl)));
+                GuiText.keyIn(getPlayer(), Msg.GUI_WIN_LOSS_RATIO, NamedTextColor.YELLOW), String.format("%.2f", wl)));
         inv.setItem(13, statItem(Material.YELLOW_STAINED_GLASS_PANE,
-                ChatColor.YELLOW + text("GuiKills"), stats.kills()));
+                GuiText.keyIn(getPlayer(), Msg.GUI_KILLS, NamedTextColor.YELLOW), stats.kills()));
         inv.setItem(14, statItem(Material.GRAY_STAINED_GLASS_PANE,
-                ChatColor.GRAY + text("GuiDeaths"), stats.deaths()));
+                GuiText.keyIn(getPlayer(), Msg.GUI_DEATHS, NamedTextColor.GRAY), stats.deaths()));
         double kd = stats.deaths() == 0 ? stats.kills() : (double) stats.kills() / stats.deaths();
         inv.setItem(15, statItem(Material.CYAN_STAINED_GLASS_PANE,
-                ChatColor.AQUA + text("GuiKillDeathRatio"), String.format("%.2f", kd)));
+                GuiText.keyIn(getPlayer(), Msg.GUI_KILL_DEATH_RATIO, NamedTextColor.AQUA), String.format("%.2f", kd)));
         inv.setItem(16, statItem(Material.LIGHT_BLUE_STAINED_GLASS_PANE,
-                ChatColor.AQUA + text("GuiFinalKills"), stats.finalKills()));
+                GuiText.keyIn(getPlayer(), Msg.GUI_FINAL_KILLS, NamedTextColor.AQUA), stats.finalKills()));
         inv.setItem(17, statItem(Material.ORANGE_STAINED_GLASS_PANE,
-                ChatColor.GOLD + text("GuiBedsBroken"), stats.bedsBroken()));
+                GuiText.keyIn(getPlayer(), Msg.GUI_BEDS_BROKEN, NamedTextColor.GOLD), stats.bedsBroken()));
 
         PlayerProfile ins = NewBedwars.plugin.getPlayerManager().getPlayer(target.getName());
-        String langName = ins != null ? ins.language().name() : "ENGLISH";
+        String langName = Languages.name(ins != null ? ins.language() : Languages.ENGLISH);
         inv.setItem(20, statItem(Material.PAPER,
-                ChatColor.LIGHT_PURPLE + text("GuiLanguage"), langName));
+                GuiText.keyIn(getPlayer(), Msg.GUI_LANGUAGE, NamedTextColor.LIGHT_PURPLE), langName));
 
         if (getPlayer().equals(target)) {
             ItemStack fastBuyBtn = new ItemStack(Material.CHEST);
             ItemMeta meta = fastBuyBtn.getItemMeta();
-            meta.setDisplayName(ChatColor.AQUA + text("GuiCustomizeFastBuy"));
-            meta.setLore(List.of(ChatColor.GRAY + text("GuiCustomizeFastBuyLore")));
+            meta.displayName(GuiText.keyIn(getPlayer(), Msg.GUI_CUSTOMIZE_FAST_BUY, NamedTextColor.AQUA));
+            meta.lore(List.of(GuiText.keyIn(getPlayer(), Msg.GUI_CUSTOMIZE_FAST_BUY_LORE, NamedTextColor.GRAY)));
             fastBuyBtn.setItemMeta(meta);
             inv.setItem(22, fastBuyBtn);
         }
 
         ItemStack close = new ItemStack(Material.BARRIER);
         ItemMeta closeMeta = close.getItemMeta();
-        closeMeta.setDisplayName(ChatColor.RED + text("GuiClose"));
+        closeMeta.displayName(GuiText.keyIn(getPlayer(), Msg.GUI_CLOSE, NamedTextColor.RED));
         close.setItemMeta(closeMeta);
         inv.setItem(26, close);
     }
 
-    private ItemStack statItem(Material mat, String name, int value) {
+    private ItemStack statItem(Material mat, Component name, int value) {
         return statItem(mat, name, String.valueOf(value));
     }
 
-    private ItemStack statItem(Material mat, String name, String value) {
-        return ItemBuilder.of(mat).name(name).lore(ChatColor.WHITE + value).build();
+    private ItemStack statItem(Material mat, Component name, String value) {
+        return ItemBuilder.of(mat).name(name).lore(GuiText.text(value, NamedTextColor.WHITE)).build();
     }
 
     public Player getTarget() {

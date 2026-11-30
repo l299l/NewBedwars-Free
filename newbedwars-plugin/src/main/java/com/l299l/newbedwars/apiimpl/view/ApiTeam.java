@@ -5,9 +5,12 @@ import com.l299l.newbedwars.api.view.ExtraData;
 import com.l299l.newbedwars.api.view.TeamView;
 import com.l299l.newbedwars.arena.shops.Upgrade;
 import com.l299l.newbedwars.arena.team.Team;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,8 +33,29 @@ public final class ApiTeam implements TeamView {
     }
 
     @Override
+    @Deprecated
     public ChatColor getColor() {
-        return team.getColor();
+        return ChatColor.valueOf(team.getColor().name());
+    }
+
+    @Override
+    public TextColor getTextColor() {
+        return team.style().text();
+    }
+
+    @Override
+    public String getColorId() {
+        return team.getColor().name();
+    }
+
+    @Override
+    public Component getDisplayNameComponent() {
+        return team.coloredName();
+    }
+
+    @Override
+    public String getShortName() {
+        return team.style().shortOf(team.getDisplayName());
     }
 
     @Override
@@ -70,7 +94,7 @@ public final class ApiTeam implements TeamView {
     }
 
     @Override
-    public ExtraData getExtra(org.bukkit.plugin.Plugin owner) {
+    public ExtraData getExtra(Plugin owner) {
         return new ApiExtra(team::getExtra, owner.getName(), () -> {
             if (team.getArena() != null) ApiPersistence.requestSave(team.getArena());
         });

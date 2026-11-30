@@ -6,6 +6,7 @@ import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 
 import java.util.UUID;
 
@@ -47,7 +48,7 @@ class GamePermissionsTest {
         verify(player, times(1)).addAttachment(plugin);
         GamePermissions.revoke(player);
         assertFalse(GamePermissions.has(player.getUniqueId(), "fly.use"));
-        verify(player).removeAttachment(org.mockito.ArgumentMatchers.any(PermissionAttachment.class));
+        verify(player).removeAttachment(ArgumentMatchers.any(PermissionAttachment.class));
     }
 
     @Test
@@ -75,11 +76,11 @@ class GamePermissionsTest {
         Player before = player();
         GamePermissions.grant(plugin, before, "Arena1", "fly.use");
         GamePermissions.suspend(before);
-        verify(before).removeAttachment(org.mockito.ArgumentMatchers.any(PermissionAttachment.class));
+        verify(before).removeAttachment(ArgumentMatchers.any(PermissionAttachment.class));
         assertTrue(GamePermissions.has(before.getUniqueId(), "fly.use"));
 
         Player after = mock(Player.class);
-        java.util.UUID id = before.getUniqueId();
+        UUID id = before.getUniqueId();
         when(after.getUniqueId()).thenReturn(id);
         PermissionAttachment[] created = new PermissionAttachment[1];
         when(after.addAttachment(plugin)).thenAnswer(i -> created[0] = new PermissionAttachment(plugin, after));

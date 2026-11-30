@@ -1,9 +1,13 @@
 package com.l299l.newbedwars.gui.configuration.game.guis;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.gui.GuiText;
 import com.l299l.newbedwars.gui.ItemBuilder;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -11,7 +15,7 @@ import org.bukkit.inventory.ItemStack;
 public class SpectateSelectGUI extends ArenaListGUI {
 
     public SpectateSelectGUI(Player player) {
-        super(player, ChatColor.DARK_AQUA + "" + ChatColor.BOLD + text(player, "GuiSpectateArenaTitle"), a -> true);
+        super(player, GuiText.title(player, Msg.GUI_SPECTATE_ARENA_TITLE, NamedTextColor.DARK_AQUA), a -> true);
     }
 
     private boolean canSpectate(IArena arena) {
@@ -23,23 +27,22 @@ public class SpectateSelectGUI extends ArenaListGUI {
     protected ItemStack buildArenaItem(IArena arena) {
         GameStatus status = arena.status();
         boolean spectatable = canSpectate(arena);
-        String action;
+        Component action;
         if (spectatable) {
-            action = ChatColor.GREEN + text("GuiClickSpectate");
+            action = GuiText.keyIn(viewer, Msg.GUI_CLICK_SPECTATE, NamedTextColor.GREEN);
         } else if (arena.getGamerules() == null || !arena.getGamerules().AllowSpectators) {
-            action = ChatColor.RED + text("GuiSpectatingDisabled");
+            action = GuiText.keyIn(viewer, Msg.GUI_SPECTATING_DISABLED, NamedTextColor.RED);
         } else {
-            action = ChatColor.RED + text("GuiGameNotStarted");
+            action = GuiText.keyIn(viewer, Msg.GUI_GAME_NOT_STARTED, NamedTextColor.RED);
         }
         return ItemBuilder.of(spectatable ? statusMaterial(status) : Material.GRAY_WOOL)
                 .name(spectatable
-                        ? ChatColor.AQUA + "" + ChatColor.BOLD + arena.getArenaName()
-                        : ChatColor.DARK_GRAY + "" + ChatColor.STRIKETHROUGH + arena.getArenaName())
-                .lore(ChatColor.GRAY + text("GuiStatus") + ": " + statusLabel(status),
-                        ChatColor.GRAY + text("GuiPlayers") + ": " + ChatColor.WHITE + arena.getActivePlayerCount()
-                                + ChatColor.GRAY + "/" + ChatColor.WHITE + arena.getMaxPlayers(),
-                        ChatColor.GRAY + text("GuiSpectators") + ": " + ChatColor.WHITE + arena.getSpectators().size(),
-                        "",
+                        ? GuiText.bold(GuiText.text(arena.getArenaName(), NamedTextColor.AQUA))
+                        : GuiText.text(arena.getArenaName(), NamedTextColor.DARK_GRAY).decorate(TextDecoration.STRIKETHROUGH))
+                .lore(GuiText.field(viewer, Msg.GUI_STATUS, statusLabel(status)),
+                        GuiText.field(viewer, Msg.GUI_PLAYERS, GuiText.countOf(viewer, arena.getActivePlayerCount(), arena.getMaxPlayers())),
+                        GuiText.field(viewer, Msg.GUI_SPECTATORS, GuiText.text(String.valueOf(arena.getSpectators().size()), NamedTextColor.WHITE)),
+                        Component.empty(),
                         action)
                 .build();
     }

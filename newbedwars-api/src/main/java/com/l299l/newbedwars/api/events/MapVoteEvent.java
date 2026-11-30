@@ -1,8 +1,11 @@
 package com.l299l.newbedwars.api.events;
 
 import com.l299l.newbedwars.api.view.ArenaView;
+import com.l299l.newbedwars.api.view.NetworkArenaView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+
+import java.util.Optional;
 
 /**
  * Fired when a player votes for the next map during the after-game time of {@link #getArena()}. Cancelling it
@@ -12,7 +15,7 @@ public class MapVoteEvent extends CancellableArenaEvent {
     private static final HandlerList HANDLERS = new HandlerList();
     private final Player player;
     private final ArenaView voted;
-    private final com.l299l.newbedwars.api.view.NetworkArenaView votedNetwork;
+    private final NetworkArenaView votedNetwork;
 
     public MapVoteEvent(ArenaView arena, Player player, ArenaView voted) {
         this(arena, player, voted, null);
@@ -23,7 +26,7 @@ public class MapVoteEvent extends CancellableArenaEvent {
      *
      * @param votedNetwork the voted arena when it is on another game server, {@code voted} is then {@code null}
      */
-    public MapVoteEvent(ArenaView arena, Player player, ArenaView voted, com.l299l.newbedwars.api.view.NetworkArenaView votedNetwork) {
+    public MapVoteEvent(ArenaView arena, Player player, ArenaView voted, NetworkArenaView votedNetwork) {
         super(arena);
         this.player = player;
         this.voted = voted;
@@ -35,8 +38,8 @@ public class MapVoteEvent extends CancellableArenaEvent {
     }
 
     /** The voted arena when it is on another game server. {@link #getVotedArena()} is {@code null} then. */
-    public java.util.Optional<com.l299l.newbedwars.api.view.NetworkArenaView> getVotedNetworkArena() {
-        return java.util.Optional.ofNullable(votedNetwork);
+    public Optional<NetworkArenaView> getVotedNetworkArena() {
+        return Optional.ofNullable(votedNetwork);
     }
 
     /** The voted arena on this server, or {@code null} when it is on another server. */

@@ -3,13 +3,13 @@ package com.l299l.newbedwars.config.data.json;
 import com.google.gson.Gson;
 import com.google.gson.internal.LinkedTreeMap;
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.config.Language;
+import com.l299l.newbedwars.config.Languages;
+import com.l299l.newbedwars.config.data.CorruptFiles;
 import com.l299l.newbedwars.config.data.IOExecutor;
 import com.l299l.newbedwars.config.data.json.arenas.AtomicFileWriter;
 import com.l299l.newbedwars.player.PlayerProfile;
 
 import java.io.*;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,7 +38,7 @@ public class PlayerDataJson {
             }
         } catch (IOException | RuntimeException e) {
             NewBedwars.plugin.getLogger().log(Level.SEVERE, "Could not read " + playerFile.getPath() + "; player data will not be saved over it", e);
-            saveBlocked = !com.l299l.newbedwars.config.data.CorruptFiles.moveAside(playerFile, NewBedwars.plugin.getLogger(), "saving player data is disabled");
+            saveBlocked = !CorruptFiles.moveAside(playerFile, NewBedwars.plugin.getLogger(), "saving player data is disabled");
         }
     }
 
@@ -82,12 +82,8 @@ public class PlayerDataJson {
                 }
             }
             if (!(player.get("id") instanceof String id)) continue;
-            Language language;
-            try {
-                language = Language.valueOf((String) player.get("language"));
-            } catch (RuntimeException e) {
-                language = Language.English;
-            }
+            String language = player.get("language") instanceof String stored ? Languages.migrate(stored) : null;
+            if (language == null) language = Languages.ENGLISH;
             newHashMap.put(key, new PlayerProfile(
                     UUID.fromString(id),
                     player.get("name") instanceof String name ? name : key,

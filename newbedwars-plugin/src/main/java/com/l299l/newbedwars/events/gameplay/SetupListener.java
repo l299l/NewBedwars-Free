@@ -45,7 +45,7 @@ public class SetupListener implements Listener {
     public void onDeath(PlayerDeathEvent e) {
         Player p = e.getEntity();
         if (setupArena(p) == null) return;
-        e.setDeathMessage(null);
+        e.deathMessage(null);
         e.setKeepInventory(true);
         e.setKeepLevel(true);
         e.getDrops().clear();

@@ -23,7 +23,25 @@
 #  in the viewer's language, before the other placeholders and colours. The shipped lines use keys
 #  (ScoreboardLine*). Existing files keep their own texts.
 #
-#  TitleEffect: NONE | RAINBOW
+#  TitleEffect: NONE | RAINBOW | GOING_CHANGING | PULSING | RAINBOW_PULSING
+#
+#  Texts accept & colours, &#RRGGBB, <gradient:red:blue> style MiniMessage tags and PlaceholderAPI (%...%).
+#
+#  Per scoreboard options:
+#    HideNumbers: true   - hides the red score numbers on the right (true when the key is missing);
+#                          false shows them like before
+#
+#  Line options:
+#    {right}             - splits a line: text on the left, the part after {right} on the right edge
+#                          (shown in place of the number), e.g. '&7Kills{right}&e/player.stats.kills/'
+#    ?                   - a line that starts with ? is left out while one of its placeholders is empty,
+#                          e.g. '?&7Party: %party_name%'
+#    {anim:name}         - a frame of the animation 'name' from animations.yml (title and lines)
+#
+#  At most 15 lines are shown. In the lobby (Lobby.Scoreboard in tablists.yml) the arena placeholders are empty and
+#  the /teams/ line is left out.
+#
+#  Which scoreboard an arena shows can be changed per mode: Scoreboards (Waiting, InGame, Ending) in modes.yml.
 # =====================================================
 
 Scoreboards:
@@ -31,6 +49,7 @@ Scoreboards:
     Enabled: true
     Title: '&6&lBedWars'
     TitleEffect: 'RAINBOW'
+    HideNumbers: true
     Lines:
       - '&7/datetime/'
       - ''
@@ -46,6 +65,7 @@ Scoreboards:
     Enabled: true
     Title: '&6&lBedWars'
     TitleEffect: 'RAINBOW'
+    HideNumbers: true
     Lines:
       - '&7/datetime/'
       - ''
@@ -63,6 +83,7 @@ Scoreboards:
     Enabled: true
     Title: '&6&lBedWars'
     TitleEffect: 'RAINBOW'
+    HideNumbers: true
     Lines:
       - '&7/datetime/'
       - ''

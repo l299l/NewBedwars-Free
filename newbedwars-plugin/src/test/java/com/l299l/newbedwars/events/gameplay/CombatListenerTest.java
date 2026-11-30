@@ -30,6 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -298,14 +299,14 @@ class CombatListenerTest {
         Player spectator = player(world);
         Player fighter = player(world);
         IArena arena = mock(IArena.class);
-        when(arena.getSpectators()).thenReturn(new ArrayList<>(java.util.List.of(spectator)));
+        when(arena.getSpectators()).thenReturn(new ArrayList<>(List.of(spectator)));
         ArenaRegistry.bindWorld(world, arena);
         CombatListener listener = new CombatListener(mock(CombatTracker.class));
         Arrow arrow = mock(Arrow.class);
 
-        ProjectileHitEvent onSpectator = new ProjectileHitEvent(arrow, spectator);
+        ProjectileHitEvent onSpectator = new ProjectileHitEvent(arrow, spectator, null, null);
         listener.onProjectileHitSpectator(onSpectator);
-        ProjectileHitEvent onFighter = new ProjectileHitEvent(arrow, fighter);
+        ProjectileHitEvent onFighter = new ProjectileHitEvent(arrow, fighter, null, null);
         listener.onProjectileHitSpectator(onFighter);
 
         assertTrue(onSpectator.isCancelled());

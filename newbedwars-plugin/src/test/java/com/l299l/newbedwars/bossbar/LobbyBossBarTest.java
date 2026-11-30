@@ -6,11 +6,11 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.placeholder.PapiText;
+import com.l299l.newbedwars.placeholder.registry.RegistryDefaults;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
-import org.bukkit.boss.BarColor;
-import org.bukkit.boss.BarStyle;
-import org.bukkit.boss.BossBar;
+import com.l299l.newbedwars.text.TextOut;
+import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -21,6 +21,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,6 +41,7 @@ class LobbyBossBarTest {
 
     @BeforeEach
     void setUp() {
+        RegistryDefaults.install();
         NewBedwars plugin = mock(NewBedwars.class);
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         NewBedwars.plugin = plugin;
@@ -52,7 +54,16 @@ class LobbyBossBarTest {
 
     @Test
     void lobbyPlaceholdersUseAllArenas() {
-        assertEquals("Players: 7 of 32 []", BossBarManager.lobbyInfo("Players: /players/ of /max_players/ [/arena_name//phase/]", 7, 32));
+        IArena a = mock(IArena.class);
+        when(a.isEnabled()).thenReturn(true);
+        when(a.getActivePlayerCount()).thenReturn(7);
+        when(a.getMaxPlayers()).thenReturn(32);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
+             MockedStatic<ArenaRegistry> registry = mockStatic(ArenaRegistry.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of());
+            registry.when(ArenaRegistry::all).thenReturn(List.of(a));
+            assertEquals("Players: 7 of 32 []", TextOut.plain(BossBarManager.render("Players: /players/ of /max_players/ [/arena_name//phase/]", null, null)));
+        }
     }
 
     private static Player player(String name, World world) {
@@ -68,7 +79,7 @@ class LobbyBossBarTest {
     void lobbyBarWithPapiTextIsPerPlayerAndFollowsLobbyPlayers() {
         YamlConfiguration conf = new YamlConfiguration();
         conf.set("BossBars.MainLobby.Enabled", true);
-        conf.set("BossBars.MainLobby.Texts", List.of("Hi %name%"));
+        conf.set("BossBars.MainLobby.Texts", List.of("Hi %test_x%"));
         conf.set("BossBars.MainLobby.Action", "NONE");
         List<BossBar> bars = new ArrayList<>();
         List<Runnable> timers = new ArrayList<>();
@@ -80,8 +91,7 @@ class LobbyBossBarTest {
         Properties.ServerName = "S";
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<ApiEvents> events = mockStatic(ApiEvents.class);
-             MockedStatic<ArenaRegistry> registry = mockStatic(ArenaRegistry.class);
-             MockedStatic<PapiText> papi = mockStatic(PapiText.class)) {
+             MockedStatic<ArenaRegistry> registry = mockStatic(ArenaRegistry.class)) {
             BukkitScheduler scheduler = mock(BukkitScheduler.class);
             when(scheduler.runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong())).thenAnswer(inv -> {
                 timers.add(inv.getArgument(1));
@@ -92,20 +102,16 @@ class LobbyBossBarTest {
             when(pm.getPlugin("PlaceholderAPI")).thenReturn(mock(Plugin.class));
             bukkit.when(Bukkit::getPluginManager).thenReturn(pm);
             bukkit.when(Bukkit::getOnlinePlayers).thenAnswer(inv -> List.of(in, out));
-            bukkit.when(() -> Bukkit.createBossBar(any(String.class), any(BarColor.class), any(BarStyle.class))).thenAnswer(inv -> {
-                BossBar bar = mock(BossBar.class);
-                when(bar.getTitle()).thenReturn(inv.getArgument(0));
-                bars.add(bar);
-                return bar;
-            });
+            for (Player p : List.of(in, out)) {
+                Mockito.doAnswer(inv -> {
+                    bars.add(inv.getArgument(0));
+                    return null;
+                }).when(p).showBossBar(any(BossBar.class));
+            }
             registry.when(() -> ArenaRegistry.byWorld(lobbyWorld)).thenReturn(null);
             registry.when(() -> ArenaRegistry.byWorld(arenaWorld)).thenReturn(mock(IArena.class));
-            papi.when(() -> PapiText.apply(any(), any(String.class))).thenAnswer(inv -> {
-                Player p = inv.getArgument(0);
-                String text = inv.getArgument(1);
-                return p == null ? text : text.replace("%name%", p.getName());
-            });
-            events.when(() -> ApiEvents.bossBarUpdate(any(), any(), any(), any(), any())).thenReturn(null);
+            PapiText.use((p, text) -> p == null ? text : text.replace("%test_x%", p.getName()));
+            events.when(() -> ApiEvents.bossBarUpdate(any(), any(), any(), any(), any(), any())).thenReturn(null);
 
             BossBarManager manager = new BossBarManager(conf);
             manager.loadBossBars();
@@ -113,13 +119,14 @@ class LobbyBossBarTest {
             timers.get(timers.size() - 1).run();
 
             assertEquals(1, bars.size());
-            assertEquals("Hi in", bars.get(0).getTitle());
-            verify(bars.get(0)).addPlayer(in);
-            verify(bars.get(0), never()).addPlayer(out);
+            assertEquals("Hi in", TextOut.plain(bars.get(0).name()));
+            verify(in).showBossBar(bars.get(0));
+            verify(out, never()).showBossBar(any(BossBar.class));
 
             manager.stopLobbyBossBar();
-            verify(bars.get(0)).removeAll();
+            verify(in).hideBossBar(bars.get(0));
         } finally {
+            PapiText.disable();
             Properties.ServerName = saved;
         }
     }

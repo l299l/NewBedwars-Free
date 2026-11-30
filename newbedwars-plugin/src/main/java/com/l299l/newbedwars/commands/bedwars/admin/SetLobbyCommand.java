@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -15,28 +16,21 @@ public class SetLobbyCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Sets the lobby spawn location players are teleported to after a game.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setlobby";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setlobby";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         if (!player.hasPermission("newbedwars.bw.setlobby") && !player.isOp()) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         NewBedwars.plugin.setLobbyLocation(player.getLocation());
-        msg.send(player, "LobbySet");
+        msg.send(player, Msg.LOBBY_SET);
     }
 
     @Override

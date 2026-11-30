@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.config.data.json.arenas;
 
+import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.player.LobbyService;
 import com.l299l.newbedwars.NewBedwars;
@@ -8,8 +9,10 @@ import com.l299l.newbedwars.config.PluginFiles;
 
 import org.bukkit.Bukkit;
 import org.bukkit.World;
+import org.bukkit.entity.Player;
 
 import java.io.*;
+import java.util.ArrayList;
 
 public class ArenaDataManager {
     public ArenaDataManager() {
@@ -40,8 +43,8 @@ public class ArenaDataManager {
         World world = old.getArenaWorld();
         String worldName = world.getName();
         if (Bukkit.getWorld(world.getUID()) != null) {
-            for (org.bukkit.entity.Player p : new java.util.ArrayList<>(world.getPlayers())) {
-                LobbyService.sendToLobby(p, com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent.Reason.ARENA_UNLOADED);
+            for (Player p : new ArrayList<>(world.getPlayers())) {
+                LobbyService.sendToLobby(p, PlayerSendToLobbyEvent.Reason.ARENA_UNLOADED);
             }
             world.setAutoSave(false);
             if (!Bukkit.unloadWorld(world, false)) return null;

@@ -5,8 +5,13 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.SQLTransactionRollbackException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
@@ -38,7 +43,7 @@ class DatabaseTest {
         return log;
     }
 
-    private void await(java.util.function.BooleanSupplier condition) throws InterruptedException {
+    private void await(BooleanSupplier condition) throws InterruptedException {
         long end = System.currentTimeMillis() + 3000;
         while (!condition.getAsBoolean() && System.currentTimeMillis() < end) Thread.sleep(10);
         assertTrue(condition.getAsBoolean());
@@ -114,7 +119,7 @@ class DatabaseTest {
         int[] ran = {0};
         db.submitRetrying("Saving", c -> {
             ran[0]++;
-            throw new java.sql.SQLTransactionRollbackException("deadlock", "40001");
+            throw new SQLTransactionRollbackException("deadlock", "40001");
         });
         await(() -> logContains("tried again"));
         db.close();
@@ -124,9 +129,9 @@ class DatabaseTest {
     @Test
     void closeDoesNotBlockOnAConnectorStuckInAConnectAttempt() throws Exception {
         JdbcConnector connector = mock(JdbcConnector.class);
-        java.util.concurrent.CountDownLatch inGet = new java.util.concurrent.CountDownLatch(1);
-        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
-        java.util.concurrent.CountDownLatch closed = new java.util.concurrent.CountDownLatch(1);
+        CountDownLatch inGet = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch closed = new CountDownLatch(1);
         when(connector.get()).thenAnswer(i -> {
             inGet.countDown();
             while (true) {
@@ -146,14 +151,14 @@ class DatabaseTest {
         Database db = new Database(logger(), "s", connector, 30_000L, 200L);
         db.submit("Saving the stats of Leo", c -> {
         });
-        assertTrue(inGet.await(3, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(inGet.await(3, TimeUnit.SECONDS));
         long start = System.nanoTime();
         db.close();
         assertTrue((System.nanoTime() - start) / 1_000_000L < 2000L);
         assertTrue(logContains("The database did not answer in time"));
         assertEquals(1, closed.getCount());
         release.countDown();
-        assertTrue(closed.await(3, java.util.concurrent.TimeUnit.SECONDS));
+        assertTrue(closed.await(3, TimeUnit.SECONDS));
         verify(connector).close();
     }
 
@@ -162,7 +167,7 @@ class DatabaseTest {
         JdbcConnector connector = mock(JdbcConnector.class);
         when(connector.get()).thenThrow(new SQLException("down"));
         Database db = new Database(logger(), "s", connector, 30_000L);
-        java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
+        AtomicInteger dropped = new AtomicInteger();
         db.submitRetrying("Saving the stats of Leo", c -> {
         }, dropped::incrementAndGet);
         await(() -> logContains("tried again"));
@@ -176,7 +181,7 @@ class DatabaseTest {
         JdbcConnector connector = mock(JdbcConnector.class);
         when(connector.get()).thenReturn(mock(Connection.class));
         Database db = new Database(logger(), "s", connector, 30_000L);
-        java.util.concurrent.atomic.AtomicInteger dropped = new java.util.concurrent.atomic.AtomicInteger();
+        AtomicInteger dropped = new AtomicInteger();
         db.submitRetrying("Saving", c -> {
             throw new SQLException("lost");
         }, dropped::incrementAndGet);

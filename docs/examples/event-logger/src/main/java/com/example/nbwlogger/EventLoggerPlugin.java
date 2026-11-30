@@ -8,6 +8,7 @@ import com.l299l.newbedwars.api.registry.*;
 import com.l299l.newbedwars.api.*;
 import com.l299l.newbedwars.api.events.*;
 import org.bukkit.Bukkit;
+import net.kyori.adventure.text.Component;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -48,8 +49,8 @@ public class EventLoggerPlugin extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(this, this);
         NewBedwarsAPI api = NewBedwarsAPI.get();
         getLogger().info("API version of NewBedwars: " + api.getVersion());
-        if (api.getApiVersion() < 1) {
-            getLogger().warning("NewBedwars 2.8-beta or newer is needed for the display APIs, disabling.");
+        if (api.getApiVersion() < 2) {
+            getLogger().warning("NewBedwars 2.9-beta or newer is needed (API version 2), disabling.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -160,9 +161,9 @@ public class EventLoggerPlugin extends JavaPlugin implements Listener {
         try {
             ArenaEditor editor = api.edit(arena);
             int generatorsBefore = arena.getGenerators().size();
-            TeamEditor team = editor.createTeam("NbwTest", ChatColor.LIGHT_PURPLE);
+            TeamEditor team = editor.createTeam("NbwTest", "LIGHT_PURPLE");
             team.setSpawn(player.getLocation());
-            team.setColor(ChatColor.AQUA);
+            team.setColorId("AQUA");
             player.sendMessage("Created team NbwTest, teams now: " + arena.getTeams().stream().map(TeamView::getName).toList());
             editor.addGenerator(GeneratorKind.DIAMOND, player.getLocation());
             player.sendMessage("Generators " + generatorsBefore + " -> " + arena.getGenerators().size());
@@ -347,8 +348,8 @@ public class EventLoggerPlugin extends JavaPlugin implements Listener {
                     + " players=" + arena.getPlayers().size() + " spectators=" + arena.getSpectators().size()
                     + " phase=" + arena.getCurrentPhase() + " time=" + arena.getGameTime());
             for (TeamView team : arena.getTeams()) {
-                sender.sendMessage("   " + team.getColor() + team.getName() + ChatColor.RESET + " alive=" + team.isAlive()
-                        + " bedDestroyed=" + team.isBedDestroyed() + " players=" + team.getPlayers().size());
+                sender.sendMessage(Component.text("   ").append(team.getDisplayNameComponent()).append(Component.text(" alive=" + team.isAlive()
+                        + " bedDestroyed=" + team.isBedDestroyed() + " players=" + team.getPlayers().size())));
             }
             describe(sender, arena);
         }

@@ -30,10 +30,11 @@ class LangMessagesTest {
     }
 
     @Test
-    void reloadMessages_translatesColorCodes() {
+    void reloadMessages_keepsRawTextAndRendersOnRead() {
         LangMessages lm = new LangMessages(yaml(""), yaml("Colored: '&aGreen'"));
         lm.reloadMessages();
-        assertEquals("§aGreen", lm.getMsgEnglish("Colored"));
+        assertEquals("&aGreen", lm.getMsgEnglish("Colored"));
+        assertEquals("§aGreen", lm.getMsg("en", "Colored"));
     }
 
     @Test
@@ -64,7 +65,7 @@ class LangMessagesTest {
         lm.addCustomItemProperty("Sword", "-name");
         assertEquals("Sword", lm.getMsgEnglish("Sword-name"));
         assertNull(lm.getMsgPolish("Sword-name"));
-        assertEquals("Sword", lm.getMsg(com.l299l.newbedwars.config.Language.Polish, "Sword-name"));
+        assertEquals("Sword", lm.getMsg("pl", "Sword-name"));
     }
 
     @Test
@@ -72,16 +73,16 @@ class LangMessagesTest {
         LangMessages lm = new LangMessages(yaml(""), yaml("CustomItemsNames:\n  Sword-name: 'Iron Sword'"));
         lm.reloadMessages();
         lm.addCustomItemProperty("Sword", "-name");
-        assertEquals("Iron Sword", lm.getMsg(com.l299l.newbedwars.config.Language.Polish, "Sword-name"));
+        assertEquals("Iron Sword", lm.getMsg("pl", "Sword-name"));
     }
 
     @Test
     void setText_putsTranslatedTextAndRemovesEmpty() {
         LangMessages lm = new LangMessages(yaml(""), yaml(""));
         lm.reloadMessages();
-        lm.setText(com.l299l.newbedwars.config.Language.Polish, "Sword-name", "&cMiecz");
-        assertEquals("§cMiecz", lm.getMsgPolish("Sword-name"));
-        lm.setText(com.l299l.newbedwars.config.Language.Polish, "Sword-name", "");
+        lm.setText("pl", "Sword-name", "&cMiecz");
+        assertEquals("&cMiecz", lm.getMsgPolish("Sword-name"));
+        lm.setText("pl", "Sword-name", "");
         assertNull(lm.getMsgPolish("Sword-name"));
     }
 

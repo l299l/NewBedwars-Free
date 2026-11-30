@@ -15,6 +15,7 @@ import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 
 import java.util.ArrayList;
@@ -43,7 +44,7 @@ public final class CitizensHook implements CitizensBridge, Listener {
 
     @Override
     public void shutdown() {
-        org.bukkit.event.HandlerList.unregisterAll(this);
+        HandlerList.unregisterAll(this);
     }
 
     @Override

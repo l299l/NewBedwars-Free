@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 public final class ServerSelector {
     public static final int MAX_TARGET_LENGTH = 64;
@@ -75,7 +76,7 @@ public final class ServerSelector {
         return out;
     }
 
-    public static Choice findRejoin(Collection<Candidate> servers, java.util.UUID player, long now) {
+    public static Choice findRejoin(Collection<Candidate> servers, UUID player, long now) {
         for (Candidate c : servers) {
             if (c == null || c.state == null || c.state.arenas == null) continue;
             for (ArenaInfo a : c.state.arenas) {

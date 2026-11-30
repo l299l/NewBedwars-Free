@@ -1,25 +1,22 @@
 package com.l299l.newbedwars.arena.shops;
 
+import com.l299l.newbedwars.apiimpl.ApiEvents;
+import com.l299l.newbedwars.arena.setup.DecoUtils;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
-import com.l299l.newbedwars.arena.generators.Generator;
 import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.gui.GUISave;
 import com.l299l.newbedwars.gui.configuration.game.guis.ShopGUI;
 import com.l299l.newbedwars.config.data.json.JsonUtils;
-import com.l299l.newbedwars.version.VersionCompat;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.entity.*;
-import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.UUID;
 
@@ -63,7 +60,7 @@ public class TeamUpgrades {
                 if (npc == null || !npc.isValid()) {
                     spawnNpc();
                 } else {
-                    NpcNames.refresh(npc, "UpgradesNpcName", team);
+                    NpcNames.refresh(npc, Msg.UPGRADES_NPC_NAME, team);
                     if (TeamShop.drifted(npc.getLocation(), location)) npc.teleport(location);
                     if (npc.getFireTicks() > 0) {
                         npc.setFireTicks(0);
@@ -79,9 +76,9 @@ public class TeamUpgrades {
             npc.remove();
         }
         npc = (LivingEntity) location.getWorld().spawnEntity(location, entityType);
-        com.l299l.newbedwars.arena.setup.DecoUtils.makeAdult(npc);
+        DecoUtils.makeAdult(npc);
         npc.setInvulnerable(true);
-        NpcNames.apply(npc, "UpgradesNpcName", team);
+        NpcNames.apply(npc, Msg.UPGRADES_NPC_NAME, team);
         npc.setCustomNameVisible(true);
         npc.setSilent(true);
         npc.setGravity(false);
@@ -124,7 +121,7 @@ public class TeamUpgrades {
     public void triggerTraps(Player enemy, IArena arena) {
         for (Upgrade upgrade : Upgrade.values()) {
             if (!upgrade.handler().isTrap() || getUpgradeLevel(upgrade) <= 0) continue;
-            if (!com.l299l.newbedwars.apiimpl.ApiEvents.trapTrigger(arena, team, enemy, upgrade.name())) continue;
+            if (!ApiEvents.trapTrigger(arena, team, enemy, upgrade.name())) continue;
             if (getUpgradeLevel(upgrade) <= 0) continue;
             upgrades.put(upgrade, getUpgradeLevel(upgrade) - 1);
             upgrade.handler().trigger(enemy, team, arena);
@@ -170,7 +167,7 @@ public class TeamUpgrades {
 
     public void open(Player player) {
         IArena arena = ArenaRegistry.byWorld(player.getWorld());
-        com.l299l.newbedwars.gui.GUISave save = arena.getPlayer(player.getUniqueId()).getPlayerUpgradesGui();
+        GUISave save = arena.getPlayer(player.getUniqueId()).getPlayerUpgradesGui();
         if (save == null) return;
         ShopGUI gui = new ShopGUI(NewBedwars.plugin.getGuiManager(), player, save, null);
         player.openInventory(gui.getInventory());

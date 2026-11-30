@@ -4,13 +4,15 @@ import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.events.BossBarUpdateEvent;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.arena.IArena;
-import com.l299l.newbedwars.placeholder.PapiText;
-import com.l299l.newbedwars.text.TextAnimator;
+import com.l299l.newbedwars.text.animation.ComponentAnimator;
 import com.l299l.newbedwars.text.TextEffect;
-import org.bukkit.Bukkit;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.text.TextRenderer;
+import com.l299l.newbedwars.utils.ErrorOnce;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
-import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
@@ -23,18 +25,23 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class ManagedBossBar {
+    static final long RESOLVE_INTERVAL_TICKS = 20;
+    private static final char PERCENT_GUARD = '';
+
     private final String id;
     private final BossBarSave save;
     private final IArena arena;
     private final boolean perPlayer;
     private final BossBar shared;
+    private final Map<UUID, Player> sharedPlayers = new LinkedHashMap<>();
     private final Map<UUID, Viewer> viewers = new LinkedHashMap<>();
     private final List<BukkitTask> tasks = new ArrayList<>();
     private BukkitTask effectTask;
     private int step;
     private BarColor color;
     private BarStyle style;
-    private String overrideText;
+    private Component overrideShared;
+    private long tick;
     private boolean visible = true;
     private boolean removed;
 
@@ -45,8 +52,12 @@ public final class ManagedBossBar {
         this.perPlayer = perPlayer;
         this.color = save.getColor()[0];
         this.style = save.getStyle()[0];
-        this.shared = perPlayer ? null : Bukkit.createBossBar(BossBarManager.render(save.getTexts()[0], arena, null), color, style);
-        if (shared != null) shared.setVisible(save.isEnabled());
+        this.shared = perPlayer ? null : newBar(BossBarManager.render(save.getTexts()[0], arena, null));
+    }
+
+    private BossBar newBar(Component name) {
+        return BossBar.bossBar(name, save.getProgress().compute(save.getValue(), arena),
+                BossBarMapping.color(color), BossBarMapping.overlay(style));
     }
 
     void start() {
@@ -57,11 +68,20 @@ public final class ManagedBossBar {
 
                 @Override
                 public void run() {
-                    showStep(i, false);
+                    final int step = i;
+                    ErrorOnce.run(NewBedwars.plugin.getLogger(), "boss bar update", () -> showStep(step, false));
                     i++;
                     if (i == save.getTexts().length) i = 0;
                 }
             }.runTaskTimer(NewBedwars.plugin, 0, 20L * save.getTime()));
+        }
+        if (save.getProgress() != ProgressMode.FIXED) {
+            tasks.add(new BukkitRunnable() {
+                @Override
+                public void run() {
+                    ErrorOnce.run(NewBedwars.plugin.getLogger(), "boss bar progress", () -> updateProgress());
+                }
+            }.runTaskTimer(NewBedwars.plugin, 20, 20));
         }
     }
 
@@ -74,31 +94,36 @@ public final class ManagedBossBar {
     }
 
     public List<Player> getPlayers() {
-        if (shared != null) return shared.getPlayers();
         List<Player> players = new ArrayList<>();
-        for (Viewer viewer : viewers.values()) players.add(viewer.player);
+        if (shared != null) {
+            sharedPlayers.values().removeIf(p -> !p.isOnline());
+            players.addAll(sharedPlayers.values());
+        } else {
+            for (Viewer viewer : viewers.values()) players.add(viewer.player);
+        }
         return players;
     }
 
     public void addPlayer(Player player) {
         if (removed || player == null) return;
         if (shared != null) {
-            shared.addPlayer(player);
+            sharedPlayers.put(player.getUniqueId(), player);
+            if (visible) player.showBossBar(shared);
             return;
         }
         if (viewers.containsKey(player.getUniqueId())) return;
         Viewer viewer = new Viewer(player);
         viewers.put(player.getUniqueId(), viewer);
-        viewer.animator = newAnimator(player);
-        viewer.bar = Bukkit.createBossBar(titleFor(viewer), color, style);
-        viewer.bar.setVisible(visible);
-        viewer.bar.addPlayer(player);
+        viewer.refresh(true);
+        viewer.bar = BossBar.bossBar(viewer.title(), save.getProgress().compute(save.getValue(), arena),
+                BossBarMapping.color(color), BossBarMapping.overlay(style));
+        if (visible) player.showBossBar(viewer.bar);
     }
 
     public void removePlayer(Player player) {
         if (player == null) return;
         if (shared != null) {
-            shared.removePlayer(player);
+            if (sharedPlayers.remove(player.getUniqueId()) != null) player.hideBossBar(shared);
             return;
         }
         Viewer viewer = viewers.remove(player.getUniqueId());
@@ -106,9 +131,18 @@ public final class ManagedBossBar {
     }
 
     public void setVisible(boolean visible) {
+        if (this.visible == visible) return;
         this.visible = visible;
-        if (shared != null) shared.setVisible(visible);
-        for (Viewer viewer : viewers.values()) viewer.bar.setVisible(visible);
+        if (shared != null) {
+            for (Player player : sharedPlayers.values()) {
+                if (visible) player.showBossBar(shared);
+                else player.hideBossBar(shared);
+            }
+        }
+        for (Viewer viewer : viewers.values()) {
+            if (visible) viewer.player.showBossBar(viewer.bar);
+            else viewer.player.hideBossBar(viewer.bar);
+        }
     }
 
     void remove() {
@@ -119,71 +153,115 @@ public final class ManagedBossBar {
         for (Viewer viewer : viewers.values()) viewer.discard();
         viewers.clear();
         if (shared != null) {
-            shared.removeAll();
-            shared.setVisible(false);
+            for (Player player : sharedPlayers.values()) player.hideBossBar(shared);
+            sharedPlayers.clear();
         }
     }
 
     private void showStep(int i, boolean first) {
         if (removed) return;
         String template = save.getTexts()[i];
-        String resolved = BossBarManager.render(template, arena, null);
-        BarColor newColor = save.getColor()[i];
-        BarStyle newStyle = save.getStyle()[i];
-        String text = resolved;
-        BossBarUpdateEvent event = ApiEvents.bossBarUpdate(arena, id, resolved, newColor, newStyle);
-        if (event == null) {
-            if (!first) return;
-        } else {
-            text = event.getText();
-            newColor = event.getColor();
-            newStyle = event.getStyle();
-        }
-        step = i;
-        color = newColor;
-        style = newStyle;
-        overrideText = text.equals(resolved) ? null : text;
-        if (effectTask != null) {
-            effectTask.cancel();
-            tasks.remove(effectTask);
-            effectTask = null;
-        }
+        BarColor stepColor = save.getColor()[i];
+        BarStyle stepStyle = save.getStyle()[i];
+        float progress = save.getProgress().compute(save.getValue(), arena);
         if (shared != null) {
-            shared.setTitle(text);
-            shared.setColor(color);
-            shared.setStyle(style);
-        } else {
-            prune();
-            for (Viewer viewer : viewers.values()) {
-                viewer.animator = newAnimator(viewer.player);
-                viewer.bar.setTitle(titleFor(viewer));
-                viewer.bar.setColor(color);
-                viewer.bar.setStyle(style);
+            Component resolved = BossBarManager.render(template, arena, null);
+            Component text = resolved;
+            BarColor newColor = stepColor;
+            BarStyle newStyle = stepStyle;
+            BossBarUpdateEvent event = ApiEvents.bossBarUpdate(arena, id, null, resolved, stepColor, stepStyle);
+            if (event == null) {
+                if (!first) return;
+            } else {
+                text = event.getTextComponent();
+                newColor = event.getColor();
+                newStyle = event.getStyle();
             }
+            step = i;
+            color = newColor;
+            style = newStyle;
+            overrideShared = text.equals(resolved) ? null : text;
+            stopEffect();
+            shared.name(overrideShared != null ? overrideShared : resolved);
+            shared.color(BossBarMapping.color(color));
+            shared.overlay(BossBarMapping.overlay(style));
+            shared.progress(progress);
+            if (overrideShared == null) startEffect(template);
+            return;
         }
-        if (overrideText == null) startEffect(template);
+        prune();
+        step = i;
+        color = stepColor;
+        style = stepStyle;
+        stopEffect();
+        for (Viewer viewer : viewers.values()) {
+            Component resolved = BossBarManager.render(template, arena, viewer.player);
+            BossBarUpdateEvent event = ApiEvents.bossBarUpdate(arena, id, viewer.player, resolved, stepColor, stepStyle);
+            BarColor viewerColor = stepColor;
+            BarStyle viewerStyle = stepStyle;
+            viewer.override = null;
+            viewer.frozen = false;
+            if (event == null) {
+                if (!first && viewer.bar != null) viewer.frozen = true;
+            } else {
+                Component text = event.getTextComponent();
+                if (!text.equals(resolved)) viewer.override = resolveChanged(text, viewer.player);
+                viewerColor = event.getColor();
+                viewerStyle = event.getStyle();
+            }
+            if (viewer.frozen) continue;
+            viewer.reset();
+            viewer.bar.name(viewer.title());
+            viewer.bar.color(BossBarMapping.color(viewerColor));
+            viewer.bar.overlay(BossBarMapping.overlay(viewerStyle));
+            viewer.bar.progress(progress);
+        }
+        startEffect(template);
+    }
+
+    private Component resolveChanged(Component text, Player viewer) {
+        if (TextOut.plain(text).indexOf('%') < 0) return text;
+        return TextRenderer.render(TextOut.mini(text), BossBarManager.context(arena, viewer));
+    }
+
+    private void stopEffect() {
+        if (effectTask == null) return;
+        effectTask.cancel();
+        tasks.remove(effectTask);
+        effectTask = null;
+    }
+
+    private void updateProgress() {
+        if (removed) return;
+        float progress = save.getProgress().compute(save.getValue(), arena);
+        if (shared != null) shared.progress(progress);
+        for (Viewer viewer : viewers.values()) viewer.bar.progress(progress);
     }
 
     private void startEffect(String template) {
         TextEffect effect = save.getEffects()[step];
-        TextAnimator probe = new TextAnimator(effect, BossBarManager.render(template, arena, null), null);
+        ComponentAnimator probe = new ComponentAnimator(effect, Component.empty());
         long period = probe.period(1);
-        long delay = probe.getEffect() == TextEffect.NONE ? 20 : 0;
+        long delay = probe.effect() == TextEffect.NONE ? 20 : 0;
         BukkitRunnable runnable;
         if (shared != null) {
+            ComponentAnimator animator = new ComponentAnimator(effect, BossBarManager.render(template, arena, null));
             runnable = new BukkitRunnable() {
                 @Override
                 public void run() {
-                    shared.setTitle(probe.next(BossBarManager.render(template, arena, null)));
+                    Component base = BossBarManager.render(template, arena, null);
+                    shared.name(animate(animator, base));
                 }
             };
         } else {
             runnable = new BukkitRunnable() {
                 @Override
                 public void run() {
+                    tick += period;
                     prune();
                     for (Viewer viewer : viewers.values()) {
-                        viewer.bar.setTitle(viewer.animator.next(BossBarManager.render(template, arena, viewer.player)));
+                        viewer.refresh(false);
+                        viewer.bar.name(viewer.title());
                     }
                 }
             };
@@ -192,14 +270,9 @@ public final class ManagedBossBar {
         tasks.add(effectTask);
     }
 
-    private TextAnimator newAnimator(Player player) {
-        String template = save.getTexts()[step];
-        return new TextAnimator(save.getEffects()[step], BossBarManager.render(template, arena, player), null);
-    }
-
-    private String titleFor(Viewer viewer) {
-        if (overrideText != null) return PapiText.apply(viewer.player, overrideText);
-        return viewer.animator.next(BossBarManager.render(save.getTexts()[step], arena, viewer.player));
+    private static Component animate(ComponentAnimator animator, Component base) {
+        if (animator.effect() == TextEffect.NONE) return base;
+        return animator.next(base);
     }
 
     private void prune() {
@@ -213,19 +286,48 @@ public final class ManagedBossBar {
         }
     }
 
-    private static final class Viewer {
+    private final class Viewer {
         final Player player;
         BossBar bar;
-        TextAnimator animator;
+        ComponentAnimator animator;
+        Component base;
+        Component override;
+        boolean frozen;
+        long baseTick = Long.MIN_VALUE;
+        int baseStep = -1;
 
         Viewer(Player player) {
             this.player = player;
         }
 
+        void reset() {
+            baseTick = Long.MIN_VALUE;
+            animator = null;
+            refresh(true);
+        }
+
+        void refresh(boolean force) {
+            if (frozen) return;
+            if (!force && base != null && baseStep == step && tick - baseTick < RESOLVE_INTERVAL_TICKS) return;
+            if (override != null) {
+                base = override;
+            } else {
+                base = BossBarManager.render(save.getTexts()[step], arena, player);
+            }
+            baseTick = tick;
+            baseStep = step;
+        }
+
+        Component title() {
+            TextEffect effect = save.getEffects()[step];
+            if (frozen || override != null || effect == TextEffect.NONE) return base;
+            if (animator == null) animator = new ComponentAnimator(effect, base);
+            return animate(animator, base);
+        }
+
         void discard() {
             if (bar == null) return;
-            bar.removeAll();
-            bar.setVisible(false);
+            player.hideBossBar(bar);
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.Arena;
@@ -15,11 +17,14 @@ import com.l299l.newbedwars.gui.configuration.setup.guis.BasicConfigurationGUI;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.logging.Level;
+import java.util.regex.Pattern;
 
 public class CreateCommand extends BwCommand {
 
@@ -35,21 +40,14 @@ public class CreateCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Command to create new arens for bedwars! -n for don't teleport to arena, -sche for load map for schemat";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw arena create <name> (<-sche> <schematic>) (-n)";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw arena create castle -n";
-    }
 
-    private static final java.util.regex.Pattern VALID_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_\\-]{1,64}");
+
+
+    private static final Pattern VALID_NAME = Pattern.compile("[A-Za-z0-9_\\-]{1,64}");
 
     @Override
     public void perform(Player player, String[] args, IArena old) {
@@ -59,23 +57,23 @@ public class CreateCommand extends BwCommand {
         }
         String arenaName = args[2];
         if (!VALID_NAME.matcher(arenaName).matches()) {
-            msg.send(player, "InvalidArenaName");
+            msg.send(player, Msg.INVALID_ARENA_NAME);
             return;
         }
-        player.sendMessage(msg.getMsg(player, "StartArena").replace("/arenaname/", arenaName));
+        msg.send(player, Msg.START_ARENA, RenderContext.of(player).withText("arenaname", arenaName));
         if (ArenaRegistry.byName(arenaName) != null) {
-            msg.send(player, "AlreadyCreated");
+            msg.send(player, Msg.ALREADY_CREATED);
             return;
         }
 
         if (ArenaMaintenanceService.inFlight(arenaName)) {
-            msg.send(player, "ArenaBusy", java.util.Map.of("/arenaname/", arenaName));
+            msg.send(player, Msg.ARENA_BUSY, RenderContext.of(player).withText("arenaname", arenaName));
             return;
         }
 
-        if (Bukkit.getWorld(arenaName) != null || new java.io.File(Bukkit.getWorldContainer(), arenaName).exists()
-                || java.nio.file.Files.exists(ArenaMaps.worldFolder(arenaName))) {
-            msg.send(player, "ArenaWorldExists");
+        if (Bukkit.getWorld(arenaName) != null || new File(Bukkit.getWorldContainer(), arenaName).exists()
+                || Files.exists(ArenaMaps.worldFolder(arenaName))) {
+            msg.send(player, Msg.ARENA_WORLD_EXISTS);
             return;
         }
 
@@ -83,16 +81,16 @@ public class CreateCommand extends BwCommand {
         boolean noTeleport = hasFlag(args, "-n");
 
         if (schematic != null && !PluginDetector.isWorldEditPresent()) {
-            msg.send(player, "WorldEditNotFound");
+            msg.send(player, Msg.WORLD_EDIT_NOT_FOUND);
             return;
         }
         if (schematic != null && !SchematicManager.isValidName(schematic)) {
-            player.sendMessage(msg.getMsg(player, "SchematicInvalidName").replace("/name/", schematic));
+            msg.send(player, Msg.SCHEMATIC_INVALID_NAME, RenderContext.of(player).withText("name", schematic));
             return;
         }
 
         if (createArena(arenaName, schematic)) {
-            player.sendMessage(msg.getMsg(player, "ArenaCreated").replace("/arenaname/", arenaName));
+            msg.send(player, Msg.ARENA_CREATED, RenderContext.of(player).withText("arenaname", arenaName));
             if (noTeleport) return;
             try {
                 IArena arena = ArenaRegistry.byName(arenaName);
@@ -105,13 +103,13 @@ public class CreateCommand extends BwCommand {
                 player.openInventory(new BasicConfigurationGUI(NewBedwars.plugin.getGuiManager(), player).getInventory());
             } catch (Exception e) {
                 NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not finish creating arena " + arenaName, e);
-                msg.send(player, "ErrorOnCreate");
+                msg.send(player, Msg.ERROR_ON_CREATE);
             }
         } else {
             if (schematic != null) {
-                player.sendMessage(msg.getMsg(player, "SchematicNotFound").replace("/name/", schematic));
+                msg.send(player, Msg.SCHEMATIC_NOT_FOUND, RenderContext.of(player).withText("name", schematic));
             } else {
-                msg.send(player, "ErrorOnCreate");
+                msg.send(player, Msg.ERROR_ON_CREATE);
             }
         }
     }

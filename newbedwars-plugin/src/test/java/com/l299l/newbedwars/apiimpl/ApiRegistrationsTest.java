@@ -10,10 +10,12 @@ import com.l299l.newbedwars.arena.phases.PhaseAction;
 import com.l299l.newbedwars.arena.phases.PhaseActionRegistry;
 import com.l299l.newbedwars.arena.player.inventory.ArmorTier;
 import com.l299l.newbedwars.arena.shops.Upgrade;
+import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItemManager;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogicRegistry;
 import com.l299l.newbedwars.commands.bedwars.MainCommand;
 import com.l299l.newbedwars.commands.bedwars.SubCommand;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -23,6 +25,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -141,7 +144,7 @@ class ApiRegistrationsTest {
 
     @Test
     void existingShopIconIsNotRecreated() {
-        when(items.getCustomItem("ApiKeep")).thenReturn(mock(com.l299l.newbedwars.arena.shops.customitems.CustomItem.class));
+        when(items.getCustomItem("ApiKeep")).thenReturn(mock(CustomItem.class));
         api.registerUpgrade(addon, UpgradeDefinition.upgrade("ApiKeep", 1, Material.CACTUS, List.of(1), (p, t, level) -> {}));
         verify(items, never()).createCustomUpdateItem(anyString(), any());
     }
@@ -163,8 +166,8 @@ class ApiRegistrationsTest {
         when(command.getName()).thenReturn("gone");
         api.registerCommand(addon, command, CommandContext.LOBBY);
 
-        try (var bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::isPrimaryThread).thenReturn(true);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
             api.onPluginDisable(new PluginDisableEvent(addon));
         }
 
@@ -188,6 +191,6 @@ class ApiRegistrationsTest {
     }
 
     private static String anyString() {
-        return org.mockito.ArgumentMatchers.anyString();
+        return ArgumentMatchers.anyString();
     }
 }

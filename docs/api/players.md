@@ -97,3 +97,5 @@ player.sendMessage(api.getMessage(player, "MyAddon-Welcome", Map.of("/player/", 
 ```
 
 Addon messages win over NewBedwars messages with the same key, so give your keys a prefix.
+
+Since 2.9-beta `api.getText().message(player, key, values)` returns the same message as a `Component` (values are inserted as components and never parsed), and `getText().registerLanguage(...)` adds texts without replacing the ones you registered before. See [Texts](text.md#messages-and-languages).

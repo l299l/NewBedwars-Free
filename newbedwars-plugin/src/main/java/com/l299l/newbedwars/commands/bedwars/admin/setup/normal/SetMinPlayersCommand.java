@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.normal;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import com.l299l.newbedwars.commands.bedwars.admin.setup.TabArgsUtils;
@@ -15,26 +16,19 @@ public class SetMinPlayersCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Simple command to set minimum players in arena!";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setMinPlayers <value>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setMinPlayers 4";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         if(args.length == 2) {
             try {
                 arena.setMinPlayers(Integer.parseInt(args[1]));
-                player.sendMessage(msg.getMsg(player, "setMinPlayersSuccess") + arena.getMinPlayers());
+                msg.sendValue(player, Msg.SET_MIN_PLAYERS_SUCCESS, arena.getMinPlayers());
             }catch (Exception e) {
                 usage(player);
             }

@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -23,28 +25,21 @@ public class UpdateCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Check for a new NewBedwars version and download it.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw update [check|download]";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw update download";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         if (!player.hasPermission(PERMISSION) && !player.isOp()) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         if (!Properties.Updates.check()) {
-            msg.send(player, "UpdateChecksDisabled");
+            msg.send(player, Msg.UPDATE_CHECKS_DISABLED);
             return;
         }
         String action = args.length >= 2 ? args[1].toLowerCase() : "check";
@@ -54,21 +49,21 @@ public class UpdateCommand extends BwCommand {
         }
         boolean download = action.equals("download");
         UpdateService service = NewBedwars.plugin.getUpdateService();
-        msg.send(player, "UpdateChecking");
+        msg.send(player, Msg.UPDATE_CHECKING);
         service.checkNow().whenComplete((result, error) -> sync(() -> {
             if (!player.isOnline()) return;
             if (error != null || result.failed()) {
-                msg.send(player, "UpdateCheckFailed", Map.of("/error/", error != null ? reason(error) : result.error()));
+                msg.send(player, Msg.UPDATE_CHECK_FAILED, RenderContext.of(player).withText("error", error != null ? reason(error) : result.error()));
                 return;
             }
             if (!result.newer()) {
-                msg.send(player, "UpdateNone", Map.of("/current/", NewBedwars.plugin.getDescription().getVersion()));
+                msg.send(player, Msg.UPDATE_NONE, RenderContext.of(player).withText("current", NewBedwars.plugin.getPluginMeta().getVersion()));
                 return;
             }
             ReleaseInfo release = result.latest();
             if (!download || service.isDownloaded(release)) {
                 UpdateNotifier.tell(player, release, service);
-                if (!download) msg.send(player, "UpdateDownloadHint");
+                if (!download) msg.send(player, Msg.UPDATE_DOWNLOAD_HINT);
                 return;
             }
             startDownload(player, service, release);
@@ -76,17 +71,16 @@ public class UpdateCommand extends BwCommand {
     }
 
     private void startDownload(Player player, UpdateService service, ReleaseInfo release) {
-        Map<String, String> r = Map.of("/latest/", release.version().toString());
-        msg.send(player, "UpdateDownloading", r);
+        RenderContext r = RenderContext.of(player).withText("latest", release.version().toString());
+        msg.send(player, Msg.UPDATE_DOWNLOADING, r);
         service.downloadNow(release).whenComplete((path, error) -> sync(() -> {
             if (!player.isOnline()) return;
             if (error == null) {
-                msg.send(player, "UpdateDownloaded", r);
+                msg.send(player, Msg.UPDATE_DOWNLOADED, r);
             } else if (unwrap(error) instanceof UpdateService.IncompatibleException) {
-                msg.send(player, "UpdateIncompatible", Map.of("/latest/", release.version().toString(),
-                        "/mc/", String.valueOf(release.minGameVersion())));
+                msg.send(player, Msg.UPDATE_INCOMPATIBLE, RenderContext.of(player).withText("latest", release.version().toString()).withText("mc", String.valueOf(release.minGameVersion())));
             } else {
-                msg.send(player, "UpdateDownloadFailed", Map.of("/error/", reason(error)));
+                msg.send(player, Msg.UPDATE_DOWNLOAD_FAILED, RenderContext.of(player).withText("error", reason(error)));
             }
         }));
     }

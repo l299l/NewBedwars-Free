@@ -8,6 +8,7 @@ import com.l299l.newbedwars.api.shop.ShopItem;
 import com.l299l.newbedwars.api.shop.ShopResult.Code;
 import com.l299l.newbedwars.api.shop.UpgradePrice;
 import com.l299l.newbedwars.api.shop.UpgradeTier;
+import com.l299l.newbedwars.apiimpl.NewBedwarsApiImpl;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.shops.Upgrade;
 import com.l299l.newbedwars.arena.shops.upgrades.UpgradePricing;
@@ -15,7 +16,7 @@ import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItemManager;
 import com.l299l.newbedwars.arena.shops.customitems.PriceType;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent;
-import com.l299l.newbedwars.config.Language;
+import com.l299l.newbedwars.config.Languages;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.config.data.DataManager;
 import com.l299l.newbedwars.config.data.yaml.guis.GUIDataManager;
@@ -24,11 +25,15 @@ import com.l299l.newbedwars.config.data.yaml.items.ItemsDataManager;
 import com.l299l.newbedwars.config.properties.LangMessages;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.gui.GUIManager;
+import com.l299l.newbedwars.testsupport.MockServerExtension;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -36,7 +41,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,6 +50,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(MockServerExtension.class)
 class ShopEditServiceTest {
     @TempDir
     Path dir;
@@ -55,7 +60,7 @@ class ShopEditServiceTest {
     private UpgradePricing pricing;
     private GUIManager guiManager;
     private Messages messages;
-    private final Map<Language, YamlConfiguration> langs = new EnumMap<>(Language.class);
+    private final Map<String, YamlConfiguration> langs = new HashMap<>();
     private String oldSword, oldShop, oldUpgrade;
 
     @BeforeEach
@@ -63,7 +68,7 @@ class ShopEditServiceTest {
         NewBedwars plugin = mock(NewBedwars.class);
         NewBedwars.plugin = plugin;
         messages = mock(Messages.class);
-        for (Language l : Language.values()) langs.put(l, new YamlConfiguration());
+        for (String l : Languages.codes()) langs.put(l, new YamlConfiguration());
         when(messages.langConf(any())).thenAnswer(i -> langs.get(i.getArgument(0)));
         when(plugin.getMessages()).thenReturn(messages);
         when(plugin.getLangMessages()).thenReturn(mock(LangMessages.class));
@@ -140,7 +145,7 @@ class ShopEditServiceTest {
         assertEquals(Code.OK, ShopEditService.saveItem(spec("Bomb", "TNT")).code());
         assertEquals(Material.TNT, items.getCustomItem("bomb").getMaterial());
         assertEquals("TNT", items.getCustomItem("Bomb").getEvent().getKey());
-        assertEquals("Bomb", langs.get(Language.English).getString("CustomItemsNames.Bomb-name"));
+        assertEquals("Bomb", langs.get("en").getString("CustomItemsNames.Bomb-name"));
         assertTrue(Files.readString(dir.resolve("data/items.yml")).contains("Bomb:"));
 
         var wool = items.getCustomItem("Wool");
@@ -154,17 +159,17 @@ class ShopEditServiceTest {
 
     @Test
     void addonShopItemIsAddedOnceAndNeverOverwritten() {
-        var api = new com.l299l.newbedwars.apiimpl.NewBedwarsApiImpl();
-        var owner = mock(org.bukkit.plugin.Plugin.class);
-        try (var bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::isPrimaryThread).thenReturn(true);
+        var api = new NewBedwarsApiImpl();
+        var owner = mock(Plugin.class);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
             ShopItem egg = ShopItem.of("EmeraldGolemEgg", "SNOWBALL", 1, 24, "IRON", "NONE");
             assertTrue(api.registerShopItem(owner, egg, Map.of("en", new ItemTexts("&fEmerald Golem", "", ""))));
             var created = items.getCustomItem("EmeraldGolemEgg");
             assertEquals(Material.SNOWBALL, created.getMaterial());
             assertEquals(24, created.getPrice());
             assertEquals(PriceType.IRON, created.getPriceType());
-            assertEquals("&fEmerald Golem", langs.get(Language.English).getString("CustomItemsNames.EmeraldGolemEgg-name"));
+            assertEquals("&fEmerald Golem", langs.get("en").getString("CustomItemsNames.EmeraldGolemEgg-name"));
 
             ShopEditService.saveItem(new ShopItem("EmeraldGolemEgg", "SNOWBALL", 1, 50, "GOLD", "GIVE_ITEM", "NONE", false, "", null, null, null));
             assertFalse(api.registerShopItem(owner, egg));
@@ -176,15 +181,15 @@ class ShopEditServiceTest {
 
     @Test
     void addonShopItemWithInvalidValuesThrowsAndAddsNothing() {
-        var api = new com.l299l.newbedwars.apiimpl.NewBedwarsApiImpl();
-        var owner = mock(org.bukkit.plugin.Plugin.class);
-        try (var bukkit = mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::isPrimaryThread).thenReturn(true);
+        var api = new NewBedwarsApiImpl();
+        var owner = mock(Plugin.class);
+        try (var bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
             assertThrows(IllegalArgumentException.class, () -> api.registerShopItem(owner, ShopItem.of("Egg", "NOT_A_MATERIAL", 1, 1, "IRON", "NONE")));
             assertThrows(IllegalArgumentException.class, () -> api.registerShopItem(owner, ShopItem.of("Egg", "STONE", 1, 1, "IRON", "NO_SUCH_LOGIC")));
             assertThrows(IllegalArgumentException.class, () -> api.registerShopItem(owner, ShopItem.of("Egg", "STONE", 1, 1, "IRON", "NONE"), Map.of("xx", new ItemTexts("", "", ""))));
             assertNull(items.getCustomItem("Egg"));
-            bukkit.when(org.bukkit.Bukkit::isPrimaryThread).thenReturn(false);
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(false);
             assertThrows(IllegalStateException.class, () -> api.registerShopItem(owner, ShopItem.of("Egg", "STONE", 1, 1, "IRON", "NONE")));
         }
     }
@@ -271,17 +276,17 @@ class ShopEditServiceTest {
                 "en", new ItemTexts("", "&7Line;&7Two", "Soft"),
                 "pl", new ItemTexts("&fWelna", "", "")));
         assertEquals(Code.OK, result.code());
-        assertEquals("Wool", langs.get(Language.English).getString("CustomItemsNames.Wool-name"));
-        assertEquals("&7Line;&7Two", langs.get(Language.English).getString("CustomItemsNames.Wool-icon-description"));
-        assertEquals("&fWelna", langs.get(Language.Polish).getString("CustomItemsNames.Wool-name"));
-        assertNull(langs.get(Language.Polish).getString("CustomItemsNames.Wool-icon-description"));
+        assertEquals("Wool", langs.get("en").getString("CustomItemsNames.Wool-name"));
+        assertEquals("&7Line;&7Two", langs.get("en").getString("CustomItemsNames.Wool-icon-description"));
+        assertEquals("&fWelna", langs.get("pl").getString("CustomItemsNames.Wool-name"));
+        assertNull(langs.get("pl").getString("CustomItemsNames.Wool-icon-description"));
         assertEquals("Wool-description", items.getCustomItem("Wool").getDescription());
-        verify(messages).saveLangFile(Language.English, true);
-        verify(messages).saveLangFile(Language.Polish, true);
-        verify(messages, never()).saveLangFile(eq(Language.German), anyBoolean());
+        verify(messages).saveLangFile("en", true);
+        verify(messages).saveLangFile("pl", true);
+        verify(messages, never()).saveLangFile(eq("de"), anyBoolean());
 
         Map<String, ItemTexts> texts = ShopEditService.texts("Wool").orElseThrow();
-        assertEquals(Language.values().length, texts.size());
+        assertEquals(Languages.codes().size(), texts.size());
         assertEquals("Soft", texts.get("en").lore());
         assertEquals("&fWelna", texts.get("pl").name());
 

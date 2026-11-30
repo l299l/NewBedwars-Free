@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 
 import java.nio.file.Files;
@@ -52,7 +53,7 @@ class ApiMaintenanceTest {
         when(plugin.isEnabled()).thenReturn(true);
         when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
         when(plugin.getMessages()).thenReturn(messages);
-        when(messages.getMsgToConsole(any())).thenAnswer(i -> "§b[NewBedwars] §8> §a" + i.getArgument(0) + " §e/arenaname/§7 /info/");
+        when(messages.getMsgToConsole(ArgumentMatchers.anyString())).thenAnswer(i -> "§b[NewBedwars] §8> §a" + i.getArgument(0) + " §e/arenaname/§7 /info/");
         NewBedwars.plugin = plugin;
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);

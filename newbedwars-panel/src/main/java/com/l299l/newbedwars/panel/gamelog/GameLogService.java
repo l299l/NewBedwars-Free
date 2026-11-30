@@ -84,7 +84,7 @@ public final class GameLogService implements Listener {
     }
 
     private static String color(TeamView team) {
-        return team == null ? null : DashboardService.hex(team.getColor());
+        return team == null ? null : DashboardService.hex(team.getTextColor());
     }
 
     private void add(ArenaView arena, Type type, Player player, TeamView team, String target, TeamView targetTeam, String detail) {

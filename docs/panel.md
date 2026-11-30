@@ -46,7 +46,7 @@ The panel runs inside the Paper server (no extra program, no database). It speak
 
 Requirements:
 
-- Paper 1.17 to 26.x with NewBedwars 2.8-beta or newer.
+- Paper 1.21.4 to 26.x with NewBedwars 2.9-beta or newer. NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3.
 - A Java runtime with the built-in web server (module `jdk.httpserver`). Standard JDK/JRE builds (e.g. Eclipse Temurin) have it. Only stripped-down custom runtimes made with `jlink` may lack it. In that case the console says so and the panel stays off.
 
 Changes to `plugins/NewBedwars-Panel/config.yml` take effect after a server restart.

@@ -1,17 +1,21 @@
 package com.l299l.newbedwars.proxy.velocity;
 
 import com.l299l.newbedwars.common.sql.JdbcConnector;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -36,7 +40,7 @@ final class ProxyConfig {
     String updatesChannel = "BETA";
 
     static ProxyConfig load(Path dataDir) throws IOException {
-        org.slf4j.Logger logger = org.slf4j.LoggerFactory.getLogger(ProxyConfig.class);
+        Logger logger = LoggerFactory.getLogger(ProxyConfig.class);
         return load(dataDir, message -> logger.warn(message));
     }
 
@@ -88,9 +92,9 @@ final class ProxyConfig {
     }
 
     static Map<String, String> loadLanguage(Path file, String resource) throws IOException {
-        Map<String, String> out = new java.util.HashMap<>();
+        Map<String, String> out = new HashMap<>();
         try (InputStream in = ProxyConfig.class.getClassLoader().getResourceAsStream(resource)) {
-            if (in != null) flat(yaml().load(new java.io.InputStreamReader(in, StandardCharsets.UTF_8)), out);
+            if (in != null) flat(yaml().load(new InputStreamReader(in, StandardCharsets.UTF_8)), out);
         }
         if (Files.exists(file)) {
             try (Reader r = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {

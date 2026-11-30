@@ -8,8 +8,9 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService.Outcome;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.text.TextParser;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -91,7 +92,7 @@ public final class ApiMaintenance implements ArenaMaintenance {
     static MaintenanceResult toResult(Outcome outcome) {
         String text = NewBedwars.plugin.getMessages().getMsgToConsole(outcome.key());
         for (Map.Entry<String, String> e : outcome.replacements().entrySet()) text = text.replace(e.getKey(), e.getValue());
-        return new MaintenanceResult(outcome.code(), outcome.arena(), ChatColor.stripColor(text), outcome.detail());
+        return new MaintenanceResult(outcome.code(), outcome.arena(), TextOut.plain(TextParser.parse(text)), outcome.detail());
     }
 
     private static CompletableFuture<MaintenanceResult> run(Supplier<CompletableFuture<Outcome>> action) {

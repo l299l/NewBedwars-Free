@@ -5,6 +5,7 @@ import com.l299l.newbedwars.arena.group.ArenaGroup;
 import com.l299l.newbedwars.arena.group.ArenaGroupManager;
 
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -104,11 +105,11 @@ public final class JoinNpcAction {
 
     @Override
     public boolean equals(Object o) {
-        return o instanceof JoinNpcAction other && type == other.type && java.util.Objects.equals(target, other.target);
+        return o instanceof JoinNpcAction other && type == other.type && Objects.equals(target, other.target);
     }
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(type, target);
+        return Objects.hash(type, target);
     }
 }

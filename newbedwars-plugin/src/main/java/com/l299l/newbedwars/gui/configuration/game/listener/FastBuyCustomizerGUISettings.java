@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.configuration.game.listener;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.gui.configuration.game.guis.FastBuyCustomizerGUI;
 import com.l299l.newbedwars.gui.configuration.game.guis.ItemPickerGUI;
@@ -21,13 +22,13 @@ public class FastBuyCustomizerGUISettings implements Listener {
         if (slot == FastBuyCustomizerGUI.saveSlot()) {
             NewBedwars.plugin.getPlayerManager().updateFastBuy(player.getName(), gui.getSelection());
             player.closeInventory();
-            NewBedwars.plugin.getMessages().send(player, "FastBuySaved");
+            NewBedwars.plugin.getMessages().send(player, Msg.FAST_BUY_SAVED);
             return;
         }
 
         if (slot == FastBuyCustomizerGUI.resetSlot()) {
             gui.resetAll();
-            NewBedwars.plugin.getMessages().send(player, "FastBuyReset");
+            NewBedwars.plugin.getMessages().send(player, Msg.FAST_BUY_RESET);
             return;
         }
 

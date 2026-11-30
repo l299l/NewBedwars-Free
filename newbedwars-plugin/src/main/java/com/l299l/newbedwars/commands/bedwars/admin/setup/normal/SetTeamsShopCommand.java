@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.normal;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.TeamShop;
 import com.l299l.newbedwars.arena.team.Team;
@@ -20,19 +21,12 @@ public class SetTeamsShopCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Command to set team shop.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setTeamShop <teamName> <entityType> (<x> <y> <z>)";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setTeamShop Red CREEPER 100 45 100";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -46,10 +40,10 @@ public class SetTeamsShopCommand extends BwCommand {
                 if (team != null) {
                     EntityType entityType = EntityType.valueOf(args[2].toUpperCase());
                     if(!(TabArgsUtils.wrongEntities().contains(entityType))) {
-                        if (team.isShopSet()) DecoUtils.removeArmorStandAt(team.getTeamShop().getLocation(), team.getColor() + "Shop");
+                        if (team.isShopSet()) DecoUtils.removeArmorStandAt(team.getTeamShop().getLocation(), DecoUtils.tag(team.textColor(), "Shop"));
                         team.setTeamShop(new TeamShop(loc, entityType, team));
-                        player.sendMessage(msg.getMsg(player, "setTeamShopSuccess") + team.getTeamShop().getLocation().getBlockX() + " " + team.getTeamShop().getLocation().getBlockY() + " " + team.getTeamShop().getLocation().getBlockZ());
-                        DecoUtils.summonSetupArmorStand(team.getTeamShop().getLocation(), team.getColor() + "Shop");
+                        msg.sendValue(player, Msg.SET_TEAM_SHOP_SUCCESS, team.getTeamShop().getLocation().getBlockX() + " " + team.getTeamShop().getLocation().getBlockY() + " " + team.getTeamShop().getLocation().getBlockZ());
+                        DecoUtils.summonSetupArmorStand(team.getTeamShop().getLocation(), DecoUtils.tag(team.textColor(), "Shop"));
                     }else {
                         usage(player);
                     }

@@ -2,6 +2,7 @@ package com.l299l.newbedwars.config.data.yaml.guis;
 
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
+import com.l299l.newbedwars.config.BuiltInModes;
 import com.l299l.newbedwars.config.data.IOExecutor;
 import com.l299l.newbedwars.config.data.json.arenas.AtomicFileWriter;
 import com.l299l.newbedwars.config.properties.Properties;
@@ -161,8 +162,8 @@ public class GUIDataManager {
 
     private void copyBuiltInModes() {
         if (!Files.isDirectory(guiDir)) return;
-        for (String mode : com.l299l.newbedwars.config.BuiltInModes.NAMES) {
-            String name = com.l299l.newbedwars.config.BuiltInModes.upgradeGuiFile(mode);
+        for (String mode : BuiltInModes.NAMES) {
+            String name = BuiltInModes.upgradeGuiFile(mode);
             Path target = guiDir.resolve(name);
             if (Files.exists(target)) continue;
             try (InputStream in = GUIDataManager.class.getClassLoader().getResourceAsStream("guis/" + name)) {

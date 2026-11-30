@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.config;
 
+import com.l299l.newbedwars.api.mode.PhaseInfo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,7 +11,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -78,7 +81,7 @@ class ModesFileTest {
     }
 
     private static Set<String> modeKeys(Map<String, Object> root) {
-        Set<String> out = new java.util.LinkedHashSet<>();
+        Set<String> out = new LinkedHashSet<>();
         for (Object k : ((Map<?, ?>) root.get("Modes")).keySet()) out.add(String.valueOf(k));
         return out;
     }
@@ -100,7 +103,7 @@ class ModesFileTest {
         assertNotNull(root);
         assertTrue(modeKeys(root).containsAll(MODES));
         assertTrue(phaseIds(root).containsAll(PHASES));
-        assertEquals(phaseIds(root).size(), new java.util.HashSet<>(phaseIds(root)).size());
+        assertEquals(phaseIds(root).size(), new HashSet<>(phaseIds(root)).size());
         assertEquals(root, ModesFile.current());
     }
 
@@ -109,7 +112,7 @@ class ModesFileTest {
         load(null, null);
         assertEquals(bundledText, text());
         assertEquals(MODES, modeKeys(ModesFile.current()));
-        assertEquals(PHASES, new java.util.HashSet<>(phaseIds(ModesFile.current())));
+        assertEquals(PHASES, new HashSet<>(phaseIds(ModesFile.current())));
         assertEquals(MODES, modeKeys(ModesFile.bundled()));
         assertTrue(records.isEmpty());
     }
@@ -235,7 +238,7 @@ class ModesFileTest {
         assertFalse(written.contains("{}"));
         assertFalse(written.contains("[]\n  - ID") || written.startsWith("GamePhases: []"));
         assertEquals(MODES, modeKeys(ModesFile.current()));
-        assertEquals(PHASES, new java.util.HashSet<>(phaseIds(ModesFile.current())));
+        assertEquals(PHASES, new HashSet<>(phaseIds(ModesFile.current())));
     }
 
     @Test
@@ -274,7 +277,7 @@ class ModesFileTest {
         assertTrue(logged(Level.SEVERE, "not valid YAML"));
         assertTrue(ModesFile.current().isEmpty());
         assertEquals(MODES, modeKeys(ModesFile.bundled()));
-        assertEquals(PHASES, new java.util.HashSet<>(phaseIds(ModesFile.bundled())));
+        assertEquals(PHASES, new HashSet<>(phaseIds(ModesFile.bundled())));
     }
 
     @Test
@@ -295,9 +298,9 @@ class ModesFileTest {
         assertComplete();
     }
 
-    private static List<com.l299l.newbedwars.api.mode.PhaseInfo> onePhase() {
-        return List.of(new com.l299l.newbedwars.api.mode.PhaseInfo("Go \"now\"", 30, List.of("DIAMOND_GENERATOR:2")),
-                new com.l299l.newbedwars.api.mode.PhaseInfo("End", 0, List.of()));
+    private static List<PhaseInfo> onePhase() {
+        return List.of(new PhaseInfo("Go \"now\"", 30, List.of("DIAMOND_GENERATOR:2")),
+                new PhaseInfo("End", 0, List.of()));
     }
 
     @Test
@@ -392,5 +395,15 @@ class ModesFileTest {
         Map<String, Object> root = ModesFile.parse(ModesFile.withMode(bundledText, "Fun", block));
         assertEquals("Fancy", ((Map<?, ?>) ((Map<?, ?>) root.get("Modes")).get("Fun")).get("Tablist"));
         assertFalse(ModesFile.modeBlock("Fun", null, null, null, null, 2, 0).toString().contains("Tablist"));
+    }
+
+    @Test
+    void modeBlockWritesScoreboardsInStateOrder() {
+        List<String> block = ModesFile.modeBlock("Fun", null, null, null, null, 2, 0, null,
+                Map.of("Ending", "End", "Waiting", "Wait", "Other", "x"));
+        assertEquals(List.of("  Fun:", "    MaxInTeam: 2", "    Scoreboards:", "      Waiting: \"Wait\"", "      Ending: \"End\""), block);
+        Map<String, Object> root = ModesFile.parse(ModesFile.withMode(bundledText, "Fun", block));
+        assertEquals(Map.of("Waiting", "Wait", "Ending", "End"), ((Map<?, ?>) ((Map<?, ?>) root.get("Modes")).get("Fun")).get("Scoreboards"));
+        assertFalse(ModesFile.modeBlock("Fun", null, null, null, null, 2, 0, null, Map.of()).toString().contains("Scoreboards"));
     }
 }

@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.normal;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -19,19 +20,12 @@ public class SetTeamBedCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Command to set Teams Bed";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setTeamBed <teamName> (<x> <y> <z>)";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setTeamBed";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -54,14 +48,14 @@ public class SetTeamBedCommand extends BwCommand {
             }
         }
         if (!isBedPlaced(location)) {
-            player.sendMessage(msg.getMsg(player, "placeBedFirst"));
+            player.sendMessage(msg.getMsg(player, Msg.PLACE_BED_FIRST));
             return;
         }
-        if (team.isBedSet()) DecoUtils.removeArmorStandAt(team.getTeamBed().getLocation(), team.getColor() + "Bed");
+        if (team.isBedSet()) DecoUtils.removeArmorStandAt(team.getTeamBed().getLocation(), DecoUtils.tag(team.textColor(), "Bed"));
         team.setTeamBed(location);
         Location bed = team.getTeamBed().getLocation();
-        player.sendMessage(msg.getMsg(player, "setTeamBedSuccess") + bed.getBlockX() + " " + bed.getBlockY() + " " + bed.getBlockZ());
-        DecoUtils.summonSetupArmorStand(bed, team.getColor() + "Bed");
+        msg.sendValue(player, Msg.SET_TEAM_BED_SUCCESS, bed.getBlockX() + " " + bed.getBlockY() + " " + bed.getBlockZ());
+        DecoUtils.summonSetupArmorStand(bed, DecoUtils.tag(team.textColor(), "Bed"));
     }
 
     @Override

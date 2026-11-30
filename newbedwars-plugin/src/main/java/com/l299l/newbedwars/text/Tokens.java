@@ -49,7 +49,7 @@ public final class Tokens {
         return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '_' || c == '.';
     }
 
-    private static String canonical(String name) {
+    public static String canonical(String name) {
         return name.replace("_", "").toLowerCase(Locale.ROOT);
     }
 }

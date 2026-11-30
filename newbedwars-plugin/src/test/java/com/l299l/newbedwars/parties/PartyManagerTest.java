@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.parties;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.config.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -224,7 +225,7 @@ class PartyManagerTest {
         }
         assertTrue(party.isAdmin(member.getUniqueId()));
         assertTrue(party.getMembers().contains(admin.getUniqueId()));
-        verify(messages).send(member, "PartyYouAreAdmin");
+        verify(messages).send(member, Msg.PARTY_YOU_ARE_ADMIN);
     }
 
     @Test

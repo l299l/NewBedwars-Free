@@ -1,7 +1,6 @@
 package com.l299l.newbedwars.bossbar;
 
 import com.l299l.newbedwars.text.TextEffect;
-import org.bukkit.ChatColor;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 
@@ -14,13 +13,19 @@ public class BossBarSave {
     private final BarStyle[] style;
     private final TextEffect[] effects;
     private final BarAction action;
+    private final ProgressMode progress;
+    private final double value;
 
     public BossBarSave(boolean enabled, String[] texts, BarColor[] color, int time, BarStyle[] style, TextEffect[] effects, BarAction action) {
+        this(enabled, texts, color, time, style, effects, action, ProgressMode.FIXED, 1.0);
+    }
+
+    public BossBarSave(boolean enabled, String[] texts, BarColor[] color, int time, BarStyle[] style, TextEffect[] effects, BarAction action,
+                       ProgressMode progress, double value) {
         this.enabled = enabled;
         this.texts = texts;
-        for (int i = 0; i < texts.length; i++) {
-            texts[i] = ChatColor.translateAlternateColorCodes('&', texts[i]);
-        }
+        this.progress = progress == null ? ProgressMode.FIXED : progress;
+        this.value = value;
         this.color = color;
         this.time = time;
         this.style = style;
@@ -59,5 +64,13 @@ public class BossBarSave {
 
     public BarAction getAction() {
         return action;
+    }
+
+    public ProgressMode getProgress() {
+        return progress;
+    }
+
+    public double getValue() {
+        return value;
     }
 }

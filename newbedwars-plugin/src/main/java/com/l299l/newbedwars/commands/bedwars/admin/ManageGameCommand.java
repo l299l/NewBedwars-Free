@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
@@ -20,24 +21,17 @@ public class ManageGameCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Manage the current game: start, stop, next phase, broadcast a message.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw game <start|forcestart|stop|forcestop|nextPhase|broadcast <message>>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw game broadcast &eRestart in 5 minutes";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         if (!player.hasPermission("newbedwars.bw.managegame") && !player.isOp()) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         if (args.length < 2) {
@@ -45,7 +39,7 @@ public class ManageGameCommand extends BwCommand {
             return;
         }
         if (arena == null) {
-            msg.send(player, "NotInArena");
+            msg.send(player, Msg.NOT_IN_ARENA);
             return;
         }
         GameControlService.Outcome outcome;
@@ -63,7 +57,7 @@ public class ManageGameCommand extends BwCommand {
             }
         }
         String key = outcome.key();
-        if (!outcome.success() || key.equals("PhaseAdvanced") || key.equals("PhaseAdvancedTo")) {
+        if (!outcome.success() || key.equals(Msg.PHASE_ADVANCED.name()) || key.equals(Msg.PHASE_ADVANCED_TO.name())) {
             msg.send(player, key, outcome.replacements());
         }
     }

@@ -3,12 +3,15 @@ package com.l299l.newbedwars.panel.command;
 import com.l299l.newbedwars.panel.NewBedwarsPanel;
 import com.l299l.newbedwars.panel.PanelMessages;
 import com.l299l.newbedwars.panel.network.PeerPins;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -47,7 +50,7 @@ class PanelCommandTest {
         when(player.isOp()).thenReturn(false);
         command.onCommand(player, null, "nbwpanel", new String[]{"network", "forget", "game1"});
         verify(pins, never()).remove(anyString());
-        verify(player).sendMessage(contains("UserNeedsOp"));
+        verify(player).sendMessage(ArgumentMatchers.<Component>argThat(c -> PlainTextComponentSerializer.plainText().serialize(c).contains("UserNeedsOp")));
     }
 
     @Test

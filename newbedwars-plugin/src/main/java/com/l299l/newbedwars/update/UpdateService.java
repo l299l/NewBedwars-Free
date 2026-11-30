@@ -36,7 +36,7 @@ public final class UpdateService {
 
     public UpdateService(NewBedwars plugin) {
         this.plugin = plugin;
-        HttpFetcher fetcher = new HttpFetcher(UpdateChecker.userAgent("NewBedwars", plugin.getDescription().getVersion()));
+        HttpFetcher fetcher = new HttpFetcher(UpdateChecker.userAgent("NewBedwars", plugin.getPluginMeta().getVersion()));
         this.checker = new UpdateChecker(fetcher);
         this.downloader = new UpdateDownloader(fetcher);
     }
@@ -106,7 +106,7 @@ public final class UpdateService {
         if (automatic && settings.notifyAdmins() && !version.equals(loggedVersion)) {
             loggedVersion = version;
             plugin.getLogger().info("NewBedwars " + version + " is available (this server has "
-                    + plugin.getDescription().getVersion() + "): " + release.pageUrl());
+                    + plugin.getPluginMeta().getVersion() + "): " + release.pageUrl());
             if (!settings.autoDownload()) {
                 plugin.getLogger().info("Install it with /bw update download, or set Updates.AutoDownload: true in config.yml.");
             }
@@ -154,7 +154,7 @@ public final class UpdateService {
     }
 
     public PluginVersion currentVersion() {
-        return PluginVersion.parse(plugin.getDescription().getVersion());
+        return PluginVersion.parse(plugin.getPluginMeta().getVersion());
     }
 
     static PluginVersion serverVersion() {

@@ -2,6 +2,7 @@ package com.l299l.newbedwars.panel.network;
 
 import com.l299l.newbedwars.panel.auth.Permission;
 
+import java.util.LinkedHashMap;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
@@ -94,7 +95,7 @@ public final class NodeAuth {
     }
 
     public static Map<String, String> headers(String secret, Call call) {
-        Map<String, String> headers = new java.util.LinkedHashMap<>();
+        Map<String, String> headers = new LinkedHashMap<>();
         headers.put(TIME, Long.toString(call.time()));
         headers.put(NONCE, call.nonce());
         headers.put(ACTOR, call.identity().actor());

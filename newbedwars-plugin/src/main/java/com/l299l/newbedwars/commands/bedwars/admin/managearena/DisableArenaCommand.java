@@ -18,19 +18,12 @@ public class DisableArenaCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Command to disable arena!";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw arena disable <arenaName>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw arena disable castle";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena old) {

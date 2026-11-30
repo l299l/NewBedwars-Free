@@ -8,20 +8,22 @@ import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.NoneLogic;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.gui.GUIManager;
+import com.l299l.newbedwars.testsupport.MockServerExtension;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -34,6 +36,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockServerExtension.class)
 class CustomItemOfferBuyTest {
     private Player player;
     private PlayerInventory inventory;
@@ -78,7 +81,7 @@ class CustomItemOfferBuyTest {
         CustomItem item = wool();
         when(inventory.contains(Material.GOLD_INGOT, 2)).thenReturn(true);
         try (var bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(org.bukkit.plugin.PluginManager.class));
+            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
             assertEquals(PurchaseResult.BOUGHT, item.buyItem(player, new ItemPricing.Offer(2, PriceType.GOLD, null, 5)));
         }
         ArgumentCaptor<ItemStack> paid = ArgumentCaptor.forClass(ItemStack.class);
@@ -94,7 +97,7 @@ class CustomItemOfferBuyTest {
         CustomItem item = wool();
         when(inventory.contains(Material.IRON_INGOT, 4)).thenReturn(true);
         try (var bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(org.bukkit.plugin.PluginManager.class));
+            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
             assertEquals(PurchaseResult.NOT_ENOUGH, item.buyItem(player, new ItemPricing.Offer(9, PriceType.GOLD, null, 5)));
         }
         verify(inventory, never()).removeItem(any(ItemStack[].class));

@@ -1,5 +1,9 @@
 package com.l299l.newbedwars.arena.shops.customitems;
 
+import com.l299l.newbedwars.api.events.ShopItemStackEvent;
+import com.l299l.newbedwars.arena.shops.Payment;
+import com.l299l.newbedwars.config.lang.Msg;
+import com.l299l.newbedwars.gui.configuration.game.guis.ShopGUI;
 import com.l299l.newbedwars.gui.model.GUIEntry;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.utils.TeamColor;
@@ -14,11 +18,14 @@ import com.l299l.newbedwars.arena.shops.upgrades.UpgradePurchase;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent;
 import com.l299l.newbedwars.arena.team.Team;
-import com.l299l.newbedwars.config.Language;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.gui.GUIManager;
-import com.l299l.newbedwars.version.VersionCompat;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextParser;
+import com.l299l.newbedwars.text.TextRenderer;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
@@ -31,10 +38,13 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionType;
 
 import java.util.*;
+import java.util.TreeMap;
+import java.util.logging.Level;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class CustomItem implements GUIEntry {
-    private static final java.util.regex.Pattern SAFE_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_.]{1,32}");
+    private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9_.]{1,32}");
     private final UUID uuid = UUID.randomUUID();
     private final Messages msg;
     private final GUIManager guiManager;
@@ -64,7 +74,7 @@ public class CustomItem implements GUIEntry {
         this.name = name;
         this.itemDesc = description;
         if (description.equals("default") || description.equals("")) {
-            itemDesc = "shop-item-description";
+            itemDesc = Msg.SHOP_ITEM_DESCRIPTION.name();
         }else if (!load){
             msg.addCustomItemProperty(name, "-description");
         }
@@ -74,7 +84,7 @@ public class CustomItem implements GUIEntry {
         this.amount = amount;
         this.iconDesc = iconDesc;
         if (iconDesc.equals("default") || iconDesc.equals("")) {
-            this.iconDesc = "shop-itemIcon-description";
+            this.iconDesc = Msg.SHOP_ITEM_ICON_DESCRIPTION.name();
         }else if (!load){
             msg.addCustomItemProperty(name, "-icon-description");
         }
@@ -94,7 +104,7 @@ public class CustomItem implements GUIEntry {
     }
 
     public ItemStack getItem(Player player, int stackAmount) {
-        Language language = NewBedwars.plugin.getPlayerManager().getPlayer(player.getName()).language();
+        String language = NewBedwars.plugin.getPlayerManager().getPlayer(player.getName()).language();
         Material resolvedMaterial = material;
         if (TeamColor.undyedKind(material) != null) {
             Team team = ArenaRegistry.byWorld(player.getWorld()).getTeam(player);
@@ -103,11 +113,10 @@ public class CustomItem implements GUIEntry {
         ItemStack item = new ItemStack(resolvedMaterial, Math.max(1, stackAmount));
         ItemMeta meta = item.getItemMeta();
         assert meta != null;
-        String displayName = msg.getMsg(language, name + "-name");
-        meta.setDisplayName(displayName != null ? displayName : name);
-        String lore = msg.getMsg(language, itemDesc);
+        meta.displayName(TextParser.item(rawName(language)));
+        String lore = msg.rawText(null, language, itemDesc);
         if (lore != null && !lore.isEmpty()) {
-            meta.setLore(Arrays.asList(lore.split("\n")));
+            meta.lore(GuiText.parsedLore(lore, GuiText.LORE_SPLIT_NEWLINE));
         }
         if (enchantments != null) {
             for (Map.Entry<Enchantment, Integer> entry : enchantments.entrySet()) {
@@ -121,19 +130,19 @@ public class CustomItem implements GUIEntry {
 
         if ((material == Material.POTION || material == Material.SPLASH_POTION) && meta instanceof PotionMeta potionMeta) {
             PotionType pt = getPotionTypeByName(name);
-            VersionCompat.applyPotionType(potionMeta, pt);
+            if (pt != null) potionMeta.setBasePotionType(pt);
         }
         NamespacedKey key = new NamespacedKey(NewBedwars.plugin, "custom_item_name");
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, name);
         item.setItemMeta(meta);
-        return ApiEvents.shopItemStack(player, name, com.l299l.newbedwars.api.events.ShopItemStackEvent.Use.GIVEN, item);
+        return ApiEvents.shopItemStack(player, name, ShopItemStackEvent.Use.GIVEN, item);
     }
 
     private static PotionType getPotionTypeByName(String name) {
         return switch (name.toLowerCase()) {
-            case "speed"         -> VersionCompat.POTION_SPEED;
-            case "jump"          -> VersionCompat.POTION_JUMP;
-            case "inviscibility" -> VersionCompat.POTION_INVISIBILITY;
+            case "speed"         -> PotionType.SWIFTNESS;
+            case "jump"          -> PotionType.LEAPING;
+            case "inviscibility" -> PotionType.INVISIBILITY;
             default              -> null;
         };
     }
@@ -201,7 +210,7 @@ public class CustomItem implements GUIEntry {
             return PurchaseResult.UNAVAILABLE;
         }
         Material priceMaterial = offer.priceMaterial();
-        if (priceMaterial != null && !com.l299l.newbedwars.arena.shops.Payment.has(player, priceMaterial, offer.price())) {
+        if (priceMaterial != null && !Payment.has(player, priceMaterial, offer.price())) {
             return PurchaseResult.NOT_ENOUGH;
         }
         int charged = offer.price();
@@ -213,12 +222,12 @@ public class CustomItem implements GUIEntry {
             };
             charged = ApiEvents.shopPurchase(arena, player, name, kind, offer.priceLabel(), offer.price(), team);
             if (charged < 0) return PurchaseResult.CANCELLED;
-            if (priceMaterial != null && charged > 0 && !com.l299l.newbedwars.arena.shops.Payment.has(player, priceMaterial, charged)) {
+            if (priceMaterial != null && charged > 0 && !Payment.has(player, priceMaterial, charged)) {
                 return PurchaseResult.NOT_ENOUGH;
             }
         }
         if (priceMaterial != null && charged > 0) {
-            com.l299l.newbedwars.arena.shops.Payment.take(player, priceMaterial, charged);
+            Payment.take(player, priceMaterial, charged);
         }
         switch (onBuyEvent) {
             case GIVE_ITEM -> {
@@ -254,7 +263,7 @@ public class CustomItem implements GUIEntry {
                 return PurchaseResult.BOUGHT;
             }
             case OPEN_GUI -> {
-                player.openInventory(new com.l299l.newbedwars.gui.configuration.game.guis.ShopGUI(guiManager, player,
+                player.openInventory(new ShopGUI(guiManager, player,
                         guiManager.getGui(openGui), null).getInventory());
                 return PurchaseResult.BOUGHT;
             }
@@ -285,9 +294,9 @@ public class CustomItem implements GUIEntry {
             if (command.isEmpty()) continue;
             try {
                 if (asPlayer) player.performCommand(command);
-                else org.bukkit.Bukkit.dispatchCommand(org.bukkit.Bukkit.getConsoleSender(), command);
+                else Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
             } catch (RuntimeException e) {
-                NewBedwars.plugin.getLogger().log(java.util.logging.Level.WARNING,
+                NewBedwars.plugin.getLogger().log(Level.WARNING,
                         "Shop item " + name + " could not run the command '" + command + "'", e);
             }
         }
@@ -382,11 +391,11 @@ public class CustomItem implements GUIEntry {
         this.amount = amount;
     }
 
-    public ItemStack getIcon(Language language) {
+    public ItemStack getIcon(String language) {
         return buildIcon(language, material, null, ItemPricing.base(this));
     }
 
-    public ItemStack getIcon(Language language, Player viewer) {
+    public ItemStack getIcon(String language, Player viewer) {
         return buildIcon(language, material, viewer, ItemPricing.base(this));
     }
 
@@ -396,7 +405,7 @@ public class CustomItem implements GUIEntry {
     }
 
     public ItemStack getIcon(Player player, ItemPricing.Offer offer) {
-        Language language = NewBedwars.plugin.getPlayerManager().getPlayer(player.getName()).language();
+        String language = NewBedwars.plugin.getPlayerManager().getPlayer(player.getName()).language();
         Material iconMaterial = material;
         if (TeamColor.undyedKind(material) != null) {
             IArena arena = ArenaRegistry.byWorld(player.getWorld());
@@ -408,28 +417,38 @@ public class CustomItem implements GUIEntry {
         return buildIcon(language, iconMaterial, player, offer);
     }
 
-    private ItemStack buildIcon(Language language, Material iconMaterial, Player viewer, ItemPricing.Offer offer) {
-        String desc = msg.getMsg(language, name + "-icon-description");
+    private String rawName(String language) {
+        String raw = msg.rawText(null, language, name + "-name");
+        return raw == null || raw.isEmpty() ? name : raw;
+    }
+
+    private Component priceText(String language, ItemPricing.Offer offer) {
+        String label = offer.priceLabel();
+        String key = "Currency-" + label;
+        String raw = msg.rawText(null, language, key);
+        Component unit = raw == null || raw.isEmpty() ? Component.text(label) : TextParser.parse(raw);
+        return Component.empty().append(Component.text(offer.price() + " ")).append(unit);
+    }
+
+    private ItemStack buildIcon(String language, Material iconMaterial, Player viewer, ItemPricing.Offer offer) {
+        String desc = msg.rawText(null, language, name + "-icon-description");
         if (desc == null || desc.isEmpty()) {
-            desc = msg.getMsg(language, iconDesc);
+            desc = msg.rawText(null, language, iconDesc);
         }
         if (desc == null) desc = "";
         if (onBuyEvent == OnBuyEvent.UPGRADE) {
-
             desc = Arrays.stream(desc.split(";"))
                     .filter(line -> !line.contains("/price/"))
                     .collect(Collectors.joining(";"));
         }
-        desc = desc.replace("/price/", offer.price() + " " + offer.priceLabel());
-        desc = desc.replace("/amount/", String.valueOf(offer.amount()));
-        String displayName = msg.getMsg(language, name + "-name");
-        if (displayName == null) displayName = name;
-        desc = desc.replace("/name/", displayName);
-        displayName = com.l299l.newbedwars.placeholder.PapiText.apply(viewer, displayName);
-        desc = com.l299l.newbedwars.placeholder.PapiText.apply(viewer, desc);
-        ItemStack icon = guiManager.createIcon(iconMaterial.name(), displayName, desc, (enchantments != null && !enchantments.isEmpty()));
+        RenderContext ctx = viewer == null ? RenderContext.server() : RenderContext.of(viewer);
+        ctx = ctx.language(language);
+        Component displayName = TextRenderer.render(rawName(language), ctx);
+        ctx = ctx.with("price", priceText(language, offer)).with("amount", offer.amount()).with("name", displayName);
+        ItemStack icon = guiManager.createIcon(iconMaterial.name(), GuiText.noItalic(displayName),
+                GuiText.lore(desc, GuiText.LORE_SPLIT, ctx), (enchantments != null && !enchantments.isEmpty()));
         if (viewer == null) return icon;
-        return ApiEvents.shopItemStack(viewer, name, com.l299l.newbedwars.api.events.ShopItemStackEvent.Use.ICON, icon);
+        return ApiEvents.shopItemStack(viewer, name, ShopItemStackEvent.Use.ICON, icon);
     }
 
     public void setIconDesc(String iconDesc) {
@@ -515,7 +534,7 @@ public class CustomItem implements GUIEntry {
 
 
     private Map<String, Integer> getEnchantmentsAsHashMap() {
-        Map<String, Integer> map = new java.util.TreeMap<>();
+        Map<String, Integer> map = new TreeMap<>();
         if (enchantments == null) return map;
         for (Map.Entry<Enchantment, Integer> e : enchantments.entrySet()) {
             NamespacedKey key = e.getKey().getKey();

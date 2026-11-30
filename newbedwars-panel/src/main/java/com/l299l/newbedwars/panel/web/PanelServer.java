@@ -13,6 +13,7 @@ import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpsConfigurator;
 import com.sun.net.httpserver.HttpsServer;
 
+import java.util.concurrent.ConcurrentHashMap;
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
 import java.io.InputStream;
@@ -52,7 +53,7 @@ public final class PanelServer implements HttpHandler {
     private final boolean hsts;
     private final Logger logger;
     private final NodeAuth.Verifier nodeAuth;
-    private final Set<String> warnedTargets = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private final Set<String> warnedTargets = ConcurrentHashMap.newKeySet();
     private HttpServer server;
     private ExecutorService executor;
     private long readMillis = RequestGuard.READ_MILLIS;
@@ -277,7 +278,7 @@ public final class PanelServer implements HttpHandler {
         if (response.contentType != null) headers.set("Content-Type", response.contentType);
         boolean head = exchange.getRequestMethod().equalsIgnoreCase("HEAD");
         if (response.stream != null) {
-            try (java.io.InputStream in = response.stream) {
+            try (InputStream in = response.stream) {
                 if (head) {
                     exchange.sendResponseHeaders(response.status, -1);
                     return;

@@ -1,6 +1,5 @@
 package com.l299l.newbedwars.config.data.sql;
 
-import com.l299l.newbedwars.config.Language;
 import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.player.PlayerProfile;
 import com.l299l.newbedwars.player.PlayerStats;
@@ -10,6 +9,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,7 +29,7 @@ class PlayerSqlRepoTest {
         when(c.prepareStatement(PlayerSqlRepo.ADD_STATS)).thenReturn(ps);
         PlayerStats delta = PlayerSqlRepo.gameDelta(3, 1, 2, 1, true);
         assertEquals(new PlayerStats(1, 0, 3, 1, 2, 1, 1), delta);
-        java.util.UUID id = java.util.UUID.randomUUID();
+        UUID id = UUID.randomUUID();
         PlayerSqlRepo.addStats(c, id, "Leo", delta);
         verify(ps).setString(1, id.toString());
         verify(ps).setString(2, "Leo");
@@ -66,10 +66,10 @@ class PlayerSqlRepoTest {
         when(rs.getString("uuid")).thenReturn("u");
         when(rs.getString("language")).thenReturn("Polish");
         when(rs.getString("fast_buy")).thenReturn(null);
-        PlayerSqlRepo.PlayerRow row = PlayerSqlRepo.loadPlayer(c, java.util.UUID.randomUUID());
+        PlayerSqlRepo.PlayerRow row = PlayerSqlRepo.loadPlayer(c, UUID.randomUUID());
         assertEquals("Polish", row.language());
         assertEquals("Leo", row.name());
-        assertNull(PlayerSqlRepo.loadPlayer(c, java.util.UUID.randomUUID()));
+        assertNull(PlayerSqlRepo.loadPlayer(c, UUID.randomUUID()));
     }
 
     @Test
@@ -92,19 +92,20 @@ class PlayerSqlRepoTest {
     @Test
     void profileRowRoundTrip() {
         UUID id = UUID.randomUUID();
-        PlayerProfile p = new PlayerProfile(id, "Leo", Language.Polish, Map.of("blocks", List.of("WOOL")));
+        PlayerProfile p = new PlayerProfile(id, "Leo", "pl", Map.of("blocks", List.of("WOOL")));
         PlayerSqlRepo.PlayerRow row = PlayerDataSql.row(p);
         assertEquals(id.toString(), row.uuid());
-        assertEquals(Language.Polish, PlayerDataSql.parseLanguage(row.language()));
+        assertEquals("pl", PlayerDataSql.parseLanguage(row.language()));
         assertEquals(Map.of("blocks", List.of("WOOL")), PlayerDataSql.parseFastBuy(row.fastBuyJson()));
-        assertNull(PlayerDataSql.parseLanguage("Klingon"));
+        assertEquals("klingon", PlayerDataSql.parseLanguage("Klingon"));
+        assertEquals("pl", PlayerDataSql.parseLanguage("Polish"));
         assertNull(PlayerDataSql.parseFastBuy("{broken"));
     }
 
     @Test
     void sharedLeaderboardsReplaceLocalOnes() {
         PlayerManager pm = new PlayerManager();
-        pm.addStats(com.l299l.newbedwars.player.PlayerManager.offlineId("Local"), "Local", new PlayerStats(50, 0, 0, 0, 0, 0, 50));
+        pm.addStats(PlayerManager.offlineId("Local"), "Local", new PlayerStats(50, 0, 0, 0, 0, 0, 50));
         assertEquals("Local", pm.getTopByWins(10).get(0).getKey());
         pm.setSharedLeaderboards(Map.of("wins", List.of(Map.entry("Net1", new PlayerStats(99, 0, 0, 0, 0, 0, 99)),
                 Map.entry("Net2", new PlayerStats(80, 0, 0, 0, 0, 0, 80)))));
@@ -134,7 +135,7 @@ class PlayerSqlRepoTest {
         when(c.prepareStatement(PlayerSqlRepo.IMPORT_PLAYER)).thenReturn(players);
         when(c.prepareStatement(PlayerSqlRepo.IMPORT_STATS)).thenReturn(stats);
         UUID leo = UUID.randomUUID();
-        Map<String, PlayerStats> legacyStats = new java.util.LinkedHashMap<>();
+        Map<String, PlayerStats> legacyStats = new LinkedHashMap<>();
         legacyStats.put("Leo", new PlayerStats(2, 0, 0, 0, 0, 0, 2));
         legacyStats.put("leo", new PlayerStats(1, 0, 0, 0, 0, 0, 1));
         legacyStats.put("Ghost", new PlayerStats(5, 0, 0, 0, 0, 0, 5));

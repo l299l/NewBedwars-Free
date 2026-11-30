@@ -3,7 +3,11 @@ package com.l299l.newbedwars.arena;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.events.LeaveReason;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
+import com.l299l.newbedwars.arena.generators.Generator;
+import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
 import com.l299l.newbedwars.arena.group.MapVoteManager;
+import com.l299l.newbedwars.arena.phases.GamePhases;
+import com.l299l.newbedwars.arena.phases.Phase;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.player.PlayerStateResetter;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.IronGolemLogic;
@@ -17,6 +21,7 @@ import com.l299l.newbedwars.player.LobbyService;
 import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.scoreboard.ScoreboardManager;
 import org.bukkit.Bukkit;
+import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -26,14 +31,17 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -93,13 +101,13 @@ class ArenaTest {
         when(plugin.getDataManager()).thenReturn(dataManager);
         when(plugin.getGuiManager()).thenReturn(guiManager);
         when(plugin.getMessages()).thenReturn(messages);
-        when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+        when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
         NewBedwars.plugin = plugin;
 
         scheduler = mock(BukkitScheduler.class);
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
-        bukkit.when(Bukkit::getServer).thenReturn(mock(org.bukkit.Server.class));
+        bukkit.when(Bukkit::getServer).thenReturn(mock(Server.class));
         apiEvents = mockStatic(ApiEvents.class);
         apiEvents.when(() -> ApiEvents.playerJoin(any(), any(), anyBoolean())).thenReturn(true);
         apiEvents.when(() -> ApiEvents.spectate(any(), any())).thenReturn(true);
@@ -309,7 +317,7 @@ class ArenaTest {
 
         assertTrue(arena.ensureRespawning(alice));
 
-        org.mockito.InOrder order = inOrder(gp);
+        InOrder order = inOrder(gp);
         order.verify(gp).cancelRespawnTask();
         order.verify(gp).setRespawnTask(any());
     }
@@ -552,10 +560,10 @@ class ArenaTest {
 
     @Test
     void phaseChangesFireOnceWithTheForcedFlag() {
-        arena.setGamePhases(new com.l299l.newbedwars.arena.phases.GamePhases("t", List.of(
-                new com.l299l.newbedwars.arena.phases.Phase("One", 0, List.of()),
-                new com.l299l.newbedwars.arena.phases.Phase("Two", 0, List.of()),
-                new com.l299l.newbedwars.arena.phases.Phase("Three", 0, List.of()))));
+        arena.setGamePhases(new GamePhases("t", List.of(
+                new Phase("One", 0, List.of()),
+                new Phase("Two", 0, List.of()),
+                new Phase("Three", 0, List.of()))));
         arena.setStatus(GameStatus.playing);
         arena.nextPhase();
         apiEvents.verify(() -> ApiEvents.phaseChange(arena, "One", "Two", false));
@@ -615,7 +623,7 @@ class ArenaTest {
         arena.getSpectators().add(alice);
         arena.getSpectators().add(watcher);
 
-        java.lang.reflect.Method respawn = Arena.class.getDeclaredMethod("respawnPlayer", Player.class);
+        Method respawn = Arena.class.getDeclaredMethod("respawnPlayer", Player.class);
         respawn.setAccessible(true);
         respawn.invoke(arena, alice);
 
@@ -626,21 +634,21 @@ class ArenaTest {
 
     @Test
     void changingTheGeneratorConfigResetsIdleGenerators() {
-        com.l299l.newbedwars.arena.generators.Generator generator = mock(com.l299l.newbedwars.arena.generators.Generator.class);
+        Generator generator = mock(Generator.class);
         arena.addGenerator(generator);
 
-        arena.setGeneratorsLeveling(mock(com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling.class));
+        arena.setGeneratorsLeveling(mock(GeneratorLeveling.class));
 
         verify(generator).stop();
     }
 
     @Test
     void changingTheGeneratorConfigDuringAGameKeepsTheRunningGenerators() {
-        com.l299l.newbedwars.arena.generators.Generator generator = mock(com.l299l.newbedwars.arena.generators.Generator.class);
+        Generator generator = mock(Generator.class);
         arena.addGenerator(generator);
         arena.setStatus(GameStatus.playing);
 
-        arena.setGeneratorsLeveling(mock(com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling.class));
+        arena.setGeneratorsLeveling(mock(GeneratorLeveling.class));
 
         verify(generator, never()).stop();
     }
@@ -701,9 +709,9 @@ class ArenaTest {
     @Test
     void resolvedObjectsWinOverUnresolvedIds() {
         arena.setUnresolvedIds("old", "oldGen");
-        arena.setGamePhases(new com.l299l.newbedwars.arena.phases.GamePhases("quick", List.of()));
-        com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling leveling =
-                mock(com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling.class);
+        arena.setGamePhases(new GamePhases("quick", List.of()));
+        GeneratorLeveling leveling =
+                mock(GeneratorLeveling.class);
         when(leveling.getId()).thenReturn("fast");
         arena.setGeneratorsLeveling(leveling);
         assertEquals("quick", arena.getGamePhasesId());

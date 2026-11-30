@@ -6,7 +6,7 @@
 #   data/upgrades.yml     upgrade and trap prices per level
 #   data/guis/*.yml       shop and upgrade GUIs
 #   generators/*.yml      generator speeds and levels
-#   scoreboards.yml, bossBars.yml, language/*.yml
+#   scoreboards.yml, tablists.yml, bossBars.yml, animations.yml, teams.yml, modes.yml, language/*.yml
 # Docs: https://l299l.github.io/NewBedwars-Free/
 
 
@@ -15,8 +15,8 @@
 # Shown on scoreboards and boss bars (/servername/, /server_name/).
 ServerName: "&6&lExample&f&lServer.com"
 
-# Language for new players and the console: en, pl, de, es, fr or ru.
-# You can add your own language file to the language folder.
+# Language for new players and the console: the code (file name) of a file in the language folder.
+# Bundled: en, pl, de, es, fr, ru. A copy of en.yml with a new name (e.g. it.yml) and a LanguageName is a new language.
 DefaultLanguage: en
 
 # How times are shown on scoreboards, tab lists and placeholders:
@@ -353,3 +353,36 @@ Network:
   MySQL:
     Enabled: false
     HeartbeatSeconds: 5
+
+
+# ----- Text, language and chat (2.9) --------------
+
+Language:
+  # false = players keep the language they chose (or DefaultLanguage).
+  # true  = a player who has no stored language yet gets the language of their Minecraft client
+  #         (de_de -> de) when a file for it exists in the language folder, else DefaultLanguage.
+  UseClientLocale: false
+
+Text:
+  # true = a bare #RRGGBB in any text is a colour too (off by default so "#1" and similar stay plain text).
+  BareHexColors: false
+  # true = placeholders from PlaceholderAPI may return MiniMessage tags (<gradient:...>, <hover:...>).
+  # false = their output only understands & codes and hex colours.
+  MiniMessageInPlaceholders: true
+
+Chat:
+  # MiniMessage tags that players with the permission newbedwars.chat.color may use in their chat messages.
+  # Allowed names: color, gradient, rainbow, transition, decorations, bold, italic, underlined, strikethrough,
+  # obfuscated, reset. & codes and &#RRGGBB are always usable with the permission.
+  # Click, hover, insertion, selector, nbt, keybind and translatable tags are never possible for players.
+  AllowedTags:
+    - color
+    - gradient
+    - rainbow
+    - decorations
+    - reset
+
+LobbyChat:
+  # false = chat outside arenas is left alone (other chat plugins format it).
+  # true  = NewBedwars formats it with the LobbyChatFormat text of the language files.
+  Enabled: false

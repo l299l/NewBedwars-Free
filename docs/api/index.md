@@ -1,6 +1,15 @@
 # Getting started
 
-Everything in the `com.l299l.newbedwars.api` package and its subpackages (`view`, `edit`, `command`, `registry`, `events`, `game`, `maintenance`, `shop`, `mode`, `tablist`, `scoreboard`, `bossbar`, `text`) is the stable contract for addons. All other packages are internal and can change in any update.
+Everything in the `com.l299l.newbedwars.api` package and its subpackages (`view`, `edit`, `command`, `registry`, `events`, `game`, `maintenance`, `shop`, `mode`, `tablist`, `scoreboard`, `bossbar`, `text`, `display`) is the stable contract for addons. All other packages are internal and can change in any update.
+
+> [!IMPORTANT]
+> **New in 2.9-beta (API version 2)**, nothing was removed, 2.9-beta needs Java 21 and Paper 1.21.4 or newer:
+>
+> - [Texts](text.md): `getText()` (`TextService`) parses and renders texts with Adventure components, resolves messages and registers placeholders with a scope (`SERVER`, `PLAYER`, `ARENA`, `TEAM`) and addon languages. `String` texts you pass are parsed like language files: MiniMessage, `&` codes and `&#RRGGBB` can be mixed.
+> - [Display](display.md): `Component` overloads for `AddonBossBar.setText`, `BossBarService.show` and the tab list, scoreboard, boss bar and chat events; `getNametags()` (`NametagService`) and `getBelowNames()` (`BelowNameService`); new events `NametagUpdateEvent`, `ChatFormatEvent` and `TablistSortEvent`.
+> - `TeamView`: `getTextColor()`, `getColorId()`, `getDisplayNameComponent()` and `getShortName()`; `getColor()` (`ChatColor`) is deprecated. `TeamEditor.setColorId` and `ArenaEditor.createTeam(name, colorId)` replace the `ChatColor` variants.
+> - `ModeInfo.scoreboards()`: the `Scoreboards` of a mode in `modes.yml`.
+> - `ArenaChatEvent.getMessageComponent()`.
 
 > [!IMPORTANT]
 > **New in 2.8-beta:**
@@ -29,7 +38,8 @@ Pages of the addon API documentation:
 - [Registering your own content](registering.md): phase actions, shop item logic, shop items, armor tiers, upgrades and traps, subcommands
 - [Arenas](arenas.md): editing arenas, arena maintenance, game control
 - [Players](players.md): join, spectate and leave, parties, statistics and leaderboards, messages and languages
-- [Display](display.md): placeholders, tab list, scoreboards, boss bars
+- [Texts](text.md): parsing and rendering, messages, languages and placeholders with components
+- [Display](display.md): placeholders, tab list, scoreboards, boss bars, name tags, below-name text
 - [Shop editor and game modes](shop-and-modes.md)
 - [Full example](example.md)
 
@@ -44,9 +54,12 @@ From the first stable release (**3.0.0**) NewBedwars uses `MAJOR.MINOR.PATCH` ve
 | Major | 3.x → 4.0 | Members that were deprecated may be removed |
 
 - **Deprecation first.** Anything that will be removed is marked `@Deprecated(forRemoval = true)` (your compiler warns about it), its javadoc names the replacement, and it stays for at least one minor release. It is removed only in the next major version.
+- **Components.** Since 2.9-beta the display methods also take Adventure `Component`s (part of the Paper API). The `String` methods stay and do the same as before; the text you pass is parsed with the same parser NewBedwars uses for its language files. `String` getters return the text with `§` colour codes.
 - **Interfaces you implement** (`AddonCommand`, `ShopLogic`, `PhaseActionHandler`, `UpgradeDefinition.Effect`) only get new methods with a default implementation. All other interfaces (`ArenaView`, `ShopEditor`, ...) are implemented by NewBedwars and can get new methods in any minor release, so don't implement them yourself.
 - **Enums can get new values** in a minor release (for example a new `CommandContext` or `StatType`). Give every `switch` over an API enum a `default` branch.
 - **Not covered:** everything outside `com.l299l.newbedwars.api`, and behaviour that a bug fix corrects.
+- **2.9-beta needs Java 21 and Paper 1.21.4 or newer**; the API module is compiled for Java 21 and uses Paper API types (`Component`, `TextColor`). Addons for 2.8-beta and older keep working on 2.9-beta when they run on Paper 1.21.4 or newer.
+- **Deprecated in 2.9-beta** (they keep working and are not marked for removal yet): `TeamView.getColor()`, `TeamEditor.setColor(ChatColor)` and `ArenaEditor.createTeam(String, ChatColor)`; use the colour id and `TextColor` variants.
 - **Before 3.0.0** (the 2.x-beta versions) the API could still change between releases. Two deprecated members will be removed in 3.0.0: `ShopGui.closeOnTransaction` (always `false`) and `CommandContext.SETUP_BUILDING` (use `SETUP_AUTOMATIC`).
 
 ### API version
@@ -54,14 +67,15 @@ From the first stable release (**3.0.0**) NewBedwars uses `MAJOR.MINOR.PATCH` ve
 `api.getApiVersion()` returns a number that goes up by one in every release that adds something to the API. Check it to find out whether a feature exists on the server your addon runs on:
 
 ```java
-if (api.getApiVersion() >= 1) {
-    // 2.8-beta or newer: ShopItem.commands(), getApiVersion(), ...
+if (api.getApiVersion() >= 2) {
+    // 2.9-beta or newer: getText(), getNametags(), Component overloads, ...
 }
 ```
 
 | API version | NewBedwars |
 |---|---|
 | 1 | 2.8-beta |
+| 2 | 2.9-beta: Components, `TextService`, name tags, `ChatFormatEvent`, `TablistSortEvent`, team color ids |
 
 `getApiVersion()` itself exists from 2.8-beta. To support older versions, catch `NoSuchMethodError` or compare `api.getVersion()`.
 
@@ -81,7 +95,7 @@ Add the dependency from [JitPack](https://jitpack.io/#l299l/NewBedwars-Free) wit
     <dependency>
         <groupId>com.github.l299l.NewBedwars-Free</groupId>
         <artifactId>newbedwars-api</artifactId>
-        <version>v2.8-beta</version>
+        <version>v2.9-beta</version>
         <scope>provided</scope>
     </dependency>
 </dependencies>
@@ -93,7 +107,7 @@ Then depend on the plugin in `plugin.yml`:
 name: MyAddon
 main: com.example.MyAddon
 version: 1.0
-api-version: "1.17"
+api-version: "1.21"
 depend: [NewBedwars]
 ```
 

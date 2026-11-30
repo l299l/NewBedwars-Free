@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.group.ArenaGroupManager;
 import com.l299l.newbedwars.config.Messages;
@@ -7,6 +8,7 @@ import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 
 import java.util.List;
 import java.util.Set;
@@ -30,7 +32,7 @@ class SubPermissionTest {
         NewBedwars.plugin = plugin;
         messages = mock(Messages.class);
         when(plugin.getMessages()).thenReturn(messages);
-        when(messages.getMsg(org.mockito.ArgumentMatchers.any(Player.class), anyString())).thenReturn("");
+        when(messages.getMsg(ArgumentMatchers.any(Player.class), anyString())).thenReturn("");
         new ArenaGroupManager();
     }
 
@@ -77,9 +79,9 @@ class SubPermissionTest {
         ArenaCommand cmd = new ArenaCommand();
         Player p = player("newbedwars.bw.arena.backup");
         cmd.perform(p, new String[]{"arena", "backup"}, null);
-        verify(messages, never()).send(p, "NoPermissions");
+        verify(messages, never()).send(p, Msg.NO_PERMISSIONS);
         cmd.perform(p, new String[]{"arena", "delete", "castle"}, null);
-        verify(messages).send(p, "NoPermissions");
+        verify(messages).send(p, Msg.NO_PERMISSIONS);
     }
 
     @Test
@@ -87,7 +89,7 @@ class SubPermissionTest {
         ArenaCommand cmd = new ArenaCommand();
         Player p = player("newbedwars.bw.group.list");
         cmd.perform(p, new String[]{"arena", "list"}, null);
-        verify(messages).send(p, "NoPermissions");
+        verify(messages).send(p, Msg.NO_PERMISSIONS);
     }
 
     @Test
@@ -99,6 +101,6 @@ class SubPermissionTest {
         assertEquals(List.of("list"), cmd.getSubcommandArguments(p, new String[]{"group", ""}));
         assertNull(cmd.getSubcommandArguments(p, new String[]{"group", "delete", ""}));
         cmd.perform(p, new String[]{"group", "delete", "solo"}, null);
-        verify(messages).send(p, "NoPermissions");
+        verify(messages).send(p, Msg.NO_PERMISSIONS);
     }
 }

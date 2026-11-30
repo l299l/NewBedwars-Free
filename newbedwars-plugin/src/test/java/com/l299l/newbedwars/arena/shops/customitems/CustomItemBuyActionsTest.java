@@ -8,21 +8,29 @@ import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.NoneLogic;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.gui.GUIManager;
+import com.l299l.newbedwars.testsupport.MockServerExtension;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.permissions.PermissionAttachment;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -34,6 +42,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockServerExtension.class)
 class CustomItemBuyActionsTest {
     private Player player;
     private PlayerInventory inventory;
@@ -86,13 +95,13 @@ class CustomItemBuyActionsTest {
         when(inventory.contains(Material.DIAMOND_BLOCK, 3)).thenReturn(true);
         bindPlayingArena();
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(org.bukkit.plugin.PluginManager.class));
+            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
             bukkit.when(Bukkit::getConsoleSender).thenReturn(console);
             assertEquals(PurchaseResult.BOUGHT, item.buyItem(player));
             bukkit.verify(() -> Bukkit.dispatchCommand(console, "give Steve apple"));
         }
         verify(player).performCommand("spawn");
-        org.mockito.ArgumentCaptor<ItemStack> paid = org.mockito.ArgumentCaptor.forClass(ItemStack.class);
+        ArgumentCaptor<ItemStack> paid = ArgumentCaptor.forClass(ItemStack.class);
         verify(inventory).removeItem(paid.capture());
         assertEquals(Material.DIAMOND_BLOCK, paid.getValue().getType());
         assertEquals(3, paid.getValue().getAmount());
@@ -154,7 +163,7 @@ class CustomItemBuyActionsTest {
         item.setOpenGui("missing");
         bindPlayingArena();
         assertEquals(PurchaseResult.UNAVAILABLE, item.buyItem(player));
-        verify(player, never()).openInventory(any(org.bukkit.inventory.Inventory.class));
+        verify(player, never()).openInventory(any(Inventory.class));
     }
 
     @Test
@@ -174,21 +183,21 @@ class CustomItemBuyActionsTest {
     void permissionAlreadyBoughtIsReported() {
         World world = player.getWorld();
         bindPlayingArena();
-        org.bukkit.plugin.Plugin plugin = NewBedwars.plugin;
+        Plugin plugin = NewBedwars.plugin;
         when(plugin.isEnabled()).thenReturn(true);
-        when(player.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
-        when(player.addAttachment(plugin)).thenAnswer(i -> new org.bukkit.permissions.PermissionAttachment(plugin, player));
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(player.addAttachment(plugin)).thenAnswer(i -> new PermissionAttachment(plugin, player));
         try {
             CustomItem item = item(OnBuyEvent.GIVE_PERM, PriceType.NONE, 0);
             item.setGivePermission("fly.use");
             try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
-                bukkit.when(Bukkit::getPluginManager).thenReturn(mock(org.bukkit.plugin.PluginManager.class));
+                bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
                 assertEquals(PurchaseResult.BOUGHT, item.buyItem(player));
                 assertEquals(PurchaseResult.ALREADY_OWNED, item.buyItem(player));
             }
         } finally {
             GamePermissions.revokeAll();
-            com.l299l.newbedwars.arena.ArenaRegistry.clear();
+            ArenaRegistry.clear();
         }
     }
 }

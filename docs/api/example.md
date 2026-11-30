@@ -10,7 +10,7 @@ This page walks through a complete addon, [`docs/examples/event-logger`](https:/
 - Adds a placeholder `logger_events`, an addon boss bar, a scoreboard line and a tab list footer line.
 - Adds `/nbwlog` (`chat`, `modes`, `edit`) to print what the read-only API sees.
 
-To build it, run `mvn package` in the example folder (the NewBedwars API comes from JitPack) and copy `target/NewBedwarsEventLogger-1.0.jar` into the server's `plugins/` folder next to NewBedwars. It needs NewBedwars 2.8-beta or newer.
+To build it, run `mvn package` in the example folder (the NewBedwars API comes from JitPack) and copy `target/NewBedwarsEventLogger-1.0.jar` into the server's `plugins/` folder next to NewBedwars. It needs NewBedwars 2.9-beta or newer (API version 2; it also runs the Component API).
 
 ## Project setup
 
@@ -33,7 +33,7 @@ To build it, run `mvn package` in the example folder (the NewBedwars API comes f
         <dependency>
             <groupId>com.github.l299l.NewBedwars-Free</groupId>
             <artifactId>newbedwars-api</artifactId>
-            <version>v2.8-beta</version>
+            <version>v2.9-beta</version>
             <scope>provided</scope>
         </dependency>
 ```
@@ -59,7 +59,7 @@ permissions:
 
 ## Getting the API
 
-`NewBedwarsAPI.get()` returns the API, and throws when NewBedwars is not enabled. The addon also checks the [API version](index.md#api-version): the display features need API version 1 (2.8-beta), so on anything older it disables itself instead of failing later. `getApiVersion()` itself exists from 2.8-beta; to support older servers too, catch `NoSuchMethodError` as described in Getting started.
+`NewBedwarsAPI.get()` returns the API, and throws when NewBedwars is not enabled. The addon also checks the [API version](index.md#api-version): the example creates teams with colour ids and styled names, which need API version 2 (2.9-beta), so on anything older it disables itself instead of failing later. `getApiVersion()` itself exists from 2.8-beta; to support older servers too, catch `NoSuchMethodError` as described in Getting started.
 
 ```java
     @Override
@@ -67,8 +67,8 @@ permissions:
         Bukkit.getPluginManager().registerEvents(this, this);
         NewBedwarsAPI api = NewBedwarsAPI.get();
         getLogger().info("API version of NewBedwars: " + api.getVersion());
-        if (api.getApiVersion() < 1) {
-            getLogger().warning("NewBedwars 2.8-beta or newer is needed for the display APIs, disabling.");
+        if (api.getApiVersion() < 2) {
+            getLogger().warning("NewBedwars 2.9-beta or newer is needed (API version 2), disabling.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -278,9 +278,9 @@ The arena editor changes arenas that are being set up or waiting for players. `/
         try {
             ArenaEditor editor = api.edit(arena);
             int generatorsBefore = arena.getGenerators().size();
-            TeamEditor team = editor.createTeam("NbwTest", ChatColor.LIGHT_PURPLE);
+            TeamEditor team = editor.createTeam("NbwTest", "LIGHT_PURPLE");
             team.setSpawn(player.getLocation());
-            team.setColor(ChatColor.AQUA);
+            team.setColorId("AQUA");
             player.sendMessage("Created team NbwTest, teams now: " + arena.getTeams().stream().map(TeamView::getName).toList());
             editor.addGenerator(GeneratorKind.DIAMOND, player.getLocation());
             player.sendMessage("Generators " + generatorsBefore + " -> " + arena.getGenerators().size());

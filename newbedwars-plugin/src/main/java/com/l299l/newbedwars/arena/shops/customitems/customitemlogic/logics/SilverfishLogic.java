@@ -5,7 +5,9 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.LogicType;
 import com.l299l.newbedwars.arena.team.Team;
+import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Silverfish;
@@ -45,7 +47,7 @@ public class SilverfishLogic implements CustomLogic {
             new BukkitRunnable() {
                 @Override
                 public void run() {
-                    org.bukkit.entity.Entity e = org.bukkit.Bukkit.getEntity(sfId);
+                    Entity e = Bukkit.getEntity(sfId);
                     if (e != null && e.isValid()) e.remove();
                     activeSilverfish.remove(sfId);
                 }
@@ -54,17 +56,17 @@ public class SilverfishLogic implements CustomLogic {
         return true;
     }
 
-    public static String getSilverfishKey(org.bukkit.entity.Entity entity) {
+    public static String getSilverfishKey(Entity entity) {
         return entity.getPersistentDataContainer().get(SILVERFISH_KEY, PersistentDataType.STRING);
     }
 
-    public static String getSfOwner(org.bukkit.entity.Entity entity) {
+    public static String getSfOwner(Entity entity) {
         return entity.getPersistentDataContainer().get(SF_OWNER_KEY, PersistentDataType.STRING);
     }
 
     public static void cleanupAllForArena(IArena arena) {
         activeSilverfish.removeIf(id -> {
-            org.bukkit.entity.Entity e = org.bukkit.Bukkit.getEntity(id);
+            Entity e = Bukkit.getEntity(id);
             if (e != null && e.isValid() && arena.getArenaWorld().equals(e.getWorld())) {
                 e.remove();
                 return true;

@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.io.File;
 import java.nio.file.Files;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Logger;
@@ -94,11 +95,28 @@ class PropertiesModesTest {
                     Teams: 6
                 """);
         load();
-        Set<String> expected = new java.util.HashSet<>(BUILT_INS);
+        Set<String> expected = new HashSet<>(BUILT_INS);
         expected.add("Custom");
         assertEquals(expected, Properties.Modes.keySet());
         assertEquals(new GameMode("Custom", "Fast", "Short", "myShop", "myUpgrade", 3, 6), Properties.Modes.get("Custom"));
         assertEquals(4, Properties.Modes.get("Squads").maxInTeam());
+    }
+
+    @Test
+    void modeScoreboardsAreReadPerState() throws Exception {
+        userConfig("""
+                Modes:
+                  Custom:
+                    Generators: Fast
+                    Scoreboards:
+                      Waiting: LobbyBoard
+                      InGame: " GameBoard "
+                      Ending: ""
+                      Bogus: Other
+                """);
+        load();
+        assertEquals(Map.of("Waiting", "LobbyBoard", "InGame", "GameBoard"), Properties.Modes.get("Custom").scoreboards());
+        assertEquals(Map.of(), Properties.Modes.get("Squads").scoreboards());
     }
 
     @Test

@@ -1,5 +1,5 @@
 site_name: NewBedwars
-site_description: Bedwars plugin for Paper 1.17 to 26.x, with an optional web admin panel.
+site_description: Bedwars plugin for Paper 1.21.4 to 26.x, with an optional web admin panel.
 site_url: https://l299l.github.io/NewBedwars-Free/
 repo_url: https://github.com/l299l/NewBedwars-Free
 repo_name: l299l/NewBedwars-Free
@@ -95,6 +95,7 @@ nav:
           - Registering content: api/registering.md
           - Arenas: api/arenas.md
           - Players: api/players.md
+          - Texts: api/text.md
           - Display: api/display.md
           - Shop editor and game modes: api/shop-and-modes.md
           - Full example: api/example.md

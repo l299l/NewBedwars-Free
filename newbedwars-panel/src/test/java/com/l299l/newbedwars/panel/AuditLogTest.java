@@ -5,8 +5,12 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,7 +26,7 @@ class AuditLogTest {
         AuditLog log = new AuditLog(file, Logger.getAnonymousLogger(), now::getAndIncrement);
         log.record("boss", "10.0.0.1", "login", null, "ok");
         log.record("boss", "10.0.0.1", "arena.backup", "castle", "OK");
-        Files.writeString(file, "not json\n", java.nio.file.StandardOpenOption.APPEND);
+        Files.writeString(file, "not json\n", StandardOpenOption.APPEND);
         log.record(null, "10.0.0.2", "login", "ghost", "failed");
 
         AuditLog again = new AuditLog(file, Logger.getAnonymousLogger(), now::get);
@@ -47,10 +51,10 @@ class AuditLogTest {
     void controlCharactersNeverReachTheConsole() {
         Logger logger = Logger.getAnonymousLogger();
         logger.setUseParentHandlers(false);
-        List<String> lines = new java.util.ArrayList<>();
-        logger.addHandler(new java.util.logging.Handler() {
+        List<String> lines = new ArrayList<>();
+        logger.addHandler(new Handler() {
             @Override
-            public void publish(java.util.logging.LogRecord record) {
+            public void publish(LogRecord record) {
                 lines.add(record.getMessage());
             }
 
@@ -76,7 +80,7 @@ class AuditLogTest {
         Path file = dir.resolve("audit.log");
         AuditLog log = new AuditLog(file, Logger.getAnonymousLogger(), () -> 1);
         log.record("u", "ip", "first", null, "ok");
-        Files.write(file, new byte[5 * 1024 * 1024 + 1], java.nio.file.StandardOpenOption.APPEND);
+        Files.write(file, new byte[5 * 1024 * 1024 + 1], StandardOpenOption.APPEND);
         log.record("u", "ip", "second", null, "ok");
         Path rotated = dir.resolve("audit.log.1");
         assertTrue(Files.isRegularFile(rotated));

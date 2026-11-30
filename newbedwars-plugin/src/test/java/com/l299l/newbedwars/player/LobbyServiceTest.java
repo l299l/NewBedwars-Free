@@ -12,6 +12,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
+import java.util.logging.Logger;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -81,7 +83,7 @@ class LobbyServiceTest {
     void failedTeleportIsLoggedAndReported() {
         when(player.teleport(lobby)).thenReturn(false);
         when(player.getName()).thenReturn("Leo");
-        when(NewBedwars.plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+        when(NewBedwars.plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
         assertFalse(LobbyService.sendToLobby(player, PlayerSendToLobbyEvent.Reason.LEFT_ARENA));
         verify(NewBedwars.plugin).getLogger();
     }

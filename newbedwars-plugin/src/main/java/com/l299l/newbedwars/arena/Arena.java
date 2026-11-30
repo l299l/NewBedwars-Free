@@ -1,5 +1,20 @@
 package com.l299l.newbedwars.arena;
 
+import com.l299l.newbedwars.arena.shops.customitems.GamePermissions;
+import com.l299l.newbedwars.arena.team.TeamPicks;
+import com.l299l.newbedwars.bossbar.AddonBossBars;
+import com.l299l.newbedwars.bossbar.ManagedBossBar;
+import com.l299l.newbedwars.scoreboard.ScoreboardOverrides;
+import com.l299l.newbedwars.tablist.TablistManager;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
+import com.l299l.newbedwars.utils.TeamColorId;
+import com.l299l.newbedwars.text.TextParser;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.arena.dragon.DragonController;
 import com.l299l.newbedwars.api.events.LeaveReason;
@@ -36,9 +51,7 @@ import com.l299l.newbedwars.scoreboard.ScoreboardManager;
 import com.l299l.newbedwars.world.template.ArenaMaps;
 import com.l299l.newbedwars.utils.TeamColor;
 import com.l299l.newbedwars.version.VersionCompat;
-import com.l299l.newbedwars.world.template.ArenaResetPipeline;
 import org.bukkit.*;
-import org.bukkit.boss.BossBar;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Firework;
@@ -50,12 +63,14 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
 
 public class Arena implements IArena {
     public static void updateTablist(Player player) {
         if (!NewBedwars.plugin.isEnabled()) return;
-        com.l299l.newbedwars.tablist.TablistManager tablists = NewBedwars.plugin.getTablistManager();
+        TablistManager tablists = NewBedwars.plugin.getTablistManager();
         if (tablists != null) tablists.update(player);
         if (!Properties.TablistIsolationEnabled) return;
         IArena playerArena = ArenaRegistry.byWorld(player.getWorld());
@@ -79,7 +94,7 @@ public class Arena implements IArena {
 
     private final HashMap<String, Team> teams = new HashMap<>();
     private Gamerules gamerules;
-    private final com.l299l.newbedwars.arena.team.TeamPicks teamPicks = new com.l299l.newbedwars.arena.team.TeamPicks();
+    private final TeamPicks teamPicks = new TeamPicks();
     private boolean enabled = false;
     private Setup setup = Setup.NO_SETUP;
     private Boolean persistedEnabled;
@@ -109,7 +124,7 @@ public class Arena implements IArena {
     private Location waitingPos1;
     private Location waitingPos2;
     private Location waitingSpawn;
-    private com.l299l.newbedwars.bossbar.ManagedBossBar arenaBossBar;
+    private ManagedBossBar arenaBossBar;
     private CountdownTimer countdownTimer;
     private BukkitTask endingTimer;
     private final ScoreboardManager scoreboardManager;
@@ -130,6 +145,7 @@ public class Arena implements IArena {
     private String shopGuiId;
     private String upgradeGuiId;
     private String tablistId;
+    private Map<String, String> scoreboardIds = Map.of();
 
     public Arena(String arenaName, World world) {
         this.arenaName = arenaName;
@@ -170,7 +186,7 @@ public class Arena implements IArena {
         if (ArenaMaps.isEnabled() && ArenaMaps.hasTemplate(arenaName)) {
             ArenaMaps.markDirty(arenaName);
         }
-        broadcast("GameStarted");
+        broadcast(Msg.GAME_STARTED);
         clearWaitingArea();
         assignTeams();
         teamPicks.clearAll();
@@ -233,7 +249,7 @@ public class Arena implements IArena {
 
     private void shutdown(boolean force) {
         setStatus(GameStatus.restarting);
-        com.l299l.newbedwars.arena.shops.customitems.GamePermissions.revokeArena(arenaName);
+        GamePermissions.revokeArena(arenaName);
         if (!force) MapVoteManager.resetArena(this);
         teamPicks.clearAll();
 
@@ -429,7 +445,7 @@ public class Arena implements IArena {
         player.setInvulnerable(true);
         player.getInventory().setItem(8, NewBedwars.plugin.getGuiManager().getLeaveItem(player));
         addToBossBar(player);
-        showScoreboard("WaitingScoreboard", player);
+        showScoreboard(ScoreboardManager.WAITING, player);
         players.put(player.getUniqueId(), new GamePlayer(player, null));
         TeamSelectorManager.joined(this, player);
         updateTablist(player);
@@ -440,10 +456,7 @@ public class Arena implements IArena {
     public boolean join(Player player) {
         if (players.size() >= getMaxPlayers()) return false;
         if (!tryAdmit(player)) return false;
-        broadcast("PlayerJoinedArena", Map.of(
-                "/player/", coloredName(player),
-                "/players/", Integer.toString(players.size()),
-                "/maxplayers/", Integer.toString(getMaxPlayers())), MessageContext.about(player));
+        broadcast(Msg.PLAYER_JOINED_ARENA, viewer -> RenderContext.about(viewer, player).with("player", coloredName(player)).withText("players", Integer.toString(players.size())).withText("maxplayers", Integer.toString(getMaxPlayers())));
         checkIfCanStart();
         return true;
     }
@@ -463,7 +476,7 @@ public class Arena implements IArena {
         for (IArena other : new ArrayList<>(ArenaRegistry.all())) {
             if (other != this && other.getSpectators().contains(player)
                     && (!other.isPlayerInArena(player) || player.getWorld() != other.getArenaWorld())) {
-                other.leave(player, com.l299l.newbedwars.api.events.LeaveReason.COMMAND);
+                other.leave(player, LeaveReason.COMMAND);
             }
         }
     }
@@ -489,7 +502,7 @@ public class Arena implements IArena {
         GamePlayer gp = players.get(player.getUniqueId());
         retire(player.getUniqueId());
         if (gp != null) gp.cancelRespawnTask();
-        NewBedwars.plugin.getMessages().send(player, "RejoinForfeited", Map.of("/arena/", arenaName));
+        NewBedwars.plugin.getMessages().send(player, Msg.REJOIN_FORFEITED, RenderContext.of(player).withText("arena", arenaName));
         return true;
     }
 
@@ -508,10 +521,7 @@ public class Arena implements IArena {
         int maxSize = getMaxPlayers();
         for (Player member : joined) {
             final String name = member.getName();
-            broadcast("PlayerJoinedArena", Map.of(
-                    "/player/", name,
-                    "/players/", Integer.toString(currentSize),
-                    "/maxplayers/", Integer.toString(maxSize)), MessageContext.about(member));
+            broadcast(Msg.PLAYER_JOINED_ARENA, viewer -> RenderContext.about(viewer, member).withText("player", name).withText("players", Integer.toString(currentSize)).withText("maxplayers", Integer.toString(maxSize)));
         }
         checkIfCanStart();
         return !joined.isEmpty();
@@ -541,9 +551,9 @@ public class Arena implements IArena {
         rejoin.cancel(player.getUniqueId());
         forfeited.remove(player.getUniqueId());
         team.addPlayer(player);
-        com.l299l.newbedwars.arena.shops.customitems.GamePermissions.restore(NewBedwars.plugin, player, arenaName);
+        GamePermissions.restore(NewBedwars.plugin, player, arenaName);
         addToBossBar(player);
-        showScoreboard("InGameScoreboard", player);
+        showScoreboard(ScoreboardManager.IN_GAME, player);
         killPlayer(player);
         updateTablist(player);
         return true;
@@ -567,9 +577,9 @@ public class Arena implements IArena {
             TeamSelectorManager.refreshTablists(this);
         }
         if (gameStatus == GameStatus.playing && players.containsKey(player.getUniqueId())) {
-            com.l299l.newbedwars.arena.shops.customitems.GamePermissions.suspend(player);
+            GamePermissions.suspend(player);
         } else {
-            com.l299l.newbedwars.arena.shops.customitems.GamePermissions.revoke(player);
+            GamePermissions.revoke(player);
         }
         if (players.containsKey(player.getUniqueId()) || spectatorsList.contains(player)) {
             ApiEvents.playerLeave(this, player, reason);
@@ -579,7 +589,7 @@ public class Arena implements IArena {
         player.setInvulnerable(false);
         PlayerStateResetter.reset(player, GameMode.SURVIVAL);
         PlayerStateResetter.clearEffects(player);
-        player.setBedSpawnLocation(lobby, true);
+        player.setRespawnLocation(lobby, true);
         playersWithResourcePack.remove(player.getUniqueId());
         if (spectatorsList.contains(player)) {
             spectatorsList.remove(player);
@@ -596,8 +606,8 @@ public class Arena implements IArena {
             playerScoreboard.kill();
         }
         scoreboardBases.remove(player.getUniqueId());
-        com.l299l.newbedwars.scoreboard.ScoreboardOverrides.forget(player);
-        com.l299l.newbedwars.bossbar.AddonBossBars addonBars = NewBedwars.plugin.getAddonBossBars();
+        ScoreboardOverrides.forget(player);
+        AddonBossBars addonBars = NewBedwars.plugin.getAddonBossBars();
         if (addonBars != null) addonBars.removeForArena(player, arenaName);
         GamePlayer leavingPlayer = players.get(player.getUniqueId());
         if (leavingPlayer == null) return;
@@ -618,25 +628,19 @@ public class Arena implements IArena {
             return;
         }
         if (Properties.RejoinTimeEnabled && leavingPlayer.getTeam().isAlive()) {
-            broadcast("PlayerLeftArenaGame", Map.of(
-                    "/player/", playerName,
-                    "/players/", Integer.toString(players.size() - 1),
-                    "/maxplayers/", Integer.toString(getMaxPlayers())), MessageContext.about(player));
+            broadcast(Msg.PLAYER_LEFT_ARENA_GAME, viewer -> RenderContext.about(viewer, player).withText("player", playerName).withText("players", Integer.toString(players.size() - 1)).withText("maxplayers", Integer.toString(getMaxPlayers())));
             rejoin.schedule(player.getUniqueId(), 20L * 60 * Properties.RejoinTime, () -> {
                 retire(player.getUniqueId());
-                NewBedwars.plugin.getMessages().send(player, "RejoinTimeOver");
+                NewBedwars.plugin.getMessages().send(player, Msg.REJOIN_TIME_OVER);
             });
         } else {
             retire(player.getUniqueId());
-            broadcast("PlayerLeftArenaGame", Map.of(
-                    "/player/", playerName,
-                    "/players/", Integer.toString(players.size()),
-                    "/maxplayers/", Integer.toString(getMaxPlayers())), MessageContext.about(player));
+            broadcast(Msg.PLAYER_LEFT_ARENA_GAME, viewer -> RenderContext.about(viewer, player).withText("player", playerName).withText("players", Integer.toString(players.size())).withText("maxplayers", Integer.toString(getMaxPlayers())));
         }
     }
 
     void retire(UUID playerId) {
-        com.l299l.newbedwars.arena.shops.customitems.GamePermissions.forget(playerId, arenaName);
+        GamePermissions.forget(playerId, arenaName);
         GamePlayer gp = players.remove(playerId);
         if (gp != null && gp.getTeam() != null) finishedPlayers.putIfAbsent(playerId, gp);
     }
@@ -650,10 +654,7 @@ public class Arena implements IArena {
             TeamSelectorManager.refresh(this);
             TeamSelectorManager.refreshTablists(this);
         }
-        if (gameStatus != GameStatus.restarting) broadcast("PlayerLeftArena", Map.of(
-                "/player/", playerName,
-                "/players/", Integer.toString(players.size()),
-                "/maxplayers/", Integer.toString(getMaxPlayers())), MessageContext.about(player));
+        if (gameStatus != GameStatus.restarting) broadcast(Msg.PLAYER_LEFT_ARENA, viewer -> RenderContext.about(viewer, player).withText("player", playerName).withText("players", Integer.toString(players.size())).withText("maxplayers", Integer.toString(getMaxPlayers())));
         if (gameStatus == GameStatus.starting && (players.size() < minPlayers || !hasEnoughTeams())) {
             cancelStart();
         }
@@ -669,7 +670,7 @@ public class Arena implements IArena {
             throw new IllegalArgumentException("Player is not in team");
         }
         if (team.isBedDestroyed()) {
-            com.l299l.newbedwars.arena.shops.customitems.GamePermissions.revoke(player);
+            GamePermissions.revoke(player);
             addSpectator(player, true);
             team.removePlayer(player);
             retire(player.getUniqueId());
@@ -692,12 +693,11 @@ public class Arena implements IArena {
                     cancel();
                     return;
                 }
-                sendTitle(player, "RespawnCountdownTitle", "RespawnCountdownSubtitle",
-                        Map.of("/time/", Integer.toString(time)), 0, 20, 0);
+                sendTitle(player, Msg.RESPAWN_COUNTDOWN_TITLE, Msg.RESPAWN_COUNTDOWN_SUBTITLE, viewer -> RenderContext.of(viewer).withText("time", Integer.toString(time)), 0, 20, 0);
                 time--;
                 if (time <= 0) {
                     cancel();
-                    sendTitle(player, "RespawnedTitle", null, Map.of(), 0, 20, 0);
+                    sendTitle(player, Msg.RESPAWNED_TITLE, null, RenderContext::of, 0, 20, 0);
                     respawnPlayer(player);
                 }
             }
@@ -746,11 +746,8 @@ public class Arena implements IArena {
     public void cancelStart() {
         if (countdownTimer != null) countdownTimer.cancel();
         setStatus(GameStatus.waiting);
-        broadcast("StartCanceled");
-        broadcast("NotEnoughPlayers", Map.of(
-                "/arenaname/", arenaName,
-                "/minplayers/", Integer.toString(minPlayers),
-                "/players/", Integer.toString(players.size())));
+        broadcast(Msg.START_CANCELED);
+        broadcast(Msg.NOT_ENOUGH_PLAYERS, viewer -> RenderContext.of(viewer).withText("arenaname", arenaName).withText("minplayers", Integer.toString(minPlayers)).withText("players", Integer.toString(players.size())));
     }
 
     private List<Player> audience() {
@@ -773,6 +770,13 @@ public class Arena implements IArena {
     }
 
     @Override
+    public void broadcast(MessageKey key, Function<Player, RenderContext> context) {
+        for (Player player : audience()) {
+            NewBedwars.plugin.getMessages().send(player, key, context.apply(player));
+        }
+    }
+
+    @Override
     public void broadcast(String message, Map<String, String> replace) {
         broadcast(message, replace, MessageContext.viewer());
     }
@@ -780,37 +784,34 @@ public class Arena implements IArena {
     @Override
     public void broadcast(String message, Map<String, String> replace, MessageContext context) {
         for (Player player : audience()) {
-            player.sendMessage(text(player, message, replace, context));
+            NewBedwars.plugin.getMessages().send(player, message, replace, context);
         }
     }
 
     @Override
-    public void broadcastEach(String message, java.util.function.Function<Player, Map<String, String>> replace,
+    public void broadcastEach(String message, Function<Player, Map<String, String>> replace,
                               MessageContext context) {
         for (Player player : audience()) {
-            player.sendMessage(text(player, message, replace.apply(player), context));
+            NewBedwars.plugin.getMessages().send(player, message, replace.apply(player), context);
         }
     }
 
-    private String text(Player player, String key, Map<String, String> replace) {
-        return text(player, key, replace, MessageContext.viewer());
+    private Component text(Player player, MessageKey key, Function<Player, RenderContext> context) {
+        if (key == null) return Component.empty();
+        return NewBedwars.plugin.getMessages().render(player, key, context.apply(player));
     }
 
-    private String text(Player player, String key, Map<String, String> replace, MessageContext context) {
-        if (key == null) return "";
-        String msg = NewBedwars.plugin.getMessages().getMsg(player, key, context);
-        for (Map.Entry<String, String> entry : replace.entrySet()) {
-            msg = com.l299l.newbedwars.text.Tokens.replaceKey(msg, entry.getKey(), entry.getValue());
-        }
-        return msg;
+    private static Title.Times times(int fadeIn, int stay, int fadeOut) {
+        return Title.Times.times(Duration.ofMillis(fadeIn * 50L), Duration.ofMillis(stay * 50L), Duration.ofMillis(fadeOut * 50L));
     }
 
-    private void sendTitle(Player player, String titleKey, String subtitleKey, Map<String, String> replace,
+    private void sendTitle(Player player, MessageKey titleKey, MessageKey subtitleKey, Function<Player, RenderContext> replace,
                            int fadeIn, int stay, int fadeOut) {
-        player.sendTitle(text(player, titleKey, replace), text(player, subtitleKey, replace), fadeIn, stay, fadeOut);
+        player.showTitle(Title.title(text(player, titleKey, replace), text(player, subtitleKey, replace),
+                times(fadeIn, stay, fadeOut)));
     }
 
-    private void broadcastTitleKeys(String titleKey, String subtitleKey, Map<String, String> replace,
+    private void broadcastTitleKeys(MessageKey titleKey, MessageKey subtitleKey, Function<Player, RenderContext> replace,
                                     int fadeIn, int stay, int fadeOut) {
         for (Player player : audience()) {
             sendTitle(player, titleKey, subtitleKey, replace, fadeIn, stay, fadeOut);
@@ -820,11 +821,7 @@ public class Arena implements IArena {
     @Override
     public void broadcastTitle(String title, String subtitle, Integer fadeIn, Integer stay, Integer fadeOut) {
         for (Player player : audience()) {
-            player.sendTitle(
-                    ChatColor.translateAlternateColorCodes('&', title),
-                    ChatColor.translateAlternateColorCodes('&', subtitle),
-                    fadeIn, stay, fadeOut
-            );
+            player.showTitle(Title.title(TextParser.parse(title), TextParser.parse(subtitle), times(fadeIn, stay, fadeOut)));
         }
     }
 
@@ -851,7 +848,7 @@ public class Arena implements IArena {
                 continue;
             }
             leave(player, LeaveReason.KICKED);
-            NewBedwars.plugin.getMessages().send(player, "KickedFromArena");
+            NewBedwars.plugin.getMessages().send(player, Msg.KICKED_FROM_ARENA);
         }
         discardBossBar();
         clearAutoDisabled();
@@ -905,6 +902,12 @@ public class Arena implements IArena {
     @Override
     public int getPhaseTime() {
         return nextPhaseTime;
+    }
+
+    @Override
+    public int getPhaseDuration() {
+        Phase current = gamePhases == null ? null : gamePhases.getCurrentPhase();
+        return current == null ? 0 : current.getInitialDuration();
     }
 
     @Override
@@ -1058,12 +1061,12 @@ public class Arena implements IArena {
         addSpectatorInternal(player, true);
         updateTablist(player);
         addToBossBar(player);
-        showScoreboard("InGameScoreboard", player);
+        showScoreboard(ScoreboardManager.IN_GAME, player);
         MapVoteManager.spectatorJoined(this, player);
         return true;
     }
 
-    public void createTeam(String name, ChatColor color) {
+    public void createTeam(String name, TeamColorId color) {
         Team team = new Team(color, name, this);
         teams.put(name, team);
     }
@@ -1143,6 +1146,10 @@ public class Arena implements IArena {
     public String getTablistId() { return tablistId; }
     @Override
     public void setTablistId(String id) { this.tablistId = id; }
+    @Override
+    public Map<String, String> getScoreboardIds() { return scoreboardIds; }
+    @Override
+    public void setScoreboardIds(Map<String, String> ids) { this.scoreboardIds = ids == null ? Map.of() : Map.copyOf(ids); }
 
     public void setWaitingPos1(Location waitingPos1) {
         this.waitingPos1 = waitingPos1;
@@ -1227,8 +1234,8 @@ public class Arena implements IArena {
                 clearBedBlocks(team.getTeamBed().getLocation());
             }
         }
-        broadcast("BedsDestroyed");
-        broadcastTitleKeys("BedsDestroyedTitle", "BedsDestroyedSubtitle", Map.of(), 10, 60, 20);
+        broadcast(Msg.BEDS_DESTROYED);
+        broadcastTitleKeys(Msg.BEDS_DESTROYED_TITLE, Msg.BEDS_DESTROYED_SUBTITLE, RenderContext::of, 10, 60, 20);
         if (!destroyed.isEmpty()) ApiEvents.bedsDestroyed(this, destroyed);
     }
 
@@ -1252,9 +1259,9 @@ public class Arena implements IArena {
         if (!team.getTeamBed().isAlive()) return false;
         team.getTeamBed().destroy();
         clearBedBlocks(team.getTeamBed().getLocation());
-        broadcast("BedDestroyedNoBreaker", Map.of("/team/", team.colored(team.getDisplayName())));
+        broadcast(Msg.BED_DESTROYED_NO_BREAKER, viewer -> RenderContext.of(viewer).with("team", team.colored(team.getDisplayName())));
         for (Player member : new ArrayList<>(team.getPlayers())) {
-            sendTitle(member, "BedDestroyedTitle", "BedDestroyedSubtitle", Map.of(), 10, 40, 10);
+            sendTitle(member, Msg.BED_DESTROYED_TITLE, Msg.BED_DESTROYED_SUBTITLE, RenderContext::of, 10, 40, 10);
         }
         return true;
     }
@@ -1269,13 +1276,14 @@ public class Arena implements IArena {
         for (Player member : new ArrayList<>(team.getPlayers())) {
             GamePlayer gp = players.get(member.getUniqueId());
             if (gp != null) gp.cancelRespawnTask();
-            com.l299l.newbedwars.arena.shops.customitems.GamePermissions.revoke(member);
+            GamePermissions.revoke(member);
             if (member.isOnline()) addSpectator(member, true);
             team.removePlayer(member);
             retire(member.getUniqueId());
         }
         team.eliminate();
-        broadcast("TeamEliminatedBroadcast", Map.of("/team/", team.colored(team.getDisplayName())));
+        TeamSelectorManager.refreshTablists(this);
+        broadcast(Msg.TEAM_ELIMINATED_BROADCAST, viewer -> RenderContext.of(viewer).with("team", team.colored(team.getDisplayName())));
         checkWin();
         return true;
     }
@@ -1291,8 +1299,8 @@ public class Arena implements IArena {
                     + "' (use DRAW or MOST_KILLS); the game ends as a draw");
         }
         if (winner == null) {
-            broadcast("GameDraw");
-            broadcastTitleKeys("DrawTitle", "DrawSubtitle", Map.of(), 10, 60, 20);
+            broadcast(Msg.GAME_DRAW);
+            broadcastTitleKeys(Msg.DRAW_TITLE, Msg.DRAW_SUBTITLE, RenderContext::of, 10, 60, 20);
         }
         startEnding(winner);
     }
@@ -1329,14 +1337,14 @@ public class Arena implements IArena {
     @Override
     public void enderDragonStart() {
         if (dragons.spawn()) {
-            broadcast("EnderDragonSpawned");
+            broadcast(Msg.ENDER_DRAGON_SPAWNED);
         }
     }
 
     @Override
     public void disableRegeneration() {
         world.setGameRule(GameRule.NATURAL_REGENERATION, false);
-        broadcast("RegenerationDisabled");
+        broadcast(Msg.REGENERATION_DISABLED);
     }
 
     @Override
@@ -1347,7 +1355,7 @@ public class Arena implements IArena {
                 gen.stop();
             }
         }
-        broadcast("ForgeDisabled");
+        broadcast(Msg.FORGE_DISABLED);
     }
 
     @Override
@@ -1388,7 +1396,7 @@ public class Arena implements IArena {
         if (resourcePackHash != null && !resourcePackHash.isEmpty()) {
             player.setResourcePack(resourcePackUrl, resourcePackHash);
         } else {
-            player.setResourcePack(resourcePackUrl);
+            player.setResourcePack(UUID.nameUUIDFromBytes(resourcePackUrl.getBytes(StandardCharsets.UTF_8)), resourcePackUrl, (byte[]) null, (Component) null, false);
         }
 
         playersWithResourcePack.add(player.getUniqueId());
@@ -1463,7 +1471,7 @@ public class Arena implements IArena {
 
     private void checkIfCanStart() {
         if (gameStatus == GameStatus.waiting && players.size() >= minPlayers && !hasEnoughTeams()) {
-            broadcast("WaitingForOtherTeams");
+            broadcast(Msg.WAITING_FOR_OTHER_TEAMS);
             return;
         }
         if (players.size() < minPlayers || gameStatus != GameStatus.waiting) {
@@ -1551,7 +1559,7 @@ public class Arena implements IArena {
     }
 
     @Override
-    public com.l299l.newbedwars.arena.team.TeamPicks getTeamPicks() {
+    public TeamPicks getTeamPicks() {
         return teamPicks;
     }
 
@@ -1583,8 +1591,8 @@ public class Arena implements IArena {
         if (gameStatus == GameStatus.starting && !hasEnoughTeams()) {
             if (countdownTimer != null) countdownTimer.cancel();
             setStatus(GameStatus.waiting);
-            broadcast("StartCanceled");
-            broadcast("WaitingForOtherTeams");
+            broadcast(Msg.START_CANCELED);
+            broadcast(Msg.WAITING_FOR_OTHER_TEAMS);
             return;
         }
         checkIfCanStart();
@@ -1616,6 +1624,7 @@ public class Arena implements IArena {
             }
         }
         notifyDroppedPicks();
+        TeamSelectorManager.refreshTablists(this);
     }
 
     private void notifyDroppedPicks() {
@@ -1626,8 +1635,7 @@ public class Arena implements IArena {
             Team wanted = teams.get(pick.getValue());
             if (gp == null || picker == null || wanted == null) continue;
             if (wanted.equals(gp.getTeam())) continue;
-            NewBedwars.plugin.getMessages().send(picker, "TeamPickNotKept",
-                    Map.of("/team/", wanted.colored(wanted.getDisplayName())));
+            NewBedwars.plugin.getMessages().send(picker, Msg.TEAM_PICK_NOT_KEPT, RenderContext.of(picker).with("team", wanted.colored(wanted.getDisplayName())));
         }
     }
 
@@ -1640,11 +1648,12 @@ public class Arena implements IArena {
             if (p == null) {
                 continue;
             }
-            showScoreboard("InGameScoreboard", p);
+            showScoreboard(ScoreboardManager.IN_GAME, p);
         }
     }
 
-    private void showScoreboard(String template, Player player) {
+    private void showScoreboard(String defaultTemplate, Player player) {
+        String template = scoreboardManager.templateFor(defaultTemplate, this);
         scoreboardBases.put(player.getUniqueId(), template);
         String effective = scoreboardManager.effectiveTemplate(template, this, player);
         if (effective == null) return;
@@ -1740,6 +1749,7 @@ public class Arena implements IArena {
         player.getInventory().setItem(0, NewBedwars.plugin.getGuiManager().getSpectatorItem(player));
         player.getInventory().setItem(4, NewBedwars.plugin.getGuiManager().getSpectatorEffectsItem(player));
         sendResourcePack(player);
+        TeamSelectorManager.refreshTablists(this);
         for (UUID p : players.keySet()) {
             Player pl = Bukkit.getServer().getPlayer(p);
             if (pl == null) {
@@ -1840,8 +1850,8 @@ public class Arena implements IArena {
     }
 
     private void sendWinMessage(Team team) {
-        broadcast("GameEnded", Map.of("/team/", team.colored(team.getDisplayName())));
-        broadcastTitleKeys("GameEndedTitle", "GameEndedSubtitle", Map.of("/team/", team.colored(team.getDisplayName())), 10, 40, 10);
+        broadcast(Msg.GAME_ENDED, viewer -> RenderContext.of(viewer).with("team", team.colored(team.getDisplayName())));
+        broadcastTitleKeys(Msg.GAME_ENDED_TITLE, Msg.GAME_ENDED_SUBTITLE, viewer -> RenderContext.of(viewer).with("team", team.colored(team.getDisplayName())), 10, 40, 10);
         FireworkEffect effect = FireworkEffect.builder()
                 .withColor(TeamColor.firework(team.getColor()))
                 .withFade(Color.YELLOW)
@@ -1892,7 +1902,7 @@ public class Arena implements IArena {
         if (gameStatus != GameStatus.playing) return;
         persistStats(winner);
         setStatus(GameStatus.ending);
-        com.l299l.newbedwars.arena.shops.customitems.GamePermissions.revokeArena(arenaName);
+        GamePermissions.revokeArena(arenaName);
         ApiEvents.gameEnd(this, winner);
         if (gamePhases != null && gamePhases.getCurrentPhase() != null) {
             gamePhases.getCurrentPhase().cancel();
@@ -1913,7 +1923,7 @@ public class Arena implements IArena {
         if (winner != null) {
             sendWinMessage(winner);
         } else {
-            broadcast("GameEndedDraw");
+            broadcast(Msg.GAME_ENDED_DRAW);
         }
         watchEnding();
         ArrayList<Player> allSpectators = new ArrayList<>(spectatorsList);
@@ -1928,7 +1938,7 @@ public class Arena implements IArena {
         scoreboards.clear();
         for (Player p : allSpectators) {
             if (p == null || !p.isOnline()) continue;
-            showScoreboard("EndingScoreboard", p);
+            showScoreboard(ScoreboardManager.ENDING, p);
         }
 
         switchBossBar("GameEnding", audience());
@@ -1945,7 +1955,7 @@ public class Arena implements IArena {
                     return;
                 }
                 if (timeLeft <= 5) {
-                    broadcastTitleKeys("ArenaResettingTitle", null, Map.of("/time/", Integer.toString(timeLeft)), 0, 25, 0);
+                    broadcastTitleKeys(Msg.ARENA_RESETTING_TITLE, null, viewer -> RenderContext.of(viewer).withText("time", Integer.toString(timeLeft)), 0, 25, 0);
                 }
                 timeLeft--;
             }

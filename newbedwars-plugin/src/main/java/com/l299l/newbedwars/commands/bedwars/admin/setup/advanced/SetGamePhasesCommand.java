@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.phases.GamePhases;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -20,19 +22,12 @@ public class SetGamePhasesCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Set which game phase list (mode timeline) this arena uses.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setGamePhases <id>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setGamePhases Squads";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -42,14 +37,12 @@ public class SetGamePhasesCommand extends BwCommand {
         }
         GamePhases phases = find(args[1]);
         if (phases == null) {
-            msg.send(player, "GamePhasesInvalid", Map.of(
-                    "/id/", args[1],
-                    "/available/", String.join(", ", new TreeSet<>(Properties.GamePhases.keySet()))));
+            msg.send(player, Msg.GAME_PHASES_INVALID, RenderContext.of(player).withText("id", args[1]).withText("available", String.join(", ", new TreeSet<>(Properties.GamePhases.keySet()))));
             return;
         }
         arena.setGamePhases(phases);
         new ArenaDataJson(arena).save();
-        msg.send(player, "GamePhasesSet", Map.of("/id/", phases.getID()));
+        msg.send(player, Msg.GAME_PHASES_SET, RenderContext.of(player).withText("id", phases.getID()));
     }
 
     static GamePhases find(String id) {

@@ -3,6 +3,7 @@ package com.l299l.newbedwars.config.data.json;
 import com.google.gson.Gson;
 import com.google.gson.internal.LinkedTreeMap;
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.config.data.CorruptFiles;
 import com.l299l.newbedwars.config.data.IOExecutor;
 import com.l299l.newbedwars.config.data.json.arenas.AtomicFileWriter;
 import com.l299l.newbedwars.player.PlayerManager;
@@ -41,7 +42,7 @@ public class PlayerStatsDataJson {
             pm.getAllStats().clear();
             pm.getAllStats().putAll(before);
             NewBedwars.plugin.getLogger().log(Level.SEVERE, "Could not read playerStats.json; stats are not saved over it", e);
-            saveBlocked = !com.l299l.newbedwars.config.data.CorruptFiles.moveAside(statsFile, NewBedwars.plugin.getLogger(),
+            saveBlocked = !CorruptFiles.moveAside(statsFile, NewBedwars.plugin.getLogger(),
                     "saving stats is disabled");
             return;
         }

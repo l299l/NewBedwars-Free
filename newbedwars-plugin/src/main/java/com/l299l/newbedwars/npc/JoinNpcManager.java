@@ -6,12 +6,12 @@ import com.l299l.newbedwars.config.data.IOExecutor;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.extensions.PluginDetector;
 import com.l299l.newbedwars.network.NetworkManager;
+import com.l299l.newbedwars.npc.citizens.CitizensHook;
 import com.l299l.newbedwars.npc.fallback.FallbackNpc;
 import com.l299l.newbedwars.npc.fallback.FallbackNpcStore;
 import com.l299l.newbedwars.utils.holograms.Hologram;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import com.l299l.newbedwars.version.VersionCompat;
@@ -26,6 +26,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -259,11 +260,7 @@ public final class JoinNpcManager implements Listener {
                 continue;
             }
             if (shown != null) shown.hologram().remove();
-            Hologram hologram = new Hologram(template, base.clone(), replacements);
-            for (ArmorStand stand : hologram.getArmorStands()) {
-                stand.setMarker(true);
-                stand.setPersistent(false);
-            }
+            Hologram hologram = new Hologram(template, base.clone(), replacements, Hologram.MARKER_NAME_CENTER);
             holograms.put(npc.key(), new ShownHologram(hologram, base, npc.action().getType()));
         }
         holograms.entrySet().removeIf(entry -> {
@@ -283,10 +280,7 @@ public final class JoinNpcManager implements Listener {
     }
 
     private static boolean isAlive(Hologram hologram) {
-        for (ArmorStand stand : hologram.getArmorStands()) {
-            if (!stand.isValid()) return false;
-        }
-        return true;
+        return hologram.isValid();
     }
 
     public void click(Player p, JoinNpc npc) {
@@ -335,7 +329,7 @@ public final class JoinNpcManager implements Listener {
     }
 
     @EventHandler
-    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+    public void onQuit(PlayerQuitEvent e) {
         lastClick.remove(e.getPlayer().getUniqueId());
     }
 
@@ -354,7 +348,7 @@ public final class JoinNpcManager implements Listener {
 
     private void hookCitizens() {
         try {
-            citizens = new com.l299l.newbedwars.npc.citizens.CitizensHook(this);
+            citizens = new CitizensHook(this);
             citizens.registerListeners();
             NewBedwars.plugin.getLogger().info("Citizens found: join NPCs can be attached with /bw npc set.");
         } catch (Throwable t) {

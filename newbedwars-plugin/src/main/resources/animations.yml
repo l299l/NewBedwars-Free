@@ -1,0 +1,24 @@
+# =====================================================
+#  NewBedwars - Animations
+#
+#  Use {anim:Name} in a scoreboard title or line (scoreboards.yml) and in a tab list header, footer or player
+#  format (tablists.yml). The text is replaced by the current frame; all players see the same frame.
+#
+#  Interval - server ticks between two frames (20 ticks = 1 second)
+#  Frames   - the frames in order; they can use colours, MiniMessage tags and placeholders
+#  Scoreboards and tab lists refresh as fast as their fastest animation (at least every 2 ticks).
+# =====================================================
+
+Animations:
+  Shine:
+    Interval: 4
+    Frames:
+      - "<gold><bold>BedWars"
+      - "<yellow><bold>BedWars"
+      - "<white><bold>BedWars"
+      - "<yellow><bold>BedWars"
+  Wave:
+    Interval: 3
+    Frames:
+      - "<gradient:gold:yellow>BedWars</gradient>"
+      - "<gradient:yellow:gold>BedWars</gradient>"

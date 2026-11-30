@@ -9,7 +9,7 @@ See [Getting started](index.md) for how to get `NewBedwarsAPI api` and the depen
 ```java
 ArenaEditor editor = api.edit(arena);
 editor.setMinPlayers(2);
-TeamEditor red = editor.createTeam("Red", ChatColor.RED);
+TeamEditor red = editor.createTeam("Red", "RED");               // a vanilla colour name (2.9-beta)
 red.setSpawn(spawnLoc);
 red.setBed(bedLoc);                          // a bed must be placed there
 red.setShop(shopLoc, EntityType.VILLAGER);
@@ -21,16 +21,19 @@ editor.removeGenerator(0);                   // index in ArenaView#getGenerators
 editor.removeTeam("Blue");
 ```
 
-`ArenaEditor`: `setMinPlayers`, `setMaxInTeam`, `setWaitingSpawn`, `createTeam`, `getTeam`, `removeTeam`, `addGenerator` (`DIAMOND`/`EMERALD`), `addCustomGenerator(id, location)` **(2.8-beta)** (`IllegalArgumentException` when the arena's generator file has no such id), `removeGenerator`, `setShopGui(guiId)` / `setUpgradeGui(guiId)` (the GUI of `data/guis/` the shop and upgrade NPCs of the arena open), `save`.
-`TeamEditor`: `setColor`, `setDisplayName` **(2.8-beta)** (1 to 32 characters without colour codes or line breaks, `null` = show the name again; saved with the arena), `setSpawn`, `setBed`/`clearBed`, `setShop`/`clearShop`, `setUpgrades`/`clearUpgrades`, `setGenerator`/`clearGenerator`.
+`ArenaEditor`: `setMinPlayers`, `setMaxInTeam`, `setWaitingSpawn`, `createTeam(name, colorId)` (**2.9-beta**; `createTeam(name, ChatColor)` is deprecated), `getTeam`, `removeTeam`, `addGenerator` (`DIAMOND`/`EMERALD`), `addCustomGenerator(id, location)` **(2.8-beta)** (`IllegalArgumentException` when the arena's generator file has no such id), `removeGenerator`, `setShopGui(guiId)` / `setUpgradeGui(guiId)` (the GUI of `data/guis/` the shop and upgrade NPCs of the arena open), `save`.
+`TeamEditor`: `setColorId(String)` **(2.9-beta)** (a vanilla colour name such as `RED` or `LIGHT_PURPLE`, any capitalization; `setColor(ChatColor)` is deprecated), `setDisplayName` **(2.8-beta)** (1 to 32 characters without colour codes or line breaks, `null` = show the name again; saved with the arena), `setSpawn`, `setBed`/`clearBed`, `setShop`/`clearShop`, `setUpgrades`/`clearUpgrades`, `setGenerator`/`clearGenerator`.
 
 ### Team colors and display names **(2.8-beta)**
+
+> [!NOTE]
+> Since 2.9-beta a team color is one of the 16 vanilla colors, given by name (`"RED"`, `"LIGHT_PURPLE"`, ...): `TeamView.getColorId()` and `TeamEditor.setColorId`. What players actually see comes from `teams.yml` (any hex colour, a gradient, a short name): read it with `TeamView.getTextColor()`, `getDisplayNameComponent()` and `getShortName()`. `getColor()` (`ChatColor`) still returns the vanilla colour and is deprecated.
 
 A team keeps the name it was created with (`getName()`): the arena file, commands and upgrades use it. When your addon gives teams other colors, set a display name too, so players don't see a lime team called "Red". Chat, titles, the scoreboard, NPC names and `%newbedwars_team%` show the display name.
 
 ```java
 TeamEditor red = api.edit(arena).getTeam("Red").orElseThrow();
-red.setColor(ChatColor.GREEN);
+red.setColorId("GREEN");
 red.setDisplayName("Lime");
 ```
 
@@ -42,7 +45,7 @@ red.setDisplayName("Lime");
 @EventHandler
 public void onShopItem(ShopItemStackEvent e) {
     if (!e.getItemName().equals("Wood")) return;
-    if (e.getTeam().map(t -> t.getColor() == ChatColor.RED).orElse(false)) {
+    if (e.getTeam().map(t -> t.getColorId().equals("RED")).orElse(false)) {
         ItemStack planks = new ItemStack(Material.MANGROVE_PLANKS, e.getItem().getAmount());
         planks.setItemMeta(e.getItem().getItemMeta());
         e.setItem(planks);

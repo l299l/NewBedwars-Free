@@ -1,12 +1,20 @@
 package com.l299l.newbedwars.npc;
 
+import com.l299l.newbedwars.common.protocol.payload.TargetKind;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.join.ArenaJoinService;
+import com.l299l.newbedwars.network.NetworkManager;
+import com.l299l.newbedwars.network.RemoteArena;
+import com.l299l.newbedwars.network.RemoteArenaRegistry;
+import com.l299l.newbedwars.text.LangTokens;
+import com.l299l.newbedwars.text.TextParser;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class NpcHologramText {
     private NpcHologramText() {}
@@ -36,9 +44,9 @@ public final class NpcHologramText {
         }
 
         HashMap<String, String> r = new HashMap<>();
-        r.put("/group/", action.getTarget() != null ? action.getTarget() : "*");
-        r.put("/arena/", shown != null ? shown.getArenaName()
-                : action.getType() == JoinNpcAction.Type.ARENA ? action.getTarget() : "-");
+        r.put("/group/", safe(action.getTarget() != null ? action.getTarget() : "*"));
+        r.put("/arena/", safe(shown != null ? shown.getArenaName()
+                : action.getType() == JoinNpcAction.Type.ARENA ? action.getTarget() : "-"));
         r.put("/playing/", String.valueOf(playing));
         r.put("/waiting/", String.valueOf(waiting));
         r.put("/arenas_free/", String.valueOf(free));
@@ -48,34 +56,38 @@ public final class NpcHologramText {
         return r;
     }
 
+    private static String safe(String value) {
+        return TextParser.escape(value);
+    }
+
     private static String statusName(IArena arena) {
         if (!arena.isEnabled()) return statusText("Disabled");
         return statusText(arena.status().name());
     }
 
     private static String statusText(String state) {
-        return com.l299l.newbedwars.text.LangTokens.lookup(null, "GuiStatus" + Character.toUpperCase(state.charAt(0)) + state.substring(1).toLowerCase());
+        return LangTokens.lookup(null, Msg.GUI_STATUS.name() + Character.toUpperCase(state.charAt(0)) + state.substring(1).toLowerCase());
     }
 
     public static HashMap<String, String> remoteReplacements(JoinNpcAction action,
-                                                             com.l299l.newbedwars.network.RemoteArenaRegistry registry) {
-        com.l299l.newbedwars.common.protocol.payload.TargetKind kind = switch (action.getType()) {
-            case ARENA -> com.l299l.newbedwars.common.protocol.payload.TargetKind.ARENA;
+                                                             RemoteArenaRegistry registry) {
+        TargetKind kind = switch (action.getType()) {
+            case ARENA -> TargetKind.ARENA;
             default -> action.getTarget() == null
-                    ? com.l299l.newbedwars.common.protocol.payload.TargetKind.ANY
-                    : com.l299l.newbedwars.common.protocol.payload.TargetKind.GROUP;
+                    ? TargetKind.ANY
+                    : TargetKind.GROUP;
         };
-        List<com.l299l.newbedwars.network.RemoteArena> matched = kind == com.l299l.newbedwars.common.protocol.payload.TargetKind.ARENA
+        List<RemoteArena> matched = kind == TargetKind.ARENA
                 ? registry.resolveEntry(action.getTarget())
                 : registry.matching(kind, action.getTarget());
-        java.util.Map<String, Integer> totals = com.l299l.newbedwars.network.NetworkManager.totals(matched);
-        com.l299l.newbedwars.network.RemoteArena shown = kind == com.l299l.newbedwars.common.protocol.payload.TargetKind.ARENA
+        Map<String, Integer> totals = NetworkManager.totals(matched);
+        RemoteArena shown = kind == TargetKind.ARENA
                 ? (matched.isEmpty() ? null : matched.get(0))
-                : com.l299l.newbedwars.network.RemoteArenaRegistry.best(matched, 1);
+                : RemoteArenaRegistry.best(matched, 1);
         HashMap<String, String> r = new HashMap<>();
-        r.put("/group/", action.getTarget() != null ? action.getTarget() : "*");
-        r.put("/arena/", shown != null ? shown.getName()
-                : kind == com.l299l.newbedwars.common.protocol.payload.TargetKind.ARENA ? action.getTarget() : "-");
+        r.put("/group/", safe(action.getTarget() != null ? action.getTarget() : "*"));
+        r.put("/arena/", safe(shown != null ? shown.getName()
+                : kind == TargetKind.ARENA ? action.getTarget() : "-"));
         r.put("/playing/", String.valueOf(totals.get("playing")));
         r.put("/waiting/", String.valueOf(totals.get("waiting")));
         r.put("/arenas_free/", String.valueOf(totals.get("free")));

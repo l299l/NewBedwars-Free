@@ -2,7 +2,10 @@ package com.l299l.newbedwars.api.events;
 
 import com.l299l.newbedwars.api.view.ArenaGroupView;
 import com.l299l.newbedwars.api.view.ArenaView;
+import com.l299l.newbedwars.api.view.NetworkArenaView;
 import org.bukkit.event.HandlerList;
+
+import java.util.Optional;
 
 /**
  * Fired when the after-game time of {@link #getArena()} is over and a map won the next-map vote. The arena
@@ -12,7 +15,7 @@ public class MapChosenEvent extends ArenaEvent {
     private static final HandlerList HANDLERS = new HandlerList();
     private final ArenaGroupView group;
     private final ArenaView chosen;
-    private final com.l299l.newbedwars.api.view.NetworkArenaView chosenNetwork;
+    private final NetworkArenaView chosenNetwork;
 
     public MapChosenEvent(ArenaView arena, ArenaGroupView group, ArenaView chosen) {
         this(arena, group, chosen, null);
@@ -24,7 +27,7 @@ public class MapChosenEvent extends ArenaEvent {
      * @param chosenNetwork the winner when it is on another game server, {@code chosen} is then {@code null}
      */
     public MapChosenEvent(ArenaView arena, ArenaGroupView group, ArenaView chosen,
-                          com.l299l.newbedwars.api.view.NetworkArenaView chosenNetwork) {
+                          NetworkArenaView chosenNetwork) {
         super(arena);
         this.group = group;
         this.chosen = chosen;
@@ -32,8 +35,8 @@ public class MapChosenEvent extends ArenaEvent {
     }
 
     /** The winner when it is on another game server. {@link #getChosenArena()} is {@code null} then. */
-    public java.util.Optional<com.l299l.newbedwars.api.view.NetworkArenaView> getChosenNetworkArena() {
-        return java.util.Optional.ofNullable(chosenNetwork);
+    public Optional<NetworkArenaView> getChosenNetworkArena() {
+        return Optional.ofNullable(chosenNetwork);
     }
 
     public ArenaGroupView getGroup() {

@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.config.data.sql;
 
+import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.player.PlayerManager;
@@ -102,7 +103,7 @@ class PlayerDataSqlTest {
     void gameResultOfAnOfflinePlayerIsSkippedOnlyWhileSqlIsActive() {
         PlayerManager pm = new PlayerManager();
         UUID id = UUID.randomUUID();
-        com.l299l.newbedwars.arena.player.GamePlayer gp = mock(com.l299l.newbedwars.arena.player.GamePlayer.class);
+        GamePlayer gp = mock(GamePlayer.class);
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(null);
             pm.setDropOfflineGameResults(true);

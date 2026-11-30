@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.configuration.setup.guis;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.gui.BasicGUI;
 import com.l299l.newbedwars.gui.GUIManager;
 import com.l299l.newbedwars.gui.configuration.setup.SetupGUI;
@@ -18,7 +19,7 @@ public class SetupPickerGUI extends BasicGUI {
     public SetupPickerGUI(GUIManager guiManager, Player player, List<SetupGUI> setups) {
         super(guiManager, player);
         this.setups = setups;
-        inv = Bukkit.createInventory(this, getInvSize(), getMsg().getMsg(player, "SetupPickerGuiName"));
+        inv = Bukkit.createInventory(this, getInvSize(), title(Msg.SETUP_PICKER_GUI_NAME));
         init();
     }
 

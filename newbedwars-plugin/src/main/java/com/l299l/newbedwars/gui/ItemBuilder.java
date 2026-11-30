@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.gui;
 
 import com.l299l.newbedwars.version.VersionCompat;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -10,8 +11,8 @@ import java.util.List;
 
 public final class ItemBuilder {
     private final ItemStack item;
-    private String name;
-    private List<String> lore;
+    private Component name;
+    private List<Component> lore;
     private boolean glow;
 
     private ItemBuilder(Material material, int amount) {
@@ -26,17 +27,17 @@ public final class ItemBuilder {
         return new ItemBuilder(material, amount);
     }
 
-    public ItemBuilder name(String name) {
-        this.name = name;
+    public ItemBuilder name(Component name) {
+        this.name = name == null ? null : GuiText.noItalic(name);
         return this;
     }
 
-    public ItemBuilder lore(String... lines) {
+    public ItemBuilder lore(Component... lines) {
         this.lore = lines.length == 0 ? null : Arrays.asList(lines);
         return this;
     }
 
-    public ItemBuilder lore(List<String> lines) {
+    public ItemBuilder lore(List<Component> lines) {
         this.lore = lines;
         return this;
     }
@@ -49,8 +50,8 @@ public final class ItemBuilder {
     public ItemStack build() {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
-        if (name != null) meta.setDisplayName(name);
-        if (lore != null) meta.setLore(lore);
+        if (name != null) meta.displayName(name);
+        if (lore != null) meta.lore(lore.stream().map(GuiText::noItalic).toList());
         if (glow) VersionCompat.addGlowEffect(meta);
         item.setItemMeta(meta);
         return item;

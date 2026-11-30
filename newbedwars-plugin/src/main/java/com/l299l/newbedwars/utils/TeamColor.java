@@ -1,6 +1,5 @@
 package com.l299l.newbedwars.utils;
 
-import org.bukkit.ChatColor;
 import org.bukkit.Color;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
@@ -25,7 +24,7 @@ public final class TeamColor {
         }
     }
 
-    public static DyeColor dye(ChatColor color) {
+    public static DyeColor dye(TeamColorId color) {
         if (color == null) return DyeColor.GRAY;
         return switch (color) {
             case WHITE -> DyeColor.WHITE;
@@ -46,19 +45,19 @@ public final class TeamColor {
         };
     }
 
-    public static Material block(ChatColor color, Kind kind) {
+    public static Material block(TeamColorId color, Kind kind) {
         return Material.valueOf(dye(color).name() + "_" + kind.suffix);
     }
 
-    public static Material wool(ChatColor color) {
+    public static Material wool(TeamColorId color) {
         return block(color, Kind.WOOL);
     }
 
-    public static Color leather(ChatColor color) {
+    public static Color leather(TeamColorId color) {
         return dye(color).getColor();
     }
 
-    public static Color firework(ChatColor color) {
+    public static Color firework(TeamColorId color) {
         return dye(color).getFireworkColor();
     }
 
@@ -88,22 +87,22 @@ public final class TeamColor {
         return null;
     }
 
-    public static Material recolor(Material material, ChatColor color) {
+    public static Material recolor(Material material, TeamColorId color) {
         Kind kind = undyedKind(material);
         return kind == null ? material : block(color, kind);
     }
 
-    public static ChatColor fromDye(DyeColor dye) {
+    public static TeamColorId fromDye(DyeColor dye) {
         if (dye == null) return null;
         try {
-            ChatColor color = parse(dye.name());
+            TeamColorId color = parse(dye.name());
             return dye(color) == dye ? color : null;
         } catch (IllegalArgumentException e) {
             return null;
         }
     }
 
-    public static ChatColor fromMaterial(Material material) {
+    public static TeamColorId fromMaterial(Material material) {
         if (material == null || kindOf(material) == null) return null;
         String name = material.name();
         Kind kind = kindOf(material);
@@ -115,7 +114,7 @@ public final class TeamColor {
         }
     }
 
-    public static String displayName(ChatColor color) {
+    public static String displayName(TeamColorId color) {
         DyeColor dye = dye(color);
         StringBuilder out = new StringBuilder();
         for (String part : dye.name().split("_")) {
@@ -124,22 +123,20 @@ public final class TeamColor {
         return out.toString();
     }
 
-    public static ChatColor parse(String name) {
+    public static TeamColorId parse(String name) {
         return switch (name.toUpperCase()) {
-            case "PINK" -> ChatColor.LIGHT_PURPLE;
-            case "ORANGE" -> ChatColor.GOLD;
-            case "LIME" -> ChatColor.GREEN;
-            case "LIGHT_GRAY" -> ChatColor.GRAY;
-            case "GRAY" -> ChatColor.DARK_GRAY;
-            case "CYAN" -> ChatColor.DARK_AQUA;
-            case "LIGHT_BLUE" -> ChatColor.AQUA;
-            case "BLUE" -> ChatColor.DARK_BLUE;
-            case "PURPLE" -> ChatColor.DARK_PURPLE;
-            case "GREEN" -> ChatColor.DARK_GREEN;
+            case "PINK" -> TeamColorId.LIGHT_PURPLE;
+            case "ORANGE" -> TeamColorId.GOLD;
+            case "LIME" -> TeamColorId.GREEN;
+            case "LIGHT_GRAY" -> TeamColorId.GRAY;
+            case "GRAY" -> TeamColorId.DARK_GRAY;
+            case "CYAN" -> TeamColorId.DARK_AQUA;
+            case "LIGHT_BLUE" -> TeamColorId.AQUA;
+            case "BLUE" -> TeamColorId.DARK_BLUE;
+            case "PURPLE" -> TeamColorId.DARK_PURPLE;
+            case "GREEN" -> TeamColorId.DARK_GREEN;
             default -> {
-                ChatColor c = ChatColor.valueOf(name.toUpperCase());
-                if (!c.isColor()) throw new IllegalArgumentException(name + " is not a color");
-                yield c;
+                yield TeamColorId.valueOf(name.toUpperCase());
             }
         };
     }

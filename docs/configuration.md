@@ -11,18 +11,57 @@ Other files are explained elsewhere: game modes and phases (`modes.yml`) in [Gam
 | Setting | Default | Meaning |
 |---|---|---|
 | `ServerName` | `"&6&lExample&f&lServer.com"` | Shown on scoreboards and boss bars (placeholders `/servername/` and `/server_name/`) |
-| `DefaultLanguage` | `en` | Language for new players and the console: `en`, `pl`, `de`, `es`, `fr` or `ru`. You can add your own language file to the `language` folder |
+| `DefaultLanguage` | `en` | Language for new players and the console: the code of a language file in the `language` folder (`en`, `pl`, `de`, `es`, `fr`, `ru` or your own, see [Languages](#languages)) |
 | `TimeFormat` | `DEFAULT` | How times are shown on scoreboards, tab lists and in placeholders: `DEFAULT` = `5m 0s` / `45s`, `CLOCK` = `05:00` / `00:45` |
 
-Players change their own language with `/bw lang`.
+## Languages
+
+Every file in `plugins/NewBedwars/language/` is a language. `en`, `pl`, `de`, `es`, `fr` and `ru` ship with the plugin; the German, Spanish, French and Russian texts are AI translations and may contain mistakes, so correct them in the files if you notice any. To add a language, copy `en.yml` to a new name (for example `it.yml`), set `LanguageName` in it (the name shown in `/bw lang`) and translate the texts. The file name is the language code. Texts missing from your file are taken from English.
+
+Players change their own language with `/bw lang`. With `Language.UseClientLocale: true` (default `false`) a player who has not picked a language yet gets the language of their Minecraft client (`de_de` gives `de`) when a file for it exists, otherwise `DefaultLanguage`.
 
 When a new version adds texts, they are added to your language files on start: translated if NewBedwars ships a translation, otherwise in English so you can translate them. Texts you changed are kept.
 
 `scoreboards.yml`, `bossBars.yml` and `tablists.yml` are not language files, but their texts can show a language text with `{lang:Key}` (or `/lang:Key/`): `{lang:ScoreboardLineMap}` shows `ScoreboardLineMap` in the language of the player looking at it (boss bars with a language text are shown per player). The defaults of new installs use this. Servers that already have these files keep their own texts.
 
+## Text formats
+
+Every text you can edit (language files, `scoreboards.yml`, `bossBars.yml`, `tablists.yml`, `animations.yml`, `teams.yml`, shop and menu names and lore, hologram texts, NPC names) accepts the same formats, and you can mix them in one line:
+
+| Format | Example |
+|---|---|
+| `&` colour codes | `&6&lBedWars` |
+| Hex colours | `&#FFAA00`, `&x&F&F&A&A&0&0` or `{#FFAA00}` |
+| MiniMessage tags | `<gold><bold>BedWars</bold></gold>`, `<gradient:#FF5555:#5555FF>text</gradient>`, `<rainbow>`, `<hover:show_text:'Hi'>`, `<click:run_command:'/bw lobby'>` |
+
+The [MiniMessage documentation](https://docs.advntr.dev/minimessage/format.html) lists all tags. Colours reset formatting the way they do in the game: `&c` after `&l` ends the bold text.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `Text.BareHexColors` | `false` | `true` = a plain `#RRGGBB` is a colour too. Off by default so texts like `#1` stay text |
+| `Text.MiniMessageInPlaceholders` | `true` | `false` = PlaceholderAPI results only understand `&` codes and hex colours, not MiniMessage tags |
+
+Text that a player writes (chat messages, names of renamed items and so on) is never read as a format, except chat messages of players with `newbedwars.chat.color` (see [Chat](#chat)). Player names are shown as they are, so a name can't recolour a message.
+
+### Message channels
+
+A message in the language files can start with a channel tag to show it somewhere else than the chat:
+
+| Start of the text | Shown as |
+|---|---|
+| (nothing) | Chat message |
+| `[actionbar]` | Action bar above the hotbar |
+| `[title]` | Title; add `[subtitle]` to also set the line under it, e.g. `[title]&6Go![subtitle]&7Destroy the beds` |
+| `[none]` | Nothing; turns the message off |
+
+```yaml
+PlayerJoinedServer: "[actionbar]&a+ /player/"
+BedDestroyed: "[none]"
+```
+
 ## Placeholders and colors in messages
 
-Colors in the language files (`plugins/NewBedwars/language/`) can be written as `&a`, `&x&F&F&A&A&0&0` or `&#FFAA00`. `&#RRGGBB` also works in PlaceholderAPI results, scoreboard lines and titles, boss bars and the tab list. `#FFAA00` without `&` is not a color. Hex colors need Minecraft 1.16 or newer, so every version NewBedwars supports can show them.
+All [text formats](#text-formats) work in the language files (`plugins/NewBedwars/language/`) and in PlaceholderAPI results (MiniMessage tags in results can be turned off with `Text.MiniMessageInPlaceholders`).
 
 The names above shop and upgrade NPCs (`ShopNpcName`, `UpgradesNpcName`) are shared by everyone: they use `DefaultLanguage`, and only server-wide PlaceholderAPI placeholders work in them, updated every second.
 
@@ -59,7 +98,7 @@ PlayerDeath: "%victim:luckperms_prefix%&a/player/ &fhas been killed by %killer:l
 
 `/team/` in `ArenaChatFormat` is the sender's coloured team name, empty without a team (in the waiting lobby or as a spectator). `WaitingChatFormat` is used instead of `ArenaChatFormat` while the arena is waiting or counting down; it is empty by default, which means `ArenaChatFormat` is used. It takes the same placeholders.
 
-Placeholders are filled in before names and chat messages are inserted, so a player who types a placeholder in chat only sends that text. Chat is written in the sender's language file. Lobby chat is not formatted by NewBedwars; your chat plugin controls it.
+Placeholders are filled in before names and chat messages are inserted, so a player who types a placeholder in chat only sends that text. Each reader sees chat formatted with the formats of their own language (a player with German selected sees the German `ArenaChatFormat`). Lobby chat is not formatted by NewBedwars unless you turn on `LobbyChat.Enabled` (see [Chat](#chat)); otherwise your chat plugin controls it.
 
 ## Arena defaults
 
@@ -125,7 +164,24 @@ New installs default to Squads. Existing servers keep their own values (`Default
 | `LobbyJoinMessages` | `true` | `false` = no "<player> joined/left the game" message for players outside arenas (the vanilla one is always hidden). The texts are `PlayerJoinedServer` / `PlayerLeftServer` in the language files; `/player/`, `{player}` and PlaceholderAPI placeholders work in them |
 | `TablistIsolationEnabled` | `true` | Every arena has its own tab list: players in an arena only see that arena's players, and lobby players don't see arena players |
 
-Players with `newbedwars.chat.color` can use `&` colour codes in arena and team chat.
+### Chat
+
+The look of chat is set by texts in the language files (a hover or click can be added with MiniMessage, e.g. `<hover:show_text:'{lang:ChatHoverStats}'>/player/</hover>`):
+
+| Text | Used for |
+|---|---|
+| `ArenaChatFormat` | Chat with everyone in the arena |
+| `TeamChatFormat` | Team chat |
+| `WaitingChatFormat` | Instead of `ArenaChatFormat` while the arena is waiting or counting down; empty = `ArenaChatFormat` |
+| `SpectatorChatFormat` | Chat of spectators and eliminated players during a running game; empty = `ArenaChatFormat` |
+| `LobbyChatFormat` | Chat outside arenas, only when `LobbyChat.Enabled` is `true` |
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LobbyChat.Enabled` | `false` | `false` = chat outside arenas is left to your chat plugin, as before. `true` = NewBedwars formats it with `LobbyChatFormat` |
+| `Chat.AllowedTags` | `color`, `gradient`, `rainbow`, `decorations`, `reset` | MiniMessage tags players with `newbedwars.chat.color` may write in chat. More names: `transition`, `bold`, `italic`, `underlined`, `strikethrough`, `obfuscated`. Click, hover and similar tags are never allowed for players |
+
+Players with `newbedwars.chat.color` can use `&` colour codes, `&#RRGGBB` and the tags of `Chat.AllowedTags` in arena, team and lobby chat. Without the permission a message is plain text and nothing is stripped from it.
 
 ### Custom tab list
 
@@ -138,7 +194,33 @@ The tab list (header, footer and how player names look) is customised per arena 
 
 `tablists.yml` has a `Lobby` section for players outside arenas (**off** by default, `Enabled: false`, like the `MainLobby` boss bar) and a `Layouts` section. A layout has up to three parts: `Waiting` (lobby and countdown), `Playing` and `Spectator` (the spectator's own entry). Each part can set `Header` and `Footer` (lists of lines) and `PlayerFormat`; keys that are missing fall back to the other parts (`Spectator` to `Playing`, `Playing` and `Waiting` to each other). The shipped `Default` layout shows team-coloured names: `{teamColor}{player}` while waiting and `{teamColor}[{teamShort}] {player}` during the game. With the [team selector](#team-selector) on, `{teamColor}`, `{teamName}` and `{teamShort}` show the picked team while the arena is waiting or counting down (empty without a pick); the `%newbedwars_team_...%` placeholders keep showing only the team a player is in.
 
-Use `&` colour codes. Placeholders: `{player}`, `{teamColor}`, `{teamName}`, `{teamShort}`, `{arena}`, `{players}`, `{maxPlayers}`, `{minPlayers}`, `{phase}`, `{phaseTime}`, `{gameTime}`, `{kills}`, `{finalKills}`, `{bedsBroken}`, `{server}` and `{online}`. PlaceholderAPI placeholders (`%...%`) work too when PlaceholderAPI is installed.
+Any [text format](#text-formats) works. Placeholders: `{player}`, `{teamColor}`, `{teamName}`, `{teamShort}`, `{arena}`, `{players}`, `{maxPlayers}`, `{minPlayers}`, `{phase}`, `{phaseTime}`, `{gameTime}`, `{kills}`, `{finalKills}`, `{bedsBroken}`, `{server}`, `{online}`, `{ping}`, `{health}` and `{teamPlayers}`. PlaceholderAPI placeholders (`%...%`) work too when PlaceholderAPI is installed.
+
+**Animated header and footer.** Use `{anim:Name}` (see [Animations](#animations)) in a line, or give `Header` or `Footer` a list of frames and the ticks between them:
+
+```yaml
+Header:
+  Interval: 20
+  Frames:
+    - ["&6BedWars"]
+    - ["&eBedWars"]
+```
+
+**Name tags.** Each part of a layout (`Waiting`, `Playing`, `Spectator`) can have a `Nametag` section, which gives players a prefix and suffix above their head and in the tab list and colours their name in the team colour:
+
+| Key | Meaning |
+|---|---|
+| `Enabled` | `true` = use the nametag |
+| `Prefix`, `Suffix` | Text before and after the name. The default prefix is `{teamColor}[{teamShort}] ` during the game and while waiting |
+| `Visibility` | `ALWAYS`, `TEAM` (only teammates see the tag) or `NEVER`. Spectators' tags are always hidden |
+
+The colour of the name itself can only be one of the 16 named colours (a limit of the game); the prefix and suffix can use any colour.
+
+**Sorting.** `Sort` is a list of rules; the first rule decides, the next ones break ties, and a leading `-` reverses a rule: `own_team` (your own team first), `team`, `alive`, `kills`, `final_kills`, `name`, or any `%placeholder%` (numbers are sorted as numbers). The default is `[team, name]`. For example `[-alive, -final_kills, name]` puts living players first and the best finishers on top.
+
+**Health.** `BelowName` (top level of `tablists.yml`, `Enabled: false` by default) shows a text under every player's name, `Format` defaults to `<red>{health}❤`. `TabHealth` is `NONE` (default), `HEARTS` or `INTEGER` and shows the health next to the names in the tab list.
+
+**Lobby.** Besides `Header`, `Footer` and `PlayerFormat`, the `Lobby` section has `Nametags` (`false` by default; nametags with `Nametag.Prefix`, `Nametag.Suffix` and `Nametag.Visibility` for lobby players), `Sort` (tab list order for lobby players) and `Scoreboard` (the id of a scoreboard from `scoreboards.yml` shown to players outside arenas; empty = none). In the lobby scoreboard the arena placeholders are empty and the `/teams/` line is left out.
 
 An arena uses, in this order: the layout set with `/bw setTablist <layout>`, the `Tablist` key of the mode applied with `/bw setMode`, then `DefaultTablist`. An unknown layout name falls back to `Default` with a console warning. The tab list refreshes every second and when players join or leave.
 
@@ -153,11 +235,22 @@ An arena uses, in this order: the layout set with `/bw setTablist <layout>`, the
 | `GameEnding` | Everyone in the arena when the game ends | On |
 | `MainLobby` | Players in the server lobby (not in an arena). `/players/` and `/max_players/` count all enabled arenas | **Off** (`Enabled: false`) |
 
-With PlaceholderAPI installed, boss bar texts can use its placeholders (`%...%`), filled in for each player.
+With PlaceholderAPI installed, boss bar texts can use its placeholders (`%...%`), filled in for each player. Texts accept every [text format](#text-formats).
+
+`Progress` decides how full a boss bar is:
+
+| `Progress` | The bar shows |
+|---|---|
+| `FIXED` (default) | The value of `Value` (0.0 to 1.0, default 1.0) |
+| `PHASE` | Time left of the current game phase |
+| `COUNTDOWN` | The countdown before the start (full outside the countdown) |
+| `WAITING` | Players compared to the minimum players needed |
+
+`PHASE`, `COUNTDOWN` and `WAITING` need an arena; the lobby boss bar stays at `Value`.
 
 ### Scoreboard placeholders
 
-`scoreboards.yml` has three scoreboards: `WaitingScoreboard` (waiting lobby and countdown), `InGameScoreboard` and `EndingScoreboard`. Each has `Enabled`, `Title`, `TitleEffect` (`NONE` or `RAINBOW`) and a list of `Lines`. Placeholders are written between slashes (`/players/`); the curly form (`{players}`) works too, in scoreboards, boss bars, tab lists, join NPC holograms and messages, and capitals and underscores in the name don't matter (`{max_players}` = `/maxplayers/`):
+`scoreboards.yml` has three scoreboards: `WaitingScoreboard` (waiting lobby and countdown), `InGameScoreboard` and `EndingScoreboard`. Each has `Enabled`, `Title`, `TitleEffect` (`NONE`, `RAINBOW`, `GOING_CHANGING`, `PULSING` or `RAINBOW_PULSING`), `HideNumbers` and a list of `Lines`. Placeholders are written between slashes (`/players/`); the curly form (`{players}`) works too, in scoreboards, boss bars, tab lists, join NPC holograms and messages, and capitals and underscores in the name don't matter (`{max_players}` = `/maxplayers/`):
 
 | Placeholder | Meaning |
 |---|---|
@@ -173,7 +266,19 @@ With PlaceholderAPI installed, boss bar texts can use its placeholders (`%...%`)
 | `/teams/` | Repeats the line once per team, together with `/bed/` (bed status icon) and `/yourteam/` (marks the viewer's own team) |
 | `/player.stats.kills/`, `/player.stats.final_kills/`, `/player.stats.beds_broken/` | The player's kills, final kills and beds broken in this game |
 
-The sidebar shows at most 15 lines; with many teams, blank lines are dropped first. Placeholders of addons (`registerPlaceholder`) work here too; PlaceholderAPI placeholders (`%...%`) and `&#RRGGBB` colours work in the lines and in the title. `TitleEffect: RAINBOW` (the default) recolours the title, so use `TitleEffect: NONE` to keep your own title colours. Below Minecraft 1.20.3 lines longer than 40 characters are no longer cut off.
+The sidebar shows at most 15 lines; with many teams, blank lines are dropped first. Placeholders of addons (`registerPlaceholder`) work here too; PlaceholderAPI placeholders (`%...%`) and `&#RRGGBB` colours work in the lines and in the title. `TitleEffect: RAINBOW` (the default) recolours the title, so use `TitleEffect: NONE` to keep your own title colours.
+
+| Scoreboard option | Default | Meaning |
+|---|---|---|
+| `HideNumbers` | `true` | Hides the red score numbers on the right of the sidebar. `false` shows them like before 2.9-beta |
+
+Special line features:
+
+- `{right}` splits a line: the text before it stays on the left and the text after it is shown on the right edge, where the number would be. Example: `'&7Kills{right}&e/player.stats.kills/'`.
+- A line starting with `?` is left out while one of its placeholders is empty. Example: `'?&7Party: %party_name%'`.
+- `{anim:Name}` shows the current frame of an animation from `animations.yml` (see [Animations](#animations)), in the title and in lines.
+
+Lines can be any length. Which scoreboards an arena shows can be set per mode with `Scoreboards` (`Waiting`, `InGame`, `Ending`) in `modes.yml`, see [Game modes](game-modes.md).
 
 The team lines (`/teams/`) are built from these texts in the language files, so you can change the symbols and layout:
 
@@ -187,7 +292,51 @@ The team lines (`/teams/`) are built from these texts in the language files, so 
 
 ### Boss bar placeholders
 
-Boss bar texts can use `/server_name/`, `/arena_name/`, `/players/`, `/max_players/` and `/phase/`. In `MainLobby` (no arena) the arena name and phase are empty and the player counts cover all enabled arenas.
+Boss bar texts can use `/server_name/`, `/arena_name/`, `/players/`, `/max_players/` and `/phase/`; all the placeholders in [the placeholder list](placeholders.md#built-in-text-placeholders) work too. In `MainLobby` (no arena) the arena name and phase are empty and the player counts cover all enabled arenas.
+
+## Animations
+
+`animations.yml` defines animated texts. Write `{anim:Name}` in a scoreboard title or line, or a tab list header, footer or player format and it is replaced by the current frame. All players see the same frame.
+
+```yaml
+Animations:
+  Shine:
+    Interval: 4
+    Frames:
+      - "<gold><bold>BedWars"
+      - "<yellow><bold>BedWars"
+      - "<white><bold>BedWars"
+```
+
+| Key | Meaning |
+|---|---|
+| `Interval` | Server ticks between two frames (20 ticks = 1 second) |
+| `Frames` | The frames in order. They can use any [text format](#text-formats) and placeholders |
+
+Scoreboards and tab lists refresh as often as their fastest animation (at least every 2 ticks). Two animations ship as examples: `Shine` and `Wave`.
+
+## Team names and colors
+
+`teams.yml` has one entry per team colour (`BLACK`, `DARK_BLUE`, `DARK_GREEN`, `DARK_AQUA`, `DARK_RED`, `DARK_PURPLE`, `GOLD`, `GRAY`, `DARK_GRAY`, `BLUE`, `GREEN`, `AQUA`, `RED`, `LIGHT_PURPLE`, `YELLOW`, `WHITE`). A team made with `/bw createTeam <COLOR>` uses the entry of its colour everywhere the team is shown: scoreboard, tab list, name tags, chat, boss bars, NPC names and menus. Blocks, wool, armour and beds keep the normal dye colour.
+
+| Key | Meaning |
+|---|---|
+| `Name` | The global name of the colour, shown by `{teamGlobalName}` / `%newbedwars_team_global_name%`. `{lang:TeamName-<COLOR>}` is translated for every player |
+| `Short` | The short tag (`{teamShort}`); empty = the first letter of the team's name |
+| `Color` | The text colour: a name such as `red` or `dark_blue`, or `#RRGGBB` |
+| `Gradient` | Optional gradient for the team's name, e.g. `"<gradient:#1E3A8A:#3B82F6>"`; empty = a solid `Color` |
+| `NameColor` | One of the 16 named colours, used where the game allows only those (glowing outline, the name above the head) |
+
+```yaml
+Teams:
+  BLUE:
+    Name: "Ocean"
+    Color: "#1E3A8A"
+    Gradient: "<gradient:#1E3A8A:#3B82F6>"
+    NameColor: blue
+```
+
+The name a team shows in the game is still its display name (`/bw setTeamDisplayName`) or the name given in `/bw createTeam`; `Name` is used by `{teamGlobalName}`. Team placeholders: [placeholders](placeholders.md).
 
 ## Permissions
 

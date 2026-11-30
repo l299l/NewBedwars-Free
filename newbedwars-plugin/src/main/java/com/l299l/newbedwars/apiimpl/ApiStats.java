@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
@@ -104,13 +105,13 @@ public final class ApiStats {
         }
         return onMain(() -> {
             PlayerManager pm = players.get();
-            java.util.UUID id = pm.idOf(wanted);
+            UUID id = pm.idOf(wanted);
             PlayerStats s = id == null ? null : pm.getAllStats().get(id);
             return Optional.<PlayerStatsView>ofNullable(s == null ? null : new ApiPlayerStats(s));
         });
     }
 
-    public CompletableFuture<Optional<PlayerStatsView>> load(java.util.UUID id) {
+    public CompletableFuture<Optional<PlayerStatsView>> load(UUID id) {
         if (id == null) return CompletableFuture.completedFuture(Optional.empty());
         if (useSql.get()) {
             return onSql(c -> {

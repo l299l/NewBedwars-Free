@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.events.lifecycle;
 
+import com.l299l.newbedwars.config.MessageChannel;
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
@@ -10,23 +13,32 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.network.NetworkManager;
-import com.l299l.newbedwars.placeholder.MessageContext;
+import com.l299l.newbedwars.text.ChatTags;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.text.TextParser;
+import com.l299l.newbedwars.text.TextRenderer;
+import io.papermc.paper.event.player.AsyncChatEvent;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 
 public class ChatEvent implements Listener {
@@ -35,107 +47,164 @@ public class ChatEvent implements Listener {
     static final Set<String> PRIVATE_COMMANDS = Set.of("msg", "tell", "w", "whisper", "m", "t", "pm",
             "emsg", "epm", "etell", "ewhisper", "r", "reply", "er", "ereply");
     static final Set<String> REPLY_COMMANDS = Set.of("r", "reply", "er", "ereply");
+    private static final long MAIN_THREAD_WAIT_SECONDS = 5;
     private final NewBedwars plugin;
 
     public ChatEvent(NewBedwars plugin) {
         this.plugin = plugin;
     }
 
+    record Plan(boolean cancel, Set<Audience> recipients, Map<Audience, Component> rendered) {
+        static Plan cancelled() {
+            return new Plan(true, Set.of(), Map.of());
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onChat(AsyncPlayerChatEvent event) {
+    public void onChat(AsyncChatEvent event) {
         if (event.isCancelled()) return;
-        if (Bukkit.isPrimaryThread()) {
-            handleChat(event);
-            return;
-        }
         Player sender = event.getPlayer();
-        if (!ArenaRegistry.isArenaWorld(sender.getWorld())) {
-            event.getRecipients().removeIf(p -> ArenaRegistry.isArenaWorld(p.getWorld()));
+        boolean inArenaWorld = ArenaRegistry.isArenaWorld(sender.getWorld());
+        if (!inArenaWorld) {
+            event.viewers().removeIf(viewer -> viewer instanceof Player p && ArenaRegistry.isArenaWorld(p.getWorld()));
+            if (!Properties.LobbyChatEnabled) return;
+        }
+        String message = PlainTextComponentSerializer.plainText().serialize(event.message());
+        Set<Audience> lobbyViewers = inArenaWorld ? Set.of() : new LinkedHashSet<>(event.viewers());
+        Plan plan = planOnMainThread(sender, message, lobbyViewers);
+        if (plan == null) return;
+        if (plan.cancel()) {
+            event.setCancelled(true);
             return;
         }
-        event.setCancelled(true);
-        String message = event.getMessage();
+        Set<Audience> viewers = event.viewers();
+        viewers.clear();
+        viewers.addAll(plan.recipients());
+        Map<Audience, Component> rendered = plan.rendered();
+        event.renderer((source, name, text, viewer) -> {
+            Component line = rendered.get(viewer);
+            return line != null ? line : Component.translatable("chat.type.text", name, text);
+        });
+    }
+
+    private Plan planOnMainThread(Player sender, String message, Set<Audience> lobbyViewers) {
+        if (Bukkit.isPrimaryThread()) return plan(sender, message, lobbyViewers);
         try {
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!sender.isOnline()) return;
-                IArena arena = ArenaRegistry.byWorld(sender.getWorld());
-                if (arena != null) arenaChat(sender, arena, message);
-            });
-        } catch (RuntimeException e) {
-            plugin.getLogger().log(Level.FINE, "Arena chat dropped while the plugin is disabled", e);
+            return Bukkit.getScheduler().callSyncMethod(plugin, () -> plan(sender, message, lobbyViewers))
+                    .get(MAIN_THREAD_WAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return Plan.cancelled();
+        } catch (Exception e) {
+            plugin.getLogger().log(Level.FINE, "Arena chat dropped", e);
+            return Plan.cancelled();
         }
     }
 
-    private void handleChat(AsyncPlayerChatEvent event) {
-        Player sender = event.getPlayer();
+    Plan plan(Player sender, String message, Set<Audience> lobbyViewers) {
         IArena arena = ArenaRegistry.byWorld(sender.getWorld());
-
         if (arena == null) {
-            event.getRecipients().removeIf(p -> ArenaRegistry.byWorld(p.getWorld()) != null);
-            return;
+            return Properties.LobbyChatEnabled ? lobbyPlan(sender, message, lobbyViewers) : null;
         }
-
-        event.setCancelled(true);
-        arenaChat(sender, arena, event.getMessage());
+        return arenaPlan(sender, arena, message);
     }
 
-    void arenaChat(Player sender, IArena arena, String message) {
-        if (!Properties.ArenaChatEnabled) {
-            plugin.getMessages().send(sender, "ArenaChatDisabled");
-            return;
+    private Plan lobbyPlan(Player sender, String message, Set<Audience> viewers) {
+        Component body = body(sender, message);
+        Map<Audience, Component> rendered = new LinkedHashMap<>();
+        Set<Audience> cancelled = new LinkedHashSet<>();
+        for (Audience viewer : viewers) {
+            Player reader = viewer instanceof Player p ? p : null;
+            String template = formatFor(reader, Msg.LOBBY_CHAT_FORMAT, null);
+            if (template.isEmpty()) continue;
+            RenderContext ctx = RenderContext.about(reader, sender).with("player", Component.text(sender.getName()))
+                    .with("team", Component.empty()).with("message", body);
+            Component line = ApiEvents.chatFormat(null, sender, reader, null, false, TextRenderer.render(template, ctx));
+            if (line == null) {
+                cancelled.add(viewer);
+                continue;
+            }
+            rendered.put(viewer, line);
         }
+        viewers.removeAll(cancelled);
+        return new Plan(false, viewers, rendered);
+    }
 
+    private Plan arenaPlan(Player sender, IArena arena, String message) {
+        if (!Properties.ArenaChatEnabled) {
+            plugin.getMessages().send(sender, Msg.ARENA_CHAT_DISABLED);
+            return Plan.cancelled();
+        }
         boolean prefixed = message.startsWith("!");
         boolean teamAllowed = Boolean.TRUE.equals(arena.getGamerules().AllowTeamChat);
         Team team = arena.getTeam(sender);
         boolean teamByDefault = Boolean.TRUE.equals(arena.getGamerules().TeamChatByDefault);
         boolean toTeam = teamByDefault ? !prefixed && teamAllowed && team != null : prefixed && teamAllowed;
         String body = prefixed ? message.substring(1).trim() : message;
-        if (prefixed && (teamByDefault || toTeam) && body.isEmpty()) return;
+        if (prefixed && (teamByDefault || toTeam) && body.isEmpty()) return Plan.cancelled();
         if (prefixed && !teamByDefault && !toTeam) body = message;
 
+        Component bodyComponent = body(sender, body);
+        Set<Audience> recipients = new LinkedHashSet<>();
+        String playerValue;
+        String teamValue;
+        MessageKey formatKey;
         if (toTeam) {
-            if (team == null) return;
-            boolean allowColor = sender.hasPermission(COLOR_PERMISSION);
-            for (Player member : team.getPlayers()) {
-                String template = chatTemplate(member, sender, "TeamChatFormat")
-                        .replace("/player/", team.colored(sender.getName()))
-                        .replace("/team/", team.colored(team.getDisplayName()));
-                member.sendMessage(format(template, body, allowColor));
-            }
-            ApiEvents.arenaChat(arena, sender, plain(body), true, team);
+            if (team == null) return Plan.cancelled();
+            recipients.addAll(team.getPlayers());
+            playerValue = team.colored(sender.getName());
+            teamValue = team.colored(team.getDisplayName());
+            formatKey = Msg.TEAM_CHAT_FORMAT;
         } else if (Boolean.TRUE.equals(arena.getGamerules().AllowGlobalChat)) {
-            boolean allowColor = sender.hasPermission(COLOR_PERMISSION);
-            String teamName = team == null ? "" : team.colored(team.getDisplayName());
-            Set<Player> recipients = new LinkedHashSet<>();
             for (UUID uuid : arena.getPlayers()) {
                 Player p = Bukkit.getPlayer(uuid);
                 if (p != null) recipients.add(p);
             }
             recipients.addAll(arena.getSpectators());
-            for (Player recipient : recipients) {
-                String template = arenaFormat(recipient, sender, arena)
-                        .replace("/player/", arena.coloredName(sender))
-                        .replace("/team/", teamName);
-                recipient.sendMessage(format(template, body, allowColor));
-            }
-            ApiEvents.arenaChat(arena, sender, plain(body), false, team);
+            playerValue = arena.coloredName(sender);
+            teamValue = team == null ? "" : team.colored(team.getDisplayName());
+            formatKey = globalFormatKey(arena, sender);
         } else {
-            plugin.getMessages().send(sender, "ArenaChatDisabled");
+            plugin.getMessages().send(sender, Msg.ARENA_CHAT_DISABLED);
+            return Plan.cancelled();
         }
+        Map<Audience, Component> rendered = new LinkedHashMap<>();
+        Set<Audience> cancelled = new LinkedHashSet<>();
+        for (Audience recipient : recipients) {
+            Player reader = (Player) recipient;
+            String template = formatFor(reader, formatKey, Msg.ARENA_CHAT_FORMAT);
+            RenderContext ctx = RenderContext.about(reader, sender).arena(arena).team(team)
+                    .with("player", playerValue).with("team", teamValue).with("message", bodyComponent);
+            Component line = ApiEvents.chatFormat(arena, sender, reader, team, toTeam, TextRenderer.render(template, ctx));
+            if (line == null) {
+                cancelled.add(recipient);
+                continue;
+            }
+            rendered.put(recipient, line);
+        }
+        recipients.removeAll(cancelled);
+        ApiEvents.arenaChat(arena, sender, plain(body), bodyComponent, toTeam, team);
+        return new Plan(false, recipients, rendered);
     }
 
-    private String chatTemplate(Player viewer, Player sender, String key) {
-        return plugin.getMessages().getMsg(viewer, sender, key, MessageContext.about(sender));
-    }
-
-    private String arenaFormat(Player viewer, Player sender, IArena arena) {
+    private MessageKey globalFormatKey(IArena arena, Player sender) {
         GameStatus status = arena.status();
-        if (status == GameStatus.waiting || status == GameStatus.starting) {
-            String waiting = chatTemplate(viewer, sender, "WaitingChatFormat");
-            if (waiting != null && !waiting.isEmpty()) return waiting;
+        if (status == GameStatus.waiting || status == GameStatus.starting) return Msg.WAITING_CHAT_FORMAT;
+        if (status == GameStatus.playing && arena.getSpectators().contains(sender)) return Msg.SPECTATOR_CHAT_FORMAT;
+        return Msg.ARENA_CHAT_FORMAT;
+    }
+
+    private String formatFor(Player reader, MessageKey key, MessageKey fallbackKey) {
+        String template = plugin.getMessages().rawText(reader, null, key.name());
+        if ((template == null || template.isEmpty()) && fallbackKey != null) {
+            template = plugin.getMessages().rawText(reader, null, fallbackKey.name());
         }
-        return chatTemplate(viewer, sender, "ArenaChatFormat");
+        return template == null ? "" : MessageChannel.parse(template).body();
+    }
+
+    static Component body(Player sender, String message) {
+        if (!sender.hasPermission(COLOR_PERMISSION)) return Component.text(message);
+        return TextParser.parseRestricted(message, ChatTags.resolver(Properties.ChatAllowedTags));
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -153,7 +222,7 @@ public class ChatEvent implements Listener {
         }
         if (!blocked) return;
         event.setCancelled(true);
-        plugin.getMessages().send(sender, "PrivateChatDisabled");
+        plugin.getMessages().send(sender, Msg.PRIVATE_CHAT_DISABLED);
     }
 
     static String commandName(String label) {
@@ -170,44 +239,36 @@ public class ChatEvent implements Listener {
     }
 
     static String plain(String message) {
-        return ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', message));
-    }
-
-    static String format(String template, String message, boolean allowColor) {
-        String body = ChatColor.translateAlternateColorCodes('&', message);
-        if (!allowColor) body = ChatColor.stripColor(body);
-        return ChatColor.translateAlternateColorCodes('&', template).replace("/message/", body);
+        return TextOut.plain(TextParser.parseRestricted(message, TagResolver.empty()));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onJoin(PlayerJoinEvent event) {
-        event.setJoinMessage(null);
+        event.joinMessage(null);
         Player joined = event.getPlayer();
         Arena.updateTablist(joined);
         if (!showServerJoinMessages()) return;
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (ArenaRegistry.byWorld(p.getWorld()) == null) {
-                sendServerMessage(p, "PlayerJoinedServer", joined);
+                sendServerMessage(p, Msg.PLAYER_JOINED_SERVER, joined);
             }
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onQuit(PlayerQuitEvent event) {
-        event.setQuitMessage(null);
+        event.quitMessage(null);
         Player quitting = event.getPlayer();
         if (!showServerJoinMessages()) return;
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (!p.equals(quitting) && ArenaRegistry.byWorld(p.getWorld()) == null) {
-                sendServerMessage(p, "PlayerLeftServer", quitting);
+                sendServerMessage(p, Msg.PLAYER_LEFT_SERVER, quitting);
             }
         }
     }
 
-    private void sendServerMessage(Player viewer, String key, Player subject) {
-        viewer.sendMessage(com.l299l.newbedwars.text.Tokens.apply(
-                plugin.getMessages().getMsg(viewer, key, MessageContext.about(subject)),
-                Map.of("player", subject.getName())));
+    private void sendServerMessage(Player viewer, MessageKey key, Player subject) {
+        plugin.getMessages().sendTemplate(viewer, key, RenderContext.about(viewer, subject).withText("player", subject.getName()));
     }
 
     static boolean showServerJoinMessages() {

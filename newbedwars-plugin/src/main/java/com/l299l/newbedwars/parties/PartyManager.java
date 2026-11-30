@@ -1,5 +1,11 @@
 package com.l299l.newbedwars.parties;
 
+import com.l299l.newbedwars.api.events.PartyChangeEvent;
+import com.l299l.newbedwars.apiimpl.ApiEvents;
+import com.l299l.newbedwars.common.protocol.payload.PartySync;
+import com.l299l.newbedwars.network.NetworkManager;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.config.Messages;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -43,7 +49,7 @@ public class PartyManager {
     public Party createParty(Player creator) {
         Party party = new Party(creator.getUniqueId());
         playerToParty.put(creator.getUniqueId(), party);
-        changed(party, creator.getUniqueId(), com.l299l.newbedwars.api.events.PartyChangeEvent.Change.CREATED);
+        changed(party, creator.getUniqueId(), PartyChangeEvent.Change.CREATED);
         return party;
     }
 
@@ -72,9 +78,7 @@ public class PartyManager {
                 if (stored == party) {
                     pendingInvites.remove(invitee.getUniqueId());
                     if (invitee.isOnline()) {
-                        messages.send(invitee, "PartyInviteExpired",
-                                Map.of("/player/", inviter.getName()),
-                                com.l299l.newbedwars.placeholder.MessageContext.about(inviter));
+                        messages.send(invitee, Msg.PARTY_INVITE_EXPIRED, RenderContext.about(invitee, inviter).withText("player", inviter.getName()));
                     }
                 }
             }
@@ -87,7 +91,7 @@ public class PartyManager {
         if (playerToParty.containsKey(player.getUniqueId())) return false;
         party.addMember(player.getUniqueId());
         playerToParty.put(player.getUniqueId(), party);
-        changed(party, player.getUniqueId(), com.l299l.newbedwars.api.events.PartyChangeEvent.Change.JOINED);
+        changed(party, player.getUniqueId(), PartyChangeEvent.Change.JOINED);
         return true;
     }
 
@@ -99,9 +103,9 @@ public class PartyManager {
         Party party = playerToParty.remove(player.getUniqueId());
         if (party == null) return;
         party.removeMember(player.getUniqueId());
-        changed(party, player.getUniqueId(), com.l299l.newbedwars.api.events.PartyChangeEvent.Change.LEFT);
+        changed(party, player.getUniqueId(), PartyChangeEvent.Change.LEFT);
         if (party.size() == 0) {
-            changed(party, null, com.l299l.newbedwars.api.events.PartyChangeEvent.Change.DISBANDED);
+            changed(party, null, PartyChangeEvent.Change.DISBANDED);
             return;
         }
         if (party.isAdmin(player.getUniqueId())) {
@@ -115,14 +119,14 @@ public class PartyManager {
             party.setAdmin(newAdmin);
             Player newAdminPlayer = Bukkit.getPlayer(newAdmin);
             if (newAdminPlayer != null) {
-                messages.send(newAdminPlayer, "PartyYouAreAdmin");
+                messages.send(newAdminPlayer, Msg.PARTY_YOU_ARE_ADMIN);
             }
-            changed(party, newAdmin, com.l299l.newbedwars.api.events.PartyChangeEvent.Change.LEADER_CHANGED);
+            changed(party, newAdmin, PartyChangeEvent.Change.LEADER_CHANGED);
         }
     }
 
-    private void changed(Party party, UUID player, com.l299l.newbedwars.api.events.PartyChangeEvent.Change change) {
-        com.l299l.newbedwars.apiimpl.ApiEvents.partyChange(this, party, player, change);
+    private void changed(Party party, UUID player, PartyChangeEvent.Change change) {
+        ApiEvents.partyChange(this, party, player, change);
     }
 
     public void disbandParty(Party party) {
@@ -132,20 +136,20 @@ public class PartyManager {
             playerToParty.remove(member);
         }
         party.getMembers().clear();
-        if (hadMembers) changed(party, null, com.l299l.newbedwars.api.events.PartyChangeEvent.Change.DISBANDED);
+        if (hadMembers) changed(party, null, PartyChangeEvent.Change.DISBANDED);
     }
 
     public void kickFromParty(Party party, UUID target) {
         if (!party.getMembers().contains(target)) return;
         party.removeMember(target);
         playerToParty.remove(target);
-        changed(party, target, com.l299l.newbedwars.api.events.PartyChangeEvent.Change.KICKED);
+        changed(party, target, PartyChangeEvent.Change.KICKED);
     }
 
     public void transferAdmin(Party party, UUID newAdmin) {
         if (!party.getMembers().contains(newAdmin) || party.isAdmin(newAdmin)) return;
         party.setAdmin(newAdmin);
-        changed(party, newAdmin, com.l299l.newbedwars.api.events.PartyChangeEvent.Change.LEADER_CHANGED);
+        changed(party, newAdmin, PartyChangeEvent.Change.LEADER_CHANGED);
     }
 
     public List<Player> getOnlineMembers(Party party) {
@@ -162,7 +166,7 @@ public class PartyManager {
     public void cleanupOfflinePlayer(Player player) {
         UUID id = player.getUniqueId();
         pendingInvites.remove(id);
-        if (com.l299l.newbedwars.network.NetworkManager.get() != null) {
+        if (NetworkManager.get() != null) {
             return;
         }
         Party party = playerToParty.get(id);
@@ -183,9 +187,9 @@ public class PartyManager {
             party.setAdmin(nextOnline);
             Player newAdmin = Bukkit.getPlayer(nextOnline);
             if (newAdmin != null) {
-                messages.send(newAdmin, "PartyYouAreAdmin");
+                messages.send(newAdmin, Msg.PARTY_YOU_ARE_ADMIN);
             }
-            changed(party, nextOnline, com.l299l.newbedwars.api.events.PartyChangeEvent.Change.LEADER_CHANGED);
+            changed(party, nextOnline, PartyChangeEvent.Change.LEADER_CHANGED);
         }
     }
 
@@ -195,7 +199,7 @@ public class PartyManager {
         return networkNames.getOrDefault(id, "?");
     }
 
-    public void applyNetworkSync(com.l299l.newbedwars.common.protocol.payload.PartySync sync) {
+    public void applyNetworkSync(PartySync sync) {
         if (sync == null) return;
         if (sync.removed != null) {
             for (UUID id : sync.removed) {
@@ -221,7 +225,7 @@ public class PartyManager {
             if (playerToParty.get(member) == party) playerToParty.remove(member);
         }
         party.getMembers().clear();
-        for (com.l299l.newbedwars.common.protocol.payload.PartySync.Member m : sync.members) {
+        for (PartySync.Member m : sync.members) {
             if (m == null || m.uuid == null) continue;
             party.addMember(m.uuid);
             playerToParty.put(m.uuid, party);

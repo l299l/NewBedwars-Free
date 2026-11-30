@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.automatic;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.setup.auto.AutoSetupApplier;
 import com.l299l.newbedwars.arena.setup.auto.AutoSetupSession;
@@ -25,19 +27,12 @@ public class StartAutomaticSetupCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Scans the built map for beds, generator blocks and marker signs, then guides you through what is missing.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw startAutomaticSetup [radius] | next | skip | cancel";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw startAutomaticSetup 120";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -53,7 +48,7 @@ public class StartAutomaticSetupCommand extends BwCommand {
                 radius = 0;
             }
             if (radius < 1 || radius > Properties.AutoSetupMaxRadius) {
-                msg.send(player, "AutoSetup-BadRadius", Map.of("/max/", String.valueOf(Properties.AutoSetupMaxRadius)));
+                msg.send(player, Msg.AUTO_SETUP_BAD_RADIUS, RenderContext.of(player).withText("max", String.valueOf(Properties.AutoSetupMaxRadius)));
                 return;
             }
         }
@@ -62,11 +57,11 @@ public class StartAutomaticSetupCommand extends BwCommand {
 
     private void subCommand(Player player, String name, IArena arena) {
         switch (name) {
-            case "cancel" -> msg.send(player, AutoSetupSession.cancel(player) ? "AutoSetup-Cancelled" : "AutoSetup-NoSession");
+            case "cancel" -> msg.send(player, AutoSetupSession.cancel(player) ? Msg.AUTO_SETUP_CANCELLED : Msg.AUTO_SETUP_NO_SESSION);
             case "skip", "next" -> {
                 AutoSetupSession session = AutoSetupSession.of(player, arena);
                 if (session == null) {
-                    msg.send(player, "AutoSetup-NoSession");
+                    msg.send(player, Msg.AUTO_SETUP_NO_SESSION);
                 } else if (name.equals("skip")) {
                     session.skip(player);
                 } else {
@@ -79,14 +74,14 @@ public class StartAutomaticSetupCommand extends BwCommand {
 
     private void startScan(Player player, IArena arena, int radius) {
         if (AutoSetupSession.isScanning(player)) {
-            msg.send(player, "AutoSetup-AlreadyRunning");
+            msg.send(player, Msg.AUTO_SETUP_ALREADY_RUNNING);
             return;
         }
         Location center = player.getLocation();
         UUID id = player.getUniqueId();
         AutoSetupSession session = AutoSetupSession.start(player, arena);
         MapScanner scanner = new MapScanner(arena.getArenaWorld(), center.getBlockX(), center.getBlockZ(), radius,
-                percent -> withPlayer(id, p -> msg.send(p, "AutoSetup-Progress", Map.of("/percent/", String.valueOf(percent)))),
+                percent -> withPlayer(id, p -> msg.send(p, Msg.AUTO_SETUP_PROGRESS, RenderContext.of(p).withText("percent", String.valueOf(percent)))),
                 data -> {
                     AutoSetupSession.scanEnded(id);
                     withPlayer(id, p -> finishScan(p, arena, session,
@@ -94,20 +89,16 @@ public class StartAutomaticSetupCommand extends BwCommand {
                                     Properties.AutoSetupGeneratorRadius, arena.getArenaWorld().getMinHeight()))));
                 });
         AutoSetupSession.scanStarted(player, scanner);
-        msg.send(player, "AutoSetup-Scanning", Map.of("/chunks/", String.valueOf(scanner.chunks()), "/radius/", String.valueOf(radius)));
+        msg.send(player, Msg.AUTO_SETUP_SCANNING, RenderContext.of(player).withText("chunks", String.valueOf(scanner.chunks())).withText("radius", String.valueOf(radius)));
         scanner.start();
     }
 
     private void finishScan(Player player, IArena arena, AutoSetupSession session, ScanResult result) {
         AutoSetupApplier.Outcome outcome = AutoSetupApplier.apply(arena, result, session.areas());
-        msg.send(player, "AutoSetup-Done", Map.of(
-                "/teams/", String.valueOf(outcome.teams()),
-                "/diamond/", String.valueOf(outcome.diamondGenerators()),
-                "/emerald/", String.valueOf(outcome.emeraldGenerators()),
-                "/signs/", String.valueOf(outcome.signs())));
+        msg.send(player, Msg.AUTO_SETUP_DONE, RenderContext.of(player).withText("teams", String.valueOf(outcome.teams())).withText("diamond", String.valueOf(outcome.diamondGenerators())).withText("emerald", String.valueOf(outcome.emeraldGenerators())).withText("signs", String.valueOf(outcome.signs())));
         for (Team team : arena.getTeams().values()) player.sendMessage(AutoSetupSession.summaryLine(player, team));
         for (ScanResult.Warning warning : outcome.warnings()) {
-            msg.send(player, warning.key(), Map.of("/detail/", warning.detail()));
+            msg.sendTemplate(player, warning.key(), RenderContext.of(player).withText("detail", warning.detail()));
         }
         session.prompt(player);
     }

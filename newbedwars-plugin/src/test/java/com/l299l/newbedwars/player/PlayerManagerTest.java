@@ -1,8 +1,14 @@
 package com.l299l.newbedwars.player;
 
-import com.l299l.newbedwars.config.Language;
+import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.config.data.DataManager;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -10,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PlayerManagerTest {
 
     private static PlayerProfile ins(String name) {
-        return new PlayerProfile(UUID.randomUUID(), name, Language.English, PlayerProfile.defaultFastBuy());
+        return new PlayerProfile(UUID.randomUUID(), name, "en", PlayerProfile.defaultFastBuy());
     }
 
     @Test
@@ -44,9 +50,9 @@ class PlayerManagerTest {
     @Test
     void updatePlayerLanguageUpdatesExistingEntry() {
         PlayerManager pm = new PlayerManager();
-        pm.addPlayer(new PlayerProfile(UUID.randomUUID(), "Alice", Language.English, PlayerProfile.defaultFastBuy()));
-        pm.updatePlayerLanguage("Alice", Language.Polish);
-        assertEquals(Language.Polish, pm.getPlayer("Alice").language());
+        pm.addPlayer(new PlayerProfile(UUID.randomUUID(), "Alice", "en", PlayerProfile.defaultFastBuy()));
+        pm.updatePlayerLanguage("Alice", "pl");
+        assertEquals("pl", pm.getPlayer("Alice").language());
     }
 
     @Test
@@ -59,21 +65,21 @@ class PlayerManagerTest {
 
     @Test
     void unchangedFastBuyIsNotSaved() {
-        com.l299l.newbedwars.NewBedwars saved = com.l299l.newbedwars.NewBedwars.plugin;
-        com.l299l.newbedwars.NewBedwars plugin = org.mockito.Mockito.mock(com.l299l.newbedwars.NewBedwars.class);
-        com.l299l.newbedwars.config.data.DataManager data = org.mockito.Mockito.mock(com.l299l.newbedwars.config.data.DataManager.class);
-        org.mockito.Mockito.when(plugin.getDataManager()).thenReturn(data);
-        com.l299l.newbedwars.NewBedwars.plugin = plugin;
+        NewBedwars saved = NewBedwars.plugin;
+        NewBedwars plugin = Mockito.mock(NewBedwars.class);
+        DataManager data = Mockito.mock(DataManager.class);
+        Mockito.when(plugin.getDataManager()).thenReturn(data);
+        NewBedwars.plugin = plugin;
         try {
             PlayerManager pm = new PlayerManager();
-            pm.addPlayer(new PlayerProfile(UUID.randomUUID(), "Alice", Language.English,
-                    new java.util.HashMap<>(java.util.Map.of("blocks", java.util.List.of("wool")))));
-            pm.updateFastBuy("Alice", new java.util.HashMap<>(java.util.Map.of("blocks", new java.util.ArrayList<>(java.util.List.of("wool")))));
-            org.mockito.Mockito.verifyNoInteractions(data);
-            pm.updateFastBuy("Alice", new java.util.HashMap<>(java.util.Map.of("blocks", java.util.List.of("stone"))));
-            org.mockito.Mockito.verify(data).savePlayerData();
+            pm.addPlayer(new PlayerProfile(UUID.randomUUID(), "Alice", "en",
+                    new HashMap<>(Map.of("blocks", List.of("wool")))));
+            pm.updateFastBuy("Alice", new HashMap<>(Map.of("blocks", new ArrayList<>(List.of("wool")))));
+            Mockito.verifyNoInteractions(data);
+            pm.updateFastBuy("Alice", new HashMap<>(Map.of("blocks", List.of("stone"))));
+            Mockito.verify(data).savePlayerData();
         } finally {
-            com.l299l.newbedwars.NewBedwars.plugin = saved;
+            NewBedwars.plugin = saved;
         }
     }
 
@@ -81,11 +87,11 @@ class PlayerManagerTest {
     void renamedPlayerKeepsProfileAndStats() {
         PlayerManager pm = new PlayerManager();
         UUID id = UUID.randomUUID();
-        pm.addPlayer(new PlayerProfile(id, "OldName", Language.Polish, PlayerProfile.defaultFastBuy()));
+        pm.addPlayer(new PlayerProfile(id, "OldName", "pl", PlayerProfile.defaultFastBuy()));
         pm.addStats(id, "OldName", new PlayerStats(3, 0, 0, 0, 0, 0, 3));
         pm.identify(id, "NewName");
         assertEquals(3, pm.getStats("NewName").wins());
-        assertEquals(Language.Polish, pm.getPlayer("newname").language());
+        assertEquals("pl", pm.getPlayer("newname").language());
         assertEquals("NewName", pm.getPlayer(id).name());
         assertNull(pm.getPlayer("OldName"));
         assertEquals(0, pm.getStats("OldName").wins());

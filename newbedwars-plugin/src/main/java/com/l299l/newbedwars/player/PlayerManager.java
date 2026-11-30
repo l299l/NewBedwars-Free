@@ -2,7 +2,6 @@ package com.l299l.newbedwars.player;
 
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.player.GamePlayer;
-import com.l299l.newbedwars.config.Language;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -72,7 +71,7 @@ public class PlayerManager {
         remember(player.id(), player.name());
     }
 
-    public void addPlayer(Player player, Language lang) {
+    public void addPlayer(Player player, String lang) {
         identify(player.getUniqueId(), player.getName());
         players.put(player.getUniqueId(), new PlayerProfile(player.getUniqueId(), player.getName(), lang, PlayerProfile.defaultFastBuy()));
     }
@@ -91,7 +90,7 @@ public class PlayerManager {
         return id == null ? null : players.get(id);
     }
 
-    public void updatePlayerLanguage(String name, Language language) {
+    public void updatePlayerLanguage(String name, String language) {
         UUID id = idOf(name);
         if (id == null) {
             Player bukkit = Bukkit.getPlayer(name);

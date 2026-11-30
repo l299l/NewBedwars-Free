@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.utils.TeamColor;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
@@ -10,16 +12,19 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.LogicType;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.SilverfishLogic;
+import net.kyori.adventure.title.Title;
 import org.bukkit.entity.*;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import com.l299l.newbedwars.arena.setup.DecoUtils;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.entity.DragonFireball;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Silverfish;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -27,7 +32,9 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
+import java.time.Duration;
 import java.util.Map;
 
 import static com.l299l.newbedwars.events.gameplay.GameplayUtil.*;
@@ -83,7 +90,7 @@ public class BlockListener implements Listener {
         }
         if (arena.status() != GameStatus.playing) return;
         if (!arena.isPlayerInArena(p) || arena.getSpectators().contains(p)) return;
-        org.bukkit.block.Block target = e.getBlock().getRelative(e.getBlockFace());
+        Block target = e.getBlock().getRelative(e.getBlockFace());
         Arena arenaImpl = (Arena) arena;
         if (arenaImpl.isInTeamBase(target.getLocation())
                 || arenaImpl.isNearIslandGenerator(target.getLocation())) {
@@ -127,15 +134,14 @@ public class BlockListener implements Listener {
                                 if (breakerGp != null) {
                                     breakerGp.addBedBroken();
                                 }
-                                arena.broadcast("BedDestroyed", Map.of(
-                                        "/team/", team.colored(team.getDisplayName()),
-                                        "/destroyer/", arena.coloredName(p)), com.l299l.newbedwars.placeholder.MessageContext.about(p));
+                                arena.broadcast(Msg.BED_DESTROYED, viewer -> RenderContext.about(viewer, p).with("team", team.colored(team.getDisplayName())).with("destroyer", arena.coloredName(p)));
                                 for (Player member : team.getPlayers()) {
-                                    String titleMsg = ChatColor.translateAlternateColorCodes('&',
-                                            plugin.getMessages().getMsg(member, "BedDestroyedTitle"));
-                                    String subMsg = ChatColor.translateAlternateColorCodes('&',
-                                            plugin.getMessages().getMsg(member, "BedDestroyedSubtitle"));
-                                    member.sendTitle(titleMsg, subMsg, 10, 40, 10);
+                                    RenderContext titleCtx = RenderContext.of(member);
+                                    member.showTitle(Title.title(
+                                            plugin.getMessages().render(member, Msg.BED_DESTROYED_TITLE, titleCtx),
+                                            plugin.getMessages().render(member, Msg.BED_DESTROYED_SUBTITLE, titleCtx),
+                                            Title.Times.times(Duration.ofMillis(500),
+                                                    Duration.ofSeconds(2), Duration.ofMillis(500))));
                                 }
                         } else {
                             e.setCancelled(true);
@@ -168,12 +174,12 @@ public class BlockListener implements Listener {
     @EventHandler
     public void onEntityChangeBlock(EntityChangeBlockEvent e) {
         if (e.getEntity() instanceof EnderDragon
-                && com.l299l.newbedwars.config.properties.Properties.DragonIndestructibleBlocks
+                && Properties.DragonIndestructibleBlocks
                 .contains(e.getBlock().getType())) {
             e.setCancelled(true);
         }
 
-        if (e.getEntity() instanceof org.bukkit.entity.Silverfish
+        if (e.getEntity() instanceof Silverfish
                 && SilverfishLogic.activeSilverfish.contains(e.getEntity().getUniqueId())) {
             e.setCancelled(true);
         }
@@ -181,15 +187,15 @@ public class BlockListener implements Listener {
 
     @EventHandler
     public void onExplosion(EntityExplodeEvent e) {
-        if (e.getEntity() instanceof org.bukkit.entity.DragonFireball) {
+        if (e.getEntity() instanceof DragonFireball) {
             e.blockList().removeIf(block ->
-                    com.l299l.newbedwars.config.properties.Properties.DragonIndestructibleBlocks
+                    Properties.DragonIndestructibleBlocks
                             .contains(block.getType()));
             return;
         }
         if (e.getEntity() instanceof EnderDragon) {
             e.blockList().removeIf(block ->
-                    com.l299l.newbedwars.config.properties.Properties.DragonIndestructibleBlocks
+                    Properties.DragonIndestructibleBlocks
                             .contains(block.getType())
                             || TeamColor.kindOf(block.getType()) == TeamColor.Kind.BED);
             return;
@@ -197,7 +203,7 @@ public class BlockListener implements Listener {
         IArena arena = ArenaRegistry.byWorld(e.getEntity().getWorld());
         if (arena == null || arena.status() != GameStatus.playing) return;
         e.blockList().removeIf(block -> {
-            org.bukkit.Location loc = block.getLocation();
+            Location loc = block.getLocation();
             if (!arena.isPlacedBlock(loc)) return true;
             if (arena.isBlastProtBlock(loc)) return true;
             return arena.isBlastProtBlock(loc.clone().add(0, 1, 0));
@@ -213,9 +219,9 @@ public class BlockListener implements Listener {
     }
 
     @EventHandler
-    public void onArenaEntitiesLoad(org.bukkit.event.world.EntitiesLoadEvent e) {
+    public void onArenaEntitiesLoad(EntitiesLoadEvent e) {
         if (ArenaRegistry.byWorld(e.getWorld()) == null) return;
-        for (org.bukkit.entity.Entity entity : e.getEntities()) {
+        for (Entity entity : e.getEntities()) {
             if (entity.isPersistent() && DecoUtils.isSetupMarker(entity)) entity.remove();
         }
     }

@@ -1,7 +1,7 @@
 name: NewBedwars
 version: '${project.version}'
 main: com.l299l.newbedwars.NewBedwars
-api-version: '1.17'
+api-version: '1.21'
 load: STARTUP
 authors: [l299l]
 softdepend: [PlaceholderAPI, WorldEdit, FastAsyncWorldEdit, Citizens]
@@ -16,7 +16,7 @@ commands:
     usage: /<command>
   lang:
     description: Change your language!
-    usage: /<command> <en|pl|de|es|fr|ru>
+    usage: /<command> [language]
   party:
     description: Party management!
     usage: /<command> [invite|accept|deny|leave|list|kick|admin]

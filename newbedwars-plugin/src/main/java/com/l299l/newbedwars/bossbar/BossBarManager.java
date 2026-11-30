@@ -1,15 +1,17 @@
 package com.l299l.newbedwars.bossbar;
 
+import com.l299l.newbedwars.api.view.NetworkMode;
+import com.l299l.newbedwars.text.LangTokens;
 import com.l299l.newbedwars.text.TextEffect;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.properties.Properties;
-import com.l299l.newbedwars.placeholder.AddonPlaceholders;
-import com.l299l.newbedwars.text.Tokens;
-import com.l299l.newbedwars.placeholder.PapiText;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextRenderer;
+import com.l299l.newbedwars.utils.ErrorOnce;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -19,10 +21,10 @@ import org.bukkit.scheduler.BukkitTask;
 import com.l299l.newbedwars.extensions.PluginDetector;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -63,7 +65,14 @@ public class BossBarManager {
                 styles[i] = parse(BarStyle.class, stylesString, i, BarStyle.SOLID);
                 effects[i] = parse(TextEffect.class, effectsString, i, TextEffect.NONE);
             }
-            bossBars.put(key, new BossBarSave(enabled, texts, colors, time, styles, effects, action));
+            ProgressMode progress = ProgressMode.parse(bossBarsConf.getString("BossBars." + key + ".Progress"));
+            if (progress == null) {
+                NewBedwars.plugin.getLogger().warning("Unknown Progress '" + bossBarsConf.getString("BossBars." + key + ".Progress")
+                        + "' in bossBars.yml for " + key + "; using FIXED");
+                progress = ProgressMode.FIXED;
+            }
+            double value = bossBarsConf.getDouble("BossBars." + key + ".Value", 1.0);
+            bossBars.put(key, new BossBarSave(enabled, texts, colors, time, styles, effects, action, progress, value));
         }
         NewBedwars.plugin.getLogger().info("Loaded " + bossBars.size() + " BossBars");
     }
@@ -92,7 +101,7 @@ public class BossBarManager {
     private static boolean needsPerPlayer(BossBarSave save) {
         boolean percent = false;
         for (String text : save.getTexts()) {
-            if (com.l299l.newbedwars.text.LangTokens.contains(text)) return true;
+            if (LangTokens.contains(text)) return true;
             if (text.indexOf('%') >= 0) percent = true;
         }
         return percent && PluginDetector.isPlaceholderAPIPresent();
@@ -100,7 +109,7 @@ public class BossBarManager {
 
     public List<String> getIds() {
         List<String> ids = new ArrayList<>(bossBars.keySet());
-        java.util.Collections.sort(ids);
+        Collections.sort(ids);
         return ids;
     }
 
@@ -124,13 +133,13 @@ public class BossBarManager {
 
     public void startLobbyBossBar() {
         stopLobbyBossBar();
-        if (Properties.NetworkMode == com.l299l.newbedwars.api.view.NetworkMode.GAME) return;
+        if (Properties.NetworkMode == NetworkMode.GAME) return;
         lobbyBossBar = createBossBar(LOBBY_BOSS_BAR, null);
         if (lobbyBossBar == null) return;
         lobbySync = new BukkitRunnable() {
             @Override
             public void run() {
-                syncLobbyBossBar();
+                ErrorOnce.run(NewBedwars.plugin.getLogger(), "lobby boss bar sync", () -> syncLobbyBossBar());
             }
         }.runTaskTimer(NewBedwars.plugin, 0, 20);
     }
@@ -156,40 +165,29 @@ public class BossBarManager {
         }
     }
 
-    static String lobbyInfo(String text, int players, int maxPlayers) {
-        return com.l299l.newbedwars.text.Tokens.apply(text, Map.of(
-                "arena_name", "",
-                "players", String.valueOf(players),
-                "max_players", String.valueOf(maxPlayers),
-                "phase", ""));
+    static RenderContext context(IArena arena, Player viewer) {
+        RenderContext ctx = viewer == null ? RenderContext.server() : RenderContext.of(viewer);
+        if (arena != null) {
+            return ctx.arena(arena).with("phase", Component.text(String.valueOf(arena.getCurrentGamePhase())));
+        }
+        int players = 0;
+        int max = 0;
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (ArenaRegistry.byWorld(online.getWorld()) == null) players++;
+        }
+        for (IArena a : ArenaRegistry.all()) {
+            if (!a.isEnabled()) continue;
+            players += a.getActivePlayerCount();
+            max += a.getMaxPlayers();
+        }
+        return ctx.with("arena_name", Component.empty())
+                .with("players", players)
+                .with("max_players", max)
+                .with("phase", Component.empty());
     }
 
-    static String render(String text, IArena arena, Player viewer) {
-        text = com.l299l.newbedwars.text.LangTokens.apply(text, viewer);
-        String out;
-        if (arena == null) {
-            int players = 0;
-            int max = 0;
-            for (Player online : Bukkit.getOnlinePlayers()) {
-                if (ArenaRegistry.byWorld(online.getWorld()) == null) players++;
-            }
-            for (IArena a : ArenaRegistry.all()) {
-                if (!a.isEnabled()) continue;
-                players += a.getActivePlayerCount();
-                max += a.getMaxPlayers();
-            }
-            out = lobbyInfo(Tokens.apply(text, Map.of("server_name", String.valueOf(Properties.ServerName))), players, max);
-        } else {
-            out = Tokens.apply(text, Map.of(
-                    "server_name", String.valueOf(Properties.ServerName),
-                    "arena_name", arena.getArenaName(),
-                    "players", String.valueOf(arena.getActivePlayerCount()),
-                    "max_players", String.valueOf(arena.getMaxPlayers()),
-                    "phase", String.valueOf(arena.getCurrentGamePhase())));
-        }
-        out = AddonPlaceholders.apply(out, '/', '/', viewer, arena);
-        out = ChatColor.translateAlternateColorCodes('&', out);
-        return PapiText.apply(viewer, out);
+    static Component render(String text, IArena arena, Player viewer) {
+        return TextRenderer.render(text, context(arena, viewer));
     }
 
 }

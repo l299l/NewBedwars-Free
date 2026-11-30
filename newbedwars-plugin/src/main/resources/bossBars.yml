@@ -6,8 +6,12 @@
 #
 #  Colors:  BLUE, GREEN, PINK, PURPLE, RED, WHITE, YELLOW
 #  Styles:  SOLID, SEGMENTED_6, SEGMENTED_10, SEGMENTED_12, SEGMENTED_20
-#  Effects: NONE, RAINBOW, PULSING, RAINBOW_PULSING
+#  Effects: NONE, RAINBOW, GOING_CHANGING, PULSING, RAINBOW_PULSING
 #  Actions: NONE, END_GAME
+#  Progress: how full the bar is. FIXED (default) shows Value (0.0 to 1.0, default 1.0).
+#            PHASE = time left of the current game phase, COUNTDOWN = start countdown (full outside the countdown),
+#            WAITING = players / minimum players. PHASE, COUNTDOWN and WAITING need an arena (the lobby bar stays at Value).
+#  Value:    the fill for Progress: FIXED. Both options are optional.
 #
 #  Texts: {lang:Key} (or /lang:Key/) is replaced by that message key (en.yml, pl.yml, ...) in each
 #  viewer's language, before the other placeholders and colours. A text with it is shown per player.
@@ -25,6 +29,8 @@ BossBars:
     Styles:  ["SOLID", "SEGMENTED_6"]
     Effects: ["NONE", "NONE"]
     Action: "NONE"
+    Progress: "FIXED"
+    Value: 1.0
 
   GameInProgress:
     Enabled: true

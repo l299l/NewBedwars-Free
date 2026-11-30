@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.config.data.yaml.items;
 
+import com.l299l.newbedwars.version.LegacyNames;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItemManager;
@@ -97,8 +98,7 @@ public class ItemsDataManager {
         HashMap<Enchantment, Integer> enchantments = new HashMap<>();
         if (item.get("enchantments") instanceof Map<?, ?> ench) {
             for (Map.Entry<?, ?> en : ench.entrySet()) {
-                NamespacedKey key = NamespacedKey.fromString(String.valueOf(en.getKey()).toLowerCase());
-                Enchantment enchantment = key == null ? null : Enchantment.getByKey(key);
+                Enchantment enchantment = LegacyNames.enchantment(String.valueOf(en.getKey()));
                 if (enchantment == null) throw new IllegalArgumentException("unknown enchantment " + en.getKey());
                 enchantments.put(enchantment, strictNumber(ench, en.getKey(), 1));
             }

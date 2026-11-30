@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.network;
 
+import com.l299l.newbedwars.common.protocol.payload.ArenaInfo;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.view.NetworkMode;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
@@ -22,6 +24,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.Plugin;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -177,7 +180,7 @@ public final class NetworkManager implements Listener {
     public void onJoin(PlayerJoinEvent e) {
         Player p = e.getPlayer();
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            messenger.send(p, NetMessage.of(serverId, new Hello(serverId, mode.name(), plugin.getDescription().getVersion())));
+            messenger.send(p, NetMessage.of(serverId, new Hello(serverId, mode.name(), plugin.getPluginMeta().getVersion())));
             groupSync.sendVia(p);
         }, 5L);
     }
@@ -191,10 +194,10 @@ public final class NetworkManager implements Listener {
         if (!ApiEvents.networkJoinRequest(p, kind, target)) return false;
         if (!joinCooldownPassed(p.getUniqueId())) return false;
         if (!messenger.send(p, NetMessage.of(serverId, new JoinRequest(p.getUniqueId(), kind, target, server, null)))) {
-            NewBedwars.plugin.getMessages().send(p, "NetworkUnavailable");
+            NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_UNAVAILABLE);
             return false;
         }
-        NewBedwars.plugin.getMessages().send(p, "NetworkJoinSent");
+        NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_JOIN_SENT);
         return true;
     }
 
@@ -209,15 +212,15 @@ public final class NetworkManager implements Listener {
 
     public boolean requestRejoin(Player p) {
         if (findRejoin(p) == null) {
-            NewBedwars.plugin.getMessages().send(p, "NoArenaToRejoin");
+            NewBedwars.plugin.getMessages().send(p, Msg.NO_ARENA_TO_REJOIN);
             return false;
         }
         if (!ApiEvents.networkJoinRequest(p, TargetKind.REJOIN, null)) return false;
         if (!messenger.send(p, NetMessage.of(serverId, new JoinRequest(p.getUniqueId(), TargetKind.REJOIN, null)))) {
-            NewBedwars.plugin.getMessages().send(p, "NetworkUnavailable");
+            NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_UNAVAILABLE);
             return false;
         }
-        NewBedwars.plugin.getMessages().send(p, "NetworkRejoinSent");
+        NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_REJOIN_SENT);
         return true;
     }
 
@@ -228,23 +231,23 @@ public final class NetworkManager implements Listener {
         }
         if (!ApiEvents.networkJoinRequest(p, TargetKind.SPECTATE, arena)) return false;
         if (!messenger.send(p, NetMessage.of(serverId, new JoinRequest(p.getUniqueId(), TargetKind.SPECTATE, arena, server, null)))) {
-            NewBedwars.plugin.getMessages().send(p, "NetworkUnavailable");
+            NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_UNAVAILABLE);
             return false;
         }
-        NewBedwars.plugin.getMessages().send(p, "NetworkSpectateSent");
+        NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_SPECTATE_SENT);
         return true;
     }
 
     public void moveTo(List<Player> players, String server, String arena) {
         if (players.isEmpty()) return;
-        List<java.util.UUID> ids = new java.util.ArrayList<>();
+        List<UUID> ids = new ArrayList<>();
         for (Player p : players) {
             ids.add(p.getUniqueId());
             if (ticketHandler != null) ticketHandler.hold(p);
         }
         Player via = players.get(0);
         if (!messenger.send(via, NetMessage.of(serverId, new JoinRequest(via.getUniqueId(), TargetKind.ARENA, arena, server, ids)))) {
-            for (Player p : players) NewBedwars.plugin.getMessages().send(p, "NetworkUnavailable");
+            for (Player p : players) NewBedwars.plugin.getMessages().send(p, Msg.NETWORK_UNAVAILABLE);
         }
     }
 
@@ -268,7 +271,7 @@ public final class NetworkManager implements Listener {
         String server = NetworkGroups.serverOf(target);
         String arena = NetworkGroups.arenaOf(target);
         if (server != null && remoteArenas.resolveEntry(target).isEmpty()) {
-            NewBedwars.plugin.getMessages().send(p, "ArenaNotExists");
+            NewBedwars.plugin.getMessages().send(p, Msg.ARENA_NOT_EXISTS);
             return false;
         }
         return requestJoin(p, TargetKind.ARENA, arena, server);
@@ -291,7 +294,7 @@ public final class NetworkManager implements Listener {
             return;
         }
         if (!arena.info().isJoinable()) {
-            NewBedwars.plugin.getMessages().send(p, "ArenaRunningError");
+            NewBedwars.plugin.getMessages().send(p, Msg.ARENA_RUNNING_ERROR);
             return;
         }
         requestJoin(p, TargetKind.ARENA, arena.getName(), arena.getServer());
@@ -301,11 +304,11 @@ public final class NetworkManager implements Listener {
         int playing = 0, waiting = 0, free = 0, players = 0, max = 0;
         for (RemoteArena a : arenas) {
             var i = a.info();
-            if (i.state == com.l299l.newbedwars.common.protocol.payload.ArenaInfo.State.DISABLED) continue;
+            if (i.state == ArenaInfo.State.DISABLED) continue;
             players += i.players;
             max += i.maxPlayers;
-            if (i.state == com.l299l.newbedwars.common.protocol.payload.ArenaInfo.State.PLAYING
-                    || i.state == com.l299l.newbedwars.common.protocol.payload.ArenaInfo.State.ENDING) {
+            if (i.state == ArenaInfo.State.PLAYING
+                    || i.state == ArenaInfo.State.ENDING) {
                 playing += i.players;
             } else if (i.isJoinable()) {
                 waiting += i.players;

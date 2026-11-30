@@ -1,7 +1,10 @@
 package com.l299l.newbedwars.gui.configuration.game.listener;
 
+import com.l299l.newbedwars.arena.ArenaRegistry;
+import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.gui.configuration.game.guis.spectator.SpectatorEffectsGUI;
 import com.l299l.newbedwars.gui.configuration.game.guis.spectator.SpectatorPlayersGUI;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -23,10 +26,10 @@ public class SpectatorGUISettings implements Listener {
             ItemStack clicked = e.getCurrentItem();
             if (clicked == null || clicked.getItemMeta() == null) return;
             if (!(clicked.getItemMeta() instanceof SkullMeta skull)) return;
-            String targetName = skull.getOwner();
+            String targetName = skull.getOwningPlayer() == null ? null : skull.getOwningPlayer().getName();
             if (targetName == null) return;
-            Player target = org.bukkit.Bukkit.getPlayerExact(targetName);
-            com.l299l.newbedwars.arena.IArena arena = com.l299l.newbedwars.arena.ArenaRegistry.byWorld(player.getWorld());
+            Player target = Bukkit.getPlayerExact(targetName);
+            IArena arena = ArenaRegistry.byWorld(player.getWorld());
             if (arena != null && SpectatorPlayersGUI.ownTeamOnly(arena, player)
                     && (arena.getTeam(target) == null || !arena.getTeam(target).equals(arena.getTeam(player)))) {
                 player.closeInventory();

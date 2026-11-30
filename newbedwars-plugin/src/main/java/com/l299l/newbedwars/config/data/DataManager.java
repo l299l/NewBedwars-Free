@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.config.data;
 
+import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.api.view.NetworkMode;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.shops.upgrades.UpgradePricing;
 import com.l299l.newbedwars.config.StorageType;
@@ -11,10 +13,13 @@ import com.l299l.newbedwars.config.data.yaml.guis.GUIDataManager;
 import com.l299l.newbedwars.config.data.yaml.items.ItemsDataManager;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.gui.GUISave;
+import com.l299l.newbedwars.player.PlayerStats;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class DataManager {
     private final StorageType storageType;
@@ -36,10 +41,10 @@ public class DataManager {
         this.storageType = Properties.StorageType;
 
         playerDataJson = new PlayerDataJson();
-        playerDataSql = storageType == StorageType.MYSQL ? new PlayerDataSql(com.l299l.newbedwars.NewBedwars.plugin) : null;
+        playerDataSql = storageType == StorageType.MYSQL ? new PlayerDataSql(NewBedwars.plugin) : null;
     }
 
-    public void load(java.util.Map<String, Object> legacyUpgradePrices) {
+    public void load(Map<String, Object> legacyUpgradePrices) {
         playerDataJson.load();
         playerStatsDataJson.load();
         if (playerDataSql != null) playerDataSql.load();
@@ -60,7 +65,7 @@ public class DataManager {
         if (playerDataSql != null) playerDataSql.savePlayer(name);
     }
 
-    public void recordGameResult(java.util.UUID id, String name, com.l299l.newbedwars.player.PlayerStats delta) {
+    public void recordGameResult(UUID id, String name, PlayerStats delta) {
         if (playerDataSql != null) {
             playerDataSql.recordGame(id, name, delta);
             playerDataSql.refreshLeaderboards();
@@ -68,7 +73,7 @@ public class DataManager {
     }
 
     public void loadArenas() {
-        if (com.l299l.newbedwars.config.properties.Properties.NetworkMode == com.l299l.newbedwars.api.view.NetworkMode.LOBBY) {
+        if (Properties.NetworkMode == NetworkMode.LOBBY) {
 
             Bukkit.getLogger().info("[NewBedwars] Network.Mode is LOBBY: arenas are not loaded on this server");
             return;

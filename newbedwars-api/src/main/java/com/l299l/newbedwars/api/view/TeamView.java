@@ -1,6 +1,8 @@
 package com.l299l.newbedwars.api.view;
 
 import com.l299l.newbedwars.api.edit.TeamEditor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -23,7 +25,45 @@ public interface TeamView {
         return getName();
     }
 
+    /**
+     * The team's color as a vanilla chat color. Teams can have a custom color or a gradient since 2.9-beta; this is
+     * the nearest of the 16 colors the team was created with.
+     *
+     * @deprecated use {@link #getTextColor()} (or {@link #getColorId()}); will be removed in 3.0.0
+     */
+    @Deprecated(since = "2.9-beta")
     ChatColor getColor();
+
+    /**
+     * The color players see for the team (from {@code teams.yml}, which can override the vanilla color with any
+     * hex color). For a team with a gradient name this is its base color.
+     *
+     * @since 2.9-beta
+     */
+    TextColor getTextColor();
+
+    /**
+     * The id of the team color the team was created with: the name of a vanilla color such as {@code RED} or
+     * {@code LIGHT_PURPLE}. It can be passed to {@link com.l299l.newbedwars.api.edit.TeamEditor#setColorId}.
+     *
+     * @since 2.9-beta
+     */
+    String getColorId();
+
+    /**
+     * {@link #getDisplayName()} styled like in chat: with the team color, or the gradient of {@code teams.yml}.
+     *
+     * @since 2.9-beta
+     */
+    Component getDisplayNameComponent();
+
+    /**
+     * The short name used for {@code {teamShort}}: {@code ShortName} of {@code teams.yml}, or the first letter of
+     * the display name.
+     *
+     * @since 2.9-beta
+     */
+    String getShortName();
 
     /**
      * Players in the team, including ones waiting to respawn. A player leaves the team after a final kill or

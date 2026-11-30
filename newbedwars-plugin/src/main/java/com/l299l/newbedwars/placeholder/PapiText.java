@@ -1,7 +1,6 @@
 package com.l299l.newbedwars.placeholder;
 
 import com.l299l.newbedwars.text.HexColors;
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
 import java.util.function.BiFunction;
@@ -20,7 +19,7 @@ public final class PapiText {
         resolver = null;
     }
 
-    static void use(BiFunction<Player, String, String> custom) {
+    public static void use(BiFunction<Player, String, String> custom) {
         resolver = custom;
     }
 
@@ -37,13 +36,24 @@ public final class PapiText {
         return resolve(null, raw);
     }
 
+    public static String applyRaw(Player player, String raw) {
+        BiFunction<Player, String, String> current = resolver;
+        if (current == null || raw == null || raw.indexOf('%') < 0) return raw;
+        try {
+            String out = current.apply(player, raw);
+            return out == null ? raw : out;
+        } catch (RuntimeException | LinkageError e) {
+            return raw;
+        }
+    }
+
     private static String resolve(Player player, String raw) {
         String text = HexColors.translate(raw);
         BiFunction<Player, String, String> current = resolver;
         if (current == null || text == null || text.indexOf('%') < 0) return text;
         try {
             String out = current.apply(player, text);
-            return out == null ? text : ChatColor.translateAlternateColorCodes('&', HexColors.translate(out));
+            return out == null ? text : HexColors.translateAmpersand(HexColors.translate(out));
         } catch (RuntimeException | LinkageError e) {
             return text;
         }

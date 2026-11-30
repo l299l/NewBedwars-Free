@@ -1,5 +1,13 @@
 package com.l299l.newbedwars.api;
 
+import com.l299l.newbedwars.api.bossbar.BossBarService;
+import com.l299l.newbedwars.api.display.BelowNameService;
+import com.l299l.newbedwars.api.display.NametagService;
+import com.l299l.newbedwars.api.mode.ModeService;
+import com.l299l.newbedwars.api.scoreboard.ScoreboardService;
+import com.l299l.newbedwars.api.tablist.TablistService;
+import com.l299l.newbedwars.api.text.TextPlaceholder;
+import com.l299l.newbedwars.api.text.TextService;
 import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.NetworkArenaView;
 import com.l299l.newbedwars.api.view.NetworkMode;
@@ -63,7 +71,7 @@ public interface NewBedwarsAPI {
 
     /**
      * The version of this addon API: a number that goes up by one in every NewBedwars release that adds
-     * something to the API ({@code 1} = 2.8-beta). Check it to find out whether a method, event or field
+     * something to the API ({@code 1} = 2.8-beta, {@code 2} = 2.9-beta). Check it to find out whether a method, event or field
      * exists on the running server, instead of parsing {@link #getVersion()}. It is read from the running
      * plugin, not copied into your addon when it is compiled.
      * <p>
@@ -74,7 +82,7 @@ public interface NewBedwarsAPI {
      * @since 2.8-beta
      */
     default int getApiVersion() {
-        return 1;
+        return 2;
     }
 
     Collection<ArenaView> getArenas();
@@ -303,34 +311,36 @@ public interface NewBedwarsAPI {
      *
      * @since 2.8-beta
      */
-    com.l299l.newbedwars.api.mode.ModeService getModes();
+    ModeService getModes();
 
     /**
      * The custom tab list: layouts, your own placeholders and per-player layouts.
      *
      * @since 2.8-beta
      */
-    com.l299l.newbedwars.api.tablist.TablistService getTablists();
+    TablistService getTablists();
 
     /**
      * The sidebar scoreboards: which exist, per-player overrides, hiding and refreshing.
      *
      * @since 2.8-beta
      */
-    com.l299l.newbedwars.api.scoreboard.ScoreboardService getScoreboards();
+    ScoreboardService getScoreboards();
 
     /**
      * The boss bars of {@code bossBars.yml} and boss bars shown by addons.
      *
      * @since 2.8-beta
      */
-    com.l299l.newbedwars.api.bossbar.BossBarService getBossBars();
+    BossBarService getBossBars();
 
     /**
      * Adds a custom placeholder for the texts NewBedwars renders: {@code {name}} in {@code tablists.yml}, and
      * {@code /name/} in {@code scoreboards.yml}, {@code bossBars.yml} and addon boss bars. One registration works
      * everywhere. It is resolved before {@code &} color codes are translated. A placeholder that throws is logged
      * once and renders as empty. It is removed when {@code owner} is disabled or {@link #unregisterAll} is called.
+     * Since 2.9-beta it is a {@code SERVER} placeholder of the {@link #getText() text service}, so it also works in
+     * messages, chat, holograms and {@code %newbedwars_name%}.
      *
      * @param name letters, digits and {@code _}, 1 to 32 characters, without the braces or slashes
      * @throws IllegalArgumentException for an invalid name, a name any of the three systems already uses
@@ -338,7 +348,28 @@ public interface NewBedwarsAPI {
      *                                  that is already registered
      * @since 2.8-beta
      */
-    void registerPlaceholder(Plugin owner, String name, com.l299l.newbedwars.api.text.TextPlaceholder placeholder);
+    void registerPlaceholder(Plugin owner, String name, TextPlaceholder placeholder);
+
+    /**
+     * Text parsing and rendering, your own placeholders and addon messages with components.
+     *
+     * @since 2.9-beta
+     */
+    TextService getText();
+
+    /**
+     * Name tags above players: addon prefixes and suffixes that win over {@code tablists.yml}.
+     *
+     * @since 2.9-beta
+     */
+    NametagService getNametags();
+
+    /**
+     * The text below player names ({@code BelowName} of {@code tablists.yml}).
+     *
+     * @since 2.9-beta
+     */
+    BelowNameService getBelowNames();
 
     /**
      * The arena {@code player} is setting up in setup mode.

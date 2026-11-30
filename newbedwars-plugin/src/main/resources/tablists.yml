@@ -2,8 +2,8 @@
 #  NewBedwars - Tab list layouts
 #
 #  Header / Footer are lists of lines (joined with a new line), PlayerFormat is how a player's
-#  name is shown in the tab list. Use & colour codes. PlaceholderAPI placeholders (%...%) work too
-#  when PlaceholderAPI is installed.
+#  name is shown in the tab list. Texts accept & colour codes, &#RRGGBB and MiniMessage tags. PlaceholderAPI
+#  placeholders (%...%) work too when PlaceholderAPI is installed.
 #  {lang:Key} (or /lang:Key/) is replaced by that message key (en.yml, pl.yml, ...) in the viewer's
 #  language, before the other placeholders and colours. The shipped texts use keys (Tablist*).
 #  Existing files keep their own texts.
@@ -12,7 +12,7 @@
 #    {player}       - the player's name
 #    {teamColor}    - the colour code of the player's team (empty without a team)
 #    {teamName}     - the team's display name (empty without a team)
-#    {teamShort}    - the first letter of the team's name (empty without a team)
+#    {teamShort}    - the short tag of the team: Short in teams.yml, else the first letter of its name (empty without a team)
 #                     While the arena is waiting or starting and team selection is on (TeamSelection
 #                     gamerule), a player without a team gets these three from the team they picked.
 #    {arena}        - arena name
@@ -25,6 +25,26 @@
 #    {kills}, {finalKills}, {bedsBroken} - the player's own stats in this game
 #    {server}       - server name (ServerName in config.yml)
 #    {online}       - players online on this server
+#
+#  Header and Footer can also be animated: use {anim:name} (animations.yml) in a line, or give a section
+#  with a list of frames (every frame is one line or a list of lines) and the ticks between frames:
+#      Header:
+#        Interval: 20
+#        Frames:
+#          - ["&6BedWars"]
+#          - ["&eBedWars"]
+#  Other placeholders: {ping}, {health}, {team_players}.
+#
+#  Nametag (per state Waiting/Playing/Spectator, missing keys fall back like the header):
+#    Enabled     - true shows the prefix/suffix and colours the name in the team colour
+#    Prefix      - text before the name above the head and in the tab list sort; empty without a team
+#    Suffix      - text after the name
+#    Visibility  - ALWAYS | TEAM (only teammates see it) | NEVER. Spectators' nametags are always hidden.
+#  Sort (per state): how the tab list is ordered, the first rule wins, a leading - reverses a rule:
+#    own_team, team, alive, kills, final_kills, name, or any %placeholder% (numbers sort as numbers)
+#    The default is [team, name]. -alive puts living players first, -kills the best killers first.
+#  BelowName: a text under the player name; Format is shown instead of the score ({health} is the health).
+#  TabHealth: NONE | HEARTS | INTEGER - health next to the names in the tab list.
 #
 #  Which layout an arena uses: /bw setTablist <layout> (setup, advanced), the Tablist key of a mode
 #  in modes.yml (copied by /bw setMode), otherwise DefaultTablist in config.yml.
@@ -42,6 +62,22 @@ Lobby:
   Footer:
     - ""
   PlayerFormat: "&7{player}"
+  # Nametags and tab sorting for lobby players (off by default). Nametag.Prefix/Suffix are used here too.
+  Nametags: false
+  Sort: []
+  Nametag:
+    Prefix: ""
+    Suffix: ""
+    Visibility: ALWAYS
+  # Id of a scoreboard from scoreboards.yml shown to players that are not in an arena (empty = none).
+  Scoreboard: ""
+
+# Text shown under the player name (the number is replaced by this format). Off by default.
+BelowName:
+  Enabled: false
+  Format: "<red>{health}❤"
+
+TabHealth: NONE
 
 Layouts:
   Default:
@@ -55,6 +91,14 @@ Layouts:
         - ""
         - "{lang:TablistWaitingFooter}"
       PlayerFormat: "{teamColor}{player}"
+      Nametag:
+        Enabled: true
+        Prefix: "{teamColor}[{teamShort}] "
+        Suffix: ""
+        Visibility: ALWAYS
+      Sort:
+        - team
+        - name
     # Running game. Missing keys fall back to Waiting.
     Playing:
       Header:

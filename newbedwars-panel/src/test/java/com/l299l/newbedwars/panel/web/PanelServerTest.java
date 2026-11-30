@@ -10,6 +10,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.net.Socket;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 import java.net.InetSocketAddress;
@@ -192,18 +196,18 @@ class PanelServerTest {
         base = "http://127.0.0.1:" + server.port();
     }
 
-    private java.net.Socket raw(String text) throws Exception {
-        java.net.Socket socket = new java.net.Socket("127.0.0.1", server.port());
+    private Socket raw(String text) throws Exception {
+        Socket socket = new Socket("127.0.0.1", server.port());
         socket.setSoTimeout(5000);
-        socket.getOutputStream().write(text.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        socket.getOutputStream().write(text.getBytes(StandardCharsets.US_ASCII));
         socket.getOutputStream().flush();
         return socket;
     }
 
-    private static boolean closedWithoutAnswer(java.net.Socket socket) throws Exception {
+    private static boolean closedWithoutAnswer(Socket socket) throws Exception {
         try (socket) {
             return socket.getInputStream().read() == -1;
-        } catch (java.net.SocketException e) {
+        } catch (SocketException e) {
             return true;
         }
     }
@@ -220,8 +224,8 @@ class PanelServerTest {
     void slowLoginBodyIsDroppedAndTheServerStaysUsable() throws Exception {
         startGuarded(300, 1000, 2);
         String head = "POST /api/login HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{";
-        java.net.Socket a = raw(head);
-        java.net.Socket b = raw(head);
+        Socket a = raw(head);
+        Socket b = raw(head);
         assertTrue(closedWithoutAnswer(a));
         assertTrue(closedWithoutAnswer(b));
         assertEquals(200, send(get("/api/ping", null)).statusCode());
@@ -233,16 +237,16 @@ class PanelServerTest {
     @Test
     void uploadsMayTakeLongerThanTheReadLimitWhileBytesKeepComing() throws Exception {
         startGuarded(300, 1000, 2);
-        java.net.Socket socket = raw("POST /api/import HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 6\r\n\r\n");
+        Socket socket = raw("POST /api/import HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 6\r\n\r\n");
         for (int i = 0; i < 6; i++) {
             Thread.sleep(150);
             socket.getOutputStream().write('x');
             socket.getOutputStream().flush();
         }
         try (socket) {
-            String answer = new String(socket.getInputStream().readNBytes(12), java.nio.charset.StandardCharsets.US_ASCII);
+            String answer = new String(socket.getInputStream().readNBytes(12), StandardCharsets.US_ASCII);
             assertTrue(answer.startsWith("HTTP/1.1 200"), answer);
-        } catch (java.net.SocketTimeoutException e) {
+        } catch (SocketTimeoutException e) {
             fail("no answer");
         }
     }
@@ -250,7 +254,7 @@ class PanelServerTest {
     @Test
     void stalledUploadIsDropped() throws Exception {
         startGuarded(300, 500, 2);
-        java.net.Socket socket = raw("POST /api/import HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 6\r\n\r\nxx");
+        Socket socket = raw("POST /api/import HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 6\r\n\r\nxx");
         assertTrue(closedWithoutAnswer(socket));
         assertEquals(200, send(get("/api/ping", null)).statusCode());
     }

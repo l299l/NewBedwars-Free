@@ -1,7 +1,8 @@
 package com.l299l.newbedwars.arena.setup.auto;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.utils.TeamColor;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -21,7 +22,7 @@ public final class ScanInterpreter {
     public static ScanResult interpret(ScanData data, Settings settings) {
         ScanResult result = new ScanResult();
         addTeams(data, result);
-        if (result.teams.isEmpty()) result.warnings.add(new ScanResult.Warning("AutoSetup-WarnNoBeds", ""));
+        if (result.teams.isEmpty()) result.warnings.add(new ScanResult.Warning(Msg.AUTO_SETUP_WARN_NO_BEDS, ""));
         List<Pos> markedDiamond = new ArrayList<>();
         List<Pos> markedEmerald = new ArrayList<>();
         applySigns(data, result, markedDiamond, markedEmerald);
@@ -32,7 +33,7 @@ public final class ScanInterpreter {
         }
         int total = result.diamondGenerators.size() + result.emeraldGenerators.size();
         if (total > MANY_GENERATORS) {
-            result.warnings.add(new ScanResult.Warning("AutoSetup-WarnManyGenerators", String.valueOf(total)));
+            result.warnings.add(new ScanResult.Warning(Msg.AUTO_SETUP_WARN_MANY_GENERATORS, String.valueOf(total)));
         }
         return result;
     }
@@ -43,7 +44,7 @@ public final class ScanInterpreter {
                 .thenComparingInt(b -> b.pos().y()).thenComparingInt(b -> b.pos().z()));
         for (ScanData.Bed bed : beds) {
             if (result.team(bed.color()) != null) {
-                result.warnings.add(new ScanResult.Warning("AutoSetup-WarnDuplicateBed", describe(bed.color(), bed.pos())));
+                result.warnings.add(new ScanResult.Warning(Msg.AUTO_SETUP_WARN_DUPLICATE_BED, describe(bed.color(), bed.pos())));
                 continue;
             }
             result.teams.add(new ScanResult.TeamPlan(bed.color(), TeamColor.displayName(bed.color()), bed.pos()));
@@ -68,7 +69,7 @@ public final class ScanInterpreter {
             ScanResult.TeamPlan team = teamFor(sign, result);
             if (team == null) continue;
             if (!assign(team, sign)) {
-                result.warnings.add(new ScanResult.Warning("AutoSetup-WarnDuplicateSign",
+                result.warnings.add(new ScanResult.Warning(Msg.AUTO_SETUP_WARN_DUPLICATE_SIGN,
                         team.name + " " + sign.kind().name().toLowerCase(Locale.ROOT) + " " + sign.pos().x() + " " + sign.pos().y() + " " + sign.pos().z()));
                 continue;
             }
@@ -78,15 +79,15 @@ public final class ScanInterpreter {
 
     private static ScanResult.TeamPlan teamFor(SignMark sign, ScanResult result) {
         if (!sign.team().isEmpty()) {
-            ChatColor color;
+            TeamColorId color;
             try {
                 color = TeamColor.parse(sign.team());
             } catch (IllegalArgumentException e) {
-                result.warnings.add(new ScanResult.Warning("AutoSetup-WarnBadSignTeam", sign.team()));
+                result.warnings.add(new ScanResult.Warning(Msg.AUTO_SETUP_WARN_BAD_SIGN_TEAM, sign.team()));
                 return null;
             }
             ScanResult.TeamPlan team = result.team(color);
-            if (team == null) result.warnings.add(new ScanResult.Warning("AutoSetup-WarnSignTeamMissing", sign.team()));
+            if (team == null) result.warnings.add(new ScanResult.Warning(Msg.AUTO_SETUP_WARN_SIGN_TEAM_MISSING, sign.team()));
             return team;
         }
         ScanResult.TeamPlan best = null;
@@ -99,7 +100,7 @@ public final class ScanInterpreter {
             }
         }
         if (best == null) {
-            result.warnings.add(new ScanResult.Warning("AutoSetup-WarnSignNoTeam",
+            result.warnings.add(new ScanResult.Warning(Msg.AUTO_SETUP_WARN_SIGN_NO_TEAM,
                     sign.pos().x() + " " + sign.pos().y() + " " + sign.pos().z()));
         }
         return best;
@@ -200,7 +201,7 @@ public final class ScanInterpreter {
         return out;
     }
 
-    private static String describe(ChatColor color, Pos pos) {
+    private static String describe(TeamColorId color, Pos pos) {
         return TeamColor.displayName(color) + " " + pos.x() + " " + pos.y() + " " + pos.z();
     }
 }

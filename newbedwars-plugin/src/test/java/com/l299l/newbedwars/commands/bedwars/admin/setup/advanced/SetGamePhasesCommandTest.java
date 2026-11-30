@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.phases.GamePhases;
@@ -11,10 +13,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedConstruction;
+import org.mockito.Mockito;
 
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -60,32 +62,32 @@ class SetGamePhasesCommandTest {
 
     @Test
     void exactIdSetsPhasesAndSaves() {
-        try (MockedConstruction<ArenaDataJson> json = org.mockito.Mockito.mockConstruction(ArenaDataJson.class)) {
+        try (MockedConstruction<ArenaDataJson> json = Mockito.mockConstruction(ArenaDataJson.class)) {
             command.perform(player, new String[]{"setGamePhases", "Squads"}, arena);
             verify(arena).setGamePhases(squads);
             assertEquals(1, json.constructed().size());
             verify(json.constructed().get(0)).save();
         }
-        verify(messages).send(player, "GamePhasesSet", Map.of("/id/", "Squads"));
+        verify(messages).send(player, Msg.GAME_PHASES_SET, RenderContext.of(player).withText("id", "Squads"));
     }
 
     @Test
     void idIsCaseInsensitive() {
-        try (MockedConstruction<ArenaDataJson> json = org.mockito.Mockito.mockConstruction(ArenaDataJson.class)) {
+        try (MockedConstruction<ArenaDataJson> json = Mockito.mockConstruction(ArenaDataJson.class)) {
             command.perform(player, new String[]{"setGamePhases", "sOlO"}, arena);
             verify(arena).setGamePhases(solo);
         }
-        verify(messages).send(player, "GamePhasesSet", Map.of("/id/", "Solo"));
+        verify(messages).send(player, Msg.GAME_PHASES_SET, RenderContext.of(player).withText("id", "Solo"));
     }
 
     @Test
     void unknownIdListsAvailableSorted() {
-        try (MockedConstruction<ArenaDataJson> json = org.mockito.Mockito.mockConstruction(ArenaDataJson.class)) {
+        try (MockedConstruction<ArenaDataJson> json = Mockito.mockConstruction(ArenaDataJson.class)) {
             command.perform(player, new String[]{"setGamePhases", "Nope"}, arena);
             assertTrue(json.constructed().isEmpty());
         }
         verify(arena, never()).setGamePhases(any());
-        verify(messages).send(player, "GamePhasesInvalid", Map.of("/id/", "Nope", "/available/", "Solo, Squads"));
+        verify(messages).send(player, Msg.GAME_PHASES_INVALID, RenderContext.of(player).withText("id", "Nope").withText("available", "Solo, Squads"));
     }
 
     @Test
@@ -93,7 +95,7 @@ class SetGamePhasesCommandTest {
         command.perform(player, new String[]{"setGamePhases"}, arena);
         command.perform(player, new String[]{"setGamePhases", "Solo", "x"}, arena);
         verify(arena, never()).setGamePhases(any());
-        verify(player, org.mockito.Mockito.times(2)).sendMessage("usage:" + command.getSyntax());
+        verify(messages, Mockito.times(2)).sendUsage(player, command.getSyntax());
     }
 
     @Test

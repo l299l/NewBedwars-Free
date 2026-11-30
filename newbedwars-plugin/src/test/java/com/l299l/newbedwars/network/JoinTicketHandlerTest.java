@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.network;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -11,6 +12,7 @@ import com.l299l.newbedwars.common.protocol.payload.JoinTicket;
 import com.l299l.newbedwars.common.protocol.payload.TargetKind;
 import com.l299l.newbedwars.config.Messages;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.Plugin;
@@ -20,8 +22,10 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -61,7 +65,7 @@ class JoinTicketHandlerTest {
         ArenaRegistry.register("duo", duo);
         restarting = false;
         Plugin owner = mock(Plugin.class);
-        when(owner.getLogger()).thenReturn(java.util.logging.Logger.getLogger("test"));
+        when(owner.getLogger()).thenReturn(Logger.getLogger("test"));
         handler = new JoinTicketHandler(owner, messenger, "game1", 10, () -> restarting);
     }
 
@@ -130,7 +134,7 @@ class JoinTicketHandlerTest {
         assertEquals(JoinReject.Reason.FULL, r.reason);
         assertEquals("r1", r.requestId);
         assertEquals("duo", r.arena);
-        verify(messages).send(a, "NetworkJoinRejected");
+        verify(messages).send(a, Msg.NETWORK_JOIN_REJECTED);
         assertTrue(handler.isAwaiting(a), "the timeout still sends them to the lobby if the proxy does not");
     }
 
@@ -181,12 +185,12 @@ class JoinTicketHandlerTest {
         when(running.rejoin(a)).thenReturn(true);
         handler.onTicket(a, new JoinTicket("r9", a.getUniqueId(), TargetKind.REJOIN, null, "run", null, List.of(), 0));
         verify(running).rejoin(a);
-        verify(messages).send(a, "Rejoined");
+        verify(messages).send(a, Msg.REJOINED);
         verifyNoInteractions(messenger);
 
         handler.onTicket(b, new JoinTicket("r10", b.getUniqueId(), TargetKind.REJOIN, null, "run", null, List.of(), 0));
         verify(running, never()).rejoin(b);
-        verify(messages).send(b, "RejoinFailed");
+        verify(messages).send(b, Msg.REJOIN_FAILED);
         ArgumentCaptor<NetMessage> msg = ArgumentCaptor.forClass(NetMessage.class);
         verify(messenger).send(eq(b), msg.capture());
         assertEquals(JoinReject.Reason.OTHER, msg.getValue().payload(JoinReject.class).reason);
@@ -203,7 +207,7 @@ class JoinTicketHandlerTest {
         verifyNoInteractions(messenger);
 
         handler.onTicket(b, new JoinTicket("s2", b.getUniqueId(), TargetKind.SPECTATE, "run", "run", null, List.of(), 0));
-        verify(messages).send(b, "SpectateFailed");
+        verify(messages).send(b, Msg.SPECTATE_FAILED);
         ArgumentCaptor<NetMessage> msg = ArgumentCaptor.forClass(NetMessage.class);
         verify(messenger).send(eq(b), msg.capture());
         assertEquals(JoinReject.Reason.NOT_JOINABLE, msg.getValue().payload(JoinReject.class).reason);
@@ -217,10 +221,10 @@ class JoinTicketHandlerTest {
 
     @Test
     void withoutLocalLobbyTheLobbySendIsRetriedThenGivenUp() {
-        List<Player> sent = new java.util.ArrayList<>();
+        List<Player> sent = new ArrayList<>();
         handler.setLocalLobby(false);
         handler.setSendToLobby(sent::add);
-        when(a.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+        when(a.getGameMode()).thenReturn(GameMode.SPECTATOR);
         handler.hold(a);
         long now = System.currentTimeMillis() + 20_000;
         handler.tick(now);
@@ -229,25 +233,25 @@ class JoinTicketHandlerTest {
         assertEquals(1, sent.size());
         for (int i = 1; i <= JoinTicketHandler.LOBBY_RETRIES + 2; i++) handler.tick(now + i * JoinTicketHandler.LOBBY_RETRY_MILLIS);
         assertEquals(1 + JoinTicketHandler.LOBBY_RETRIES, sent.size());
-        verify(messages, times(1)).send(a, "NetworkNoTicket");
+        verify(messages, times(1)).send(a, Msg.NETWORK_NO_TICKET);
     }
 
     @Test
     void lobbyRetryStopsWhenThePlayerIsNoLongerHiddenOrOffline() {
-        List<Player> sent = new java.util.ArrayList<>();
+        List<Player> sent = new ArrayList<>();
         handler.setLocalLobby(false);
         handler.setSendToLobby(sent::add);
-        when(a.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
-        when(b.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+        when(a.getGameMode()).thenReturn(GameMode.SPECTATOR);
+        when(b.getGameMode()).thenReturn(GameMode.SPECTATOR);
         handler.hold(a);
         handler.hold(b);
         long now = System.currentTimeMillis() + 20_000;
         handler.tick(now);
         assertEquals(2, sent.size());
-        when(a.getGameMode()).thenReturn(org.bukkit.GameMode.SURVIVAL);
+        when(a.getGameMode()).thenReturn(GameMode.SURVIVAL);
         when(b.isOnline()).thenReturn(false);
         handler.tick(now + JoinTicketHandler.LOBBY_RETRY_MILLIS);
-        when(a.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+        when(a.getGameMode()).thenReturn(GameMode.SPECTATOR);
         when(b.isOnline()).thenReturn(true);
         handler.tick(now + 2 * JoinTicketHandler.LOBBY_RETRY_MILLIS);
         assertEquals(2, sent.size());
@@ -255,9 +259,9 @@ class JoinTicketHandlerTest {
 
     @Test
     void withLocalLobbyTheLobbySendIsNotRetried() {
-        List<Player> sent = new java.util.ArrayList<>();
+        List<Player> sent = new ArrayList<>();
         handler.setSendToLobby(sent::add);
-        when(a.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+        when(a.getGameMode()).thenReturn(GameMode.SPECTATOR);
         handler.hold(a);
         long now = System.currentTimeMillis() + 20_000;
         for (int i = 0; i <= JoinTicketHandler.LOBBY_RETRIES; i++) handler.tick(now + i * JoinTicketHandler.LOBBY_RETRY_MILLIS);

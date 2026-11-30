@@ -1,4 +1,4 @@
-![NewBedwars banner: Bedwars plugin for Paper 1.17 to 26.x](https://raw.githubusercontent.com/l299l/NewBedwars-Free/refs/heads/master/assets/banner_main.svg)
+![NewBedwars banner: Bedwars plugin for Paper 1.21.4 to 26.x](https://raw.githubusercontent.com/l299l/NewBedwars-Free/refs/heads/master/assets/banner_main.svg)
 
 <div align="center">
 
@@ -8,7 +8,7 @@
 
 # NewBedwars
 
-A modern, fully configurable Bedwars plugin built from the ground up for **Paper 1.17 – 26.x**. You get the classic Bedwars experience (teams, beds, generators, shops) plus a proper in-game setup system, YAML-driven GUIs, multi-arena support and deep gamerule control. No extra plugins needed.
+A modern, fully configurable Bedwars plugin built from the ground up for **Paper 1.21.4 – 26.x**. You get the classic Bedwars experience (teams, beds, generators, shops) plus a proper in-game setup system, YAML-driven GUIs, multi-arena support and deep gamerule control. No extra plugins needed.
 
 Whether you're running a small survival server and just want a Bedwars minigame, or building a full network, NewBedwars gives you the tools to build polished arenas without a headache.
 
@@ -70,8 +70,9 @@ A lot of free Bedwars plugins make you pick one: simple but bare-bones, or power
 
 ## Requirements
 
-- **Server:** Paper 1.17 – 26.x
-- **Java:** 16 or higher, or whatever your Paper version needs
+- **Server:** Paper 1.21.4 – 26.x
+- **Java:** 21 or higher
+- NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - No other plugins are required. PlaceholderAPI, WorldEdit / FastAsyncWorldEdit and Citizens are optional.
 - For network mode: Velocity 4.x on Java 25, and the same NewBedwars version on every server
 
@@ -232,7 +233,7 @@ NewBedwars has an API with events, so other plugins can hook into it. You can re
 What comes next:
 
 1. **Bug-fix releases** after 2.8-beta only if serious bugs are reported. They fix problems and don't add big features.
-2. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.17 – 26.x), on a single server and on a network.
+2. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.21.4 – 26.x), on a single server and on a network.
 
 Found a bug in a beta? Please [report it](https://github.com/l299l/NewBedwars-Free/issues). Every report brings the stable release closer.
 
@@ -338,4 +339,4 @@ See [LICENSE.txt](https://github.com/l299l/NewBedwars-Free/blob/master/LICENSE.t
 
 ---
 
-**NewBedwars**, developed by **l299l**. Paper 1.17 – 26.x
+**NewBedwars**, developed by **l299l**. Paper 1.21.4 – 26.x

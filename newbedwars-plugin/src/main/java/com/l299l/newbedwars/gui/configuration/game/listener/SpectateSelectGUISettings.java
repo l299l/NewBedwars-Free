@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.configuration.game.listener;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
@@ -37,15 +38,15 @@ public class SpectateSelectGUISettings implements Listener {
         p.closeInventory();
 
         if (target.status() != GameStatus.playing && target.status() != GameStatus.ending) {
-            msg.send(p, "ArenaNotRunningForSpectate");
+            msg.send(p, Msg.ARENA_NOT_RUNNING_FOR_SPECTATE);
             return;
         }
         if (target.getGamerules() == null || !target.getGamerules().AllowSpectators) {
-            msg.send(p, "SpectatingDisabled");
+            msg.send(p, Msg.SPECTATING_DISABLED);
             return;
         }
         if (!target.joinAsSpectator(p)) {
-            msg.send(p, "SpectateFailed");
+            msg.send(p, Msg.SPECTATE_FAILED);
         }
     }
 }

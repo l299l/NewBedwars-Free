@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.commands.bedwars;
 
+import com.l299l.newbedwars.text.TextRenderer;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
@@ -148,7 +151,7 @@ public class MainCommand implements TabExecutor {
                 }
             } else {
                 if (!canSetup(p)) {
-                    msg.send(p, "NoPermissions");
+                    msg.send(p, Msg.NO_PERMISSIONS);
                     return true;
                 }
                 subCmd(setupCommandsFor(setupMode), args, p, true, false, true);
@@ -179,12 +182,12 @@ public class MainCommand implements TabExecutor {
             }
         }
         if (consoleCommands.isEmpty()) {
-            sender.sendMessage(msg.getMsgToConsole("OnlyPlayer"));
+            sender.sendMessage(msg.getMsgToConsole(Msg.ONLY_PLAYER));
             return;
         }
         String names = consoleCommands.stream().map(SubCommand::getName).sorted(String.CASE_INSENSITIVE_ORDER)
                 .collect(Collectors.joining(", "));
-        sender.sendMessage(msg.getMsgToConsole("ConsoleCommands").replace("/commands/", names));
+        sender.sendMessage(TextRenderer.render(msg.rawText(null, null, Msg.CONSOLE_COMMANDS), RenderContext.server().withText("commands", names)));
     }
 
     private List<String> consoleTabComplete(CommandSender sender, String[] args) {
@@ -404,7 +407,7 @@ public class MainCommand implements TabExecutor {
         for (SubCommand subCommand : sub) {
             if (args[0].equalsIgnoreCase(subCommand.getName())) {
                 if (restricted && !addonAllowed(p, subCommand, set)) {
-                    msg.send(p, "NoPermissions");
+                    msg.send(p, Msg.NO_PERMISSIONS);
                     return true;
                 }
                 if (set) {
@@ -491,7 +494,7 @@ public class MainCommand implements TabExecutor {
         World world = player.getWorld();
         IArena arena = ArenaRegistry.byWorld(world);
         if (arena == null) {
-            msg.send(player, "NotInArena");
+            msg.send(player, Msg.NOT_IN_ARENA);
         }
         return arena;
     }

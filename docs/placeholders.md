@@ -1,6 +1,6 @@
 # PlaceholderAPI placeholders
 
-If PlaceholderAPI is installed, all of the placeholders below become available under the prefix `%newbedwars_<placeholder>%`.
+If PlaceholderAPI is installed, all of the placeholders below become available under the prefix `%newbedwars_<placeholder>%`. Placeholders that contain colours (team names, tab list text) return them as colour codes that other plugins can show.
 
 ## In-game (per player)
 
@@ -10,7 +10,7 @@ If PlaceholderAPI is installed, all of the placeholders below become available u
 | `%newbedwars_group%` | Group of the arena the player is in, or `""` |
 | `%newbedwars_status%` | Game status: `waiting` / `starting` / `playing` / `ending` / `restarting`, or `lobby` |
 | `%newbedwars_team%` | Team name (the display name when an addon set one), or `""` |
-| `%newbedwars_team_color%` | Team ChatColor code, or `""` |
+| `%newbedwars_team_color%` | Team colour as a colour code (hex colours as a full hex code), or `""` |
 | `%newbedwars_picked_team%` | Coloured name of the team the player picked in the waiting lobby, or `""` when not picked or after the game started (use `%newbedwars_team%` during the game) |
 | `%newbedwars_kills%` | Kills in the current game |
 | `%newbedwars_deaths%` | Deaths in the current game |
@@ -26,6 +26,9 @@ If PlaceholderAPI is installed, all of the placeholders below become available u
 | `%newbedwars_in_arena%` | `true` when the player is in an arena (as player or spectator) |
 | `%newbedwars_team_colored%` | Team name in the team colour, or `""` |
 | `%newbedwars_team_short%` | First letter of the team name, or `""` |
+| `%newbedwars_team_name%` | Same as `%newbedwars_team%`, or `""` |
+| `%newbedwars_team_hex%` | Team colour as `#RRGGBB` (from `teams.yml`), or `""` |
+| `%newbedwars_team_global_name%` | The global name of the team's colour from `teams.yml` (`Name`, in the team colour or gradient), or `""` |
 | `%newbedwars_team_players%` | Players in the player's team |
 | `%newbedwars_team_alive%` | `true` while the player's team is not eliminated |
 | `%newbedwars_team_bed%` | `alive` / `destroyed` (bed of the player's team), or `""` |
@@ -55,6 +58,25 @@ Work without a player.
 | `%newbedwars_total_players%` | Players in all enabled arenas |
 | `%newbedwars_total_arenas%` | Enabled arenas |
 | `%newbedwars_arenas_waiting%`, `%newbedwars_arenas_playing%` | Arenas in waiting/starting and in playing/ending |
+
+## Built-in text placeholders
+
+The placeholders that also work in scoreboards, tab lists, boss bars, holograms and language files (as `{name}` or `/name/`, upper/lower case and `_` ignored) are available as `%newbedwars_<name>%` too, for the player who is asked and the arena they are in. Addon placeholders registered through the addon API work the same way. When a name exists in the tables above, the table wins.
+
+| Placeholder | Description |
+|---|---|
+| `%newbedwars_server%` | Server id in network mode, otherwise `ServerName` |
+| `%newbedwars_online%` | Players online |
+| `%newbedwars_date%`, `%newbedwars_datetime%` | Current date / date and time |
+| `%newbedwars_player%` | Name of the player |
+| `%newbedwars_ping%`, `%newbedwars_health%` | Ping in ms / health |
+| `%newbedwars_language%` | Language code of the player |
+| `%newbedwars_player.stats.kills%`, `%newbedwars_player.stats.final_kills%`, `%newbedwars_player.stats.beds_broken%` | Kills, final kills and beds broken in the current game |
+| `%newbedwars_arena_name%` | Same as `%newbedwars_arena%` |
+| `%newbedwars_currentPhase%` | Name of the current phase |
+| `%newbedwars_time%` | Time until the next phase (formatted) |
+
+In scoreboards, tab lists, boss bars and messages the team ones are written `{teamColor}`, `{teamName}`, `{teamColored}`, `{teamShort}`, `{teamHex}`, `{teamGlobalName}` and `{teamPlayers}`. The colour ones (`{teamColor}`, `{teamColored}`, `{teamGlobalName}`) follow the team's colour or gradient from [`teams.yml`](configuration.md#team-names-and-colors).
 
 ## Lifetime stats (per player)
 

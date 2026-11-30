@@ -1,5 +1,24 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.api.bossbar.BossBarService;
+import com.l299l.newbedwars.api.display.BelowNameService;
+import com.l299l.newbedwars.api.display.NametagService;
+import com.l299l.newbedwars.api.events.LeaveReason;
+import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
+import com.l299l.newbedwars.api.game.GameControl;
+import com.l299l.newbedwars.api.game.JoinResult;
+import com.l299l.newbedwars.api.maintenance.ArenaMaintenance;
+import com.l299l.newbedwars.api.mode.ModeService;
+import com.l299l.newbedwars.api.scoreboard.ScoreboardService;
+import com.l299l.newbedwars.api.shop.ShopEditor;
+import com.l299l.newbedwars.api.tablist.TablistService;
+import com.l299l.newbedwars.api.text.TextPlaceholder;
+import com.l299l.newbedwars.api.text.TextService;
+import com.l299l.newbedwars.api.view.NetworkArenaView;
+import com.l299l.newbedwars.api.view.NetworkMode;
+import com.l299l.newbedwars.api.view.PartyView;
+import com.l299l.newbedwars.apiimpl.view.ApiParty;
+import com.l299l.newbedwars.apiimpl.view.ApiPlayerStats;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.apiimpl.view.ApiArena;
 import com.l299l.newbedwars.apiimpl.edit.ApiEditor;
@@ -15,11 +34,25 @@ import com.l299l.newbedwars.api.command.CommandContext;
 import com.l299l.newbedwars.api.registry.PhaseActionHandler;
 import com.l299l.newbedwars.api.registry.ShopLogic;
 import com.l299l.newbedwars.api.registry.UpgradeDefinition;
+import com.l299l.newbedwars.arena.join.ArenaJoinService;
 import com.l299l.newbedwars.arena.phases.PhaseActionRegistry;
 import com.l299l.newbedwars.arena.player.inventory.ArmorTier;
 import com.l299l.newbedwars.arena.shops.Upgrade;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogicRegistry;
 import com.l299l.newbedwars.commands.bedwars.MainCommand;
+import com.l299l.newbedwars.config.Languages;
+import com.l299l.newbedwars.config.MessageChannel;
+import com.l299l.newbedwars.config.data.DataManager;
+import com.l299l.newbedwars.network.NetworkManager;
+import com.l299l.newbedwars.parties.Party;
+import com.l299l.newbedwars.parties.PartyManager;
+import com.l299l.newbedwars.player.LobbyService;
+import com.l299l.newbedwars.player.PlayerManager;
+import com.l299l.newbedwars.player.PlayerProfile;
+import com.l299l.newbedwars.player.PlayerStats;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.text.TextRenderer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
@@ -50,6 +83,7 @@ import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
@@ -64,10 +98,13 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     private final ApiPlaceholders placeholders = new ApiPlaceholders(registrations);
     private final ApiScoreboards scoreboards = new ApiScoreboards();
     private final ApiBossBars bossBars = new ApiBossBars(registrations);
+    private final ApiText text = new ApiText(registrations, messages);
+    private final ApiNametags nametags = new ApiNametags(registrations);
+    private final ApiBelowNames belowNames = new ApiBelowNames(registrations);
 
     @Override
     public String getVersion() {
-        return NewBedwars.plugin.getDescription().getVersion();
+        return NewBedwars.plugin.getPluginMeta().getVersion();
     }
 
     @Override
@@ -100,86 +137,101 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     }
 
     @Override
-    public com.l299l.newbedwars.api.view.NetworkMode getNetworkMode() {
-        return com.l299l.newbedwars.network.NetworkManager.mode();
+    public NetworkMode getNetworkMode() {
+        return NetworkManager.mode();
     }
 
     @Override
-    public Collection<com.l299l.newbedwars.api.view.NetworkArenaView> getNetworkArenas() {
-        com.l299l.newbedwars.network.NetworkManager network = com.l299l.newbedwars.network.NetworkManager.get();
-        if (network == null) return java.util.List.of();
-        return java.util.List.copyOf(network.getRemoteArenas().all());
+    public Collection<NetworkArenaView> getNetworkArenas() {
+        NetworkManager network = NetworkManager.get();
+        if (network == null) return List.of();
+        return List.copyOf(network.getRemoteArenas().all());
     }
 
     @Override
     public Optional<String> getServerId() {
-        com.l299l.newbedwars.network.NetworkManager network = com.l299l.newbedwars.network.NetworkManager.get();
+        NetworkManager network = NetworkManager.get();
         return network == null ? Optional.empty() : Optional.of(network.getServerId());
     }
 
-    private static com.l299l.newbedwars.network.NetworkManager lobby() {
-        com.l299l.newbedwars.network.NetworkManager network = com.l299l.newbedwars.network.NetworkManager.get();
-        return network != null && com.l299l.newbedwars.network.NetworkManager.isLobby() ? network : null;
+    private static NetworkManager lobby() {
+        NetworkManager network = NetworkManager.get();
+        return network != null && NetworkManager.isLobby() ? network : null;
     }
 
     @Override
     public boolean requestNetworkJoin(Player player, String target) {
-        com.l299l.newbedwars.network.NetworkManager network = lobby();
+        NetworkManager network = lobby();
         return network != null && player != null && network.requestJoinByName(player, target);
     }
 
     @Override
     public boolean requestNetworkRejoin(Player player) {
-        com.l299l.newbedwars.network.NetworkManager network = lobby();
+        NetworkManager network = lobby();
         return network != null && player != null && network.requestRejoin(player);
     }
 
     @Override
-    public Optional<com.l299l.newbedwars.api.view.NetworkArenaView> getNetworkRejoin(Player player) {
-        com.l299l.newbedwars.network.NetworkManager network = lobby();
+    public Optional<NetworkArenaView> getNetworkRejoin(Player player) {
+        NetworkManager network = lobby();
         if (network == null || player == null) return Optional.empty();
         return Optional.ofNullable(network.findRejoin(player));
     }
 
     @Override
-    public com.l299l.newbedwars.api.view.PlayerStatsView getStats(String playerName) {
-        com.l299l.newbedwars.player.PlayerStats s = playerName == null || NewBedwars.plugin.getPlayerManager() == null
+    public PlayerStatsView getStats(String playerName) {
+        PlayerStats s = playerName == null || NewBedwars.plugin.getPlayerManager() == null
                 ? null : NewBedwars.plugin.getPlayerManager().getStats(playerName);
-        return new com.l299l.newbedwars.apiimpl.view.ApiPlayerStats(s == null ? com.l299l.newbedwars.player.PlayerStats.empty() : s);
+        return new ApiPlayerStats(s == null ? PlayerStats.empty() : s);
     }
 
     @Override
-    public com.l299l.newbedwars.api.game.GameControl getGameControl() {
+    public GameControl getGameControl() {
         return gameControl;
     }
 
     @Override
-    public com.l299l.newbedwars.api.shop.ShopEditor getShop() {
+    public ShopEditor getShop() {
         return shopEditor;
     }
 
     @Override
-    public com.l299l.newbedwars.api.mode.ModeService getModes() {
+    public ModeService getModes() {
         return modeService;
     }
 
     @Override
-    public com.l299l.newbedwars.api.tablist.TablistService getTablists() {
+    public TablistService getTablists() {
         return tablists;
     }
 
     @Override
-    public com.l299l.newbedwars.api.scoreboard.ScoreboardService getScoreboards() {
+    public ScoreboardService getScoreboards() {
         return scoreboards;
     }
 
     @Override
-    public com.l299l.newbedwars.api.bossbar.BossBarService getBossBars() {
+    public BossBarService getBossBars() {
         return bossBars;
     }
 
     @Override
-    public void registerPlaceholder(Plugin owner, String name, com.l299l.newbedwars.api.text.TextPlaceholder placeholder) {
+    public TextService getText() {
+        return text;
+    }
+
+    @Override
+    public NametagService getNametags() {
+        return nametags;
+    }
+
+    @Override
+    public BelowNameService getBelowNames() {
+        return belowNames;
+    }
+
+    @Override
+    public void registerPlaceholder(Plugin owner, String name, TextPlaceholder placeholder) {
         placeholders.register(owner, name, placeholder);
     }
 
@@ -222,7 +274,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     }
 
     @Override
-    public com.l299l.newbedwars.api.maintenance.ArenaMaintenance getMaintenance() {
+    public ArenaMaintenance getMaintenance() {
         return maintenance;
     }
 
@@ -319,24 +371,24 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     }
 
     @Override
-    public com.l299l.newbedwars.api.view.PlayerStatsView getStats(java.util.UUID player) {
-        com.l299l.newbedwars.player.PlayerStats s = player == null || NewBedwars.plugin.getPlayerManager() == null
+    public PlayerStatsView getStats(UUID player) {
+        PlayerStats s = player == null || NewBedwars.plugin.getPlayerManager() == null
                 ? null : NewBedwars.plugin.getPlayerManager().getStats(player);
-        return new com.l299l.newbedwars.apiimpl.view.ApiPlayerStats(s == null ? com.l299l.newbedwars.player.PlayerStats.empty() : s);
+        return new ApiPlayerStats(s == null ? PlayerStats.empty() : s);
     }
 
     @Override
-    public CompletableFuture<Optional<com.l299l.newbedwars.api.view.PlayerStatsView>> loadStats(java.util.UUID player) {
+    public CompletableFuture<Optional<PlayerStatsView>> loadStats(UUID player) {
         return stats.load(player);
     }
 
     @Override
-    public void addStat(java.util.UUID player, String name, StatType stat, int amount) {
+    public void addStat(UUID player, String name, StatType stat, int amount) {
         if (player == null) throw new IllegalArgumentException("player is null");
-        com.l299l.newbedwars.player.PlayerStats delta = ApiStats.delta(stat, amount);
+        PlayerStats delta = ApiStats.delta(stat, amount);
         if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("addStat must be called on the server thread");
-        com.l299l.newbedwars.player.PlayerManager pm = NewBedwars.plugin.getPlayerManager();
-        com.l299l.newbedwars.config.data.DataManager data = NewBedwars.plugin.getDataManager();
+        PlayerManager pm = NewBedwars.plugin.getPlayerManager();
+        DataManager data = NewBedwars.plugin.getDataManager();
         boolean sql = data != null && data.getPlayerDataSql() != null;
         String known = name == null || name.isBlank() ? pm.nameOf(player) : name;
         if (!sql || Bukkit.getPlayer(player) != null || pm.getAllStats().containsKey(player)) {
@@ -366,17 +418,17 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     }
 
     @Override
-    public com.l299l.newbedwars.api.game.JoinResult join(Player player, ArenaView arena) {
+    public JoinResult join(Player player, ArenaView arena) {
         if (player == null) throw new IllegalArgumentException("player is null");
         requireMainThread("join");
-        return com.l299l.newbedwars.arena.join.ArenaJoinService.joinAsAddon(player, local(arena));
+        return ArenaJoinService.joinAsAddon(player, local(arena));
     }
 
     @Override
-    public com.l299l.newbedwars.api.game.JoinResult spectate(Player player, ArenaView arena) {
+    public JoinResult spectate(Player player, ArenaView arena) {
         if (player == null) throw new IllegalArgumentException("player is null");
         requireMainThread("spectate");
-        return com.l299l.newbedwars.arena.join.ArenaJoinService.spectate(player, local(arena));
+        return ArenaJoinService.spectate(player, local(arena));
     }
 
     @Override
@@ -385,7 +437,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
         requireMainThread("leave");
         IArena arena = arenaOf(player);
         if (arena == null) return false;
-        arena.leave(player, com.l299l.newbedwars.api.events.LeaveReason.COMMAND);
+        arena.leave(player, LeaveReason.COMMAND);
         return true;
     }
 
@@ -394,42 +446,47 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
         if (player == null) return false;
         requireMainThread("sendToLobby");
         if (leave(player)) return true;
-        return com.l299l.newbedwars.player.LobbyService.sendToLobby(player,
-                com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent.Reason.ADDON);
+        return LobbyService.sendToLobby(player,
+                PlayerSendToLobbyEvent.Reason.ADDON);
     }
 
     @Override
-    public Optional<com.l299l.newbedwars.api.view.PartyView> getParty(Player player) {
-        com.l299l.newbedwars.parties.PartyManager pm = NewBedwars.plugin.getPartyManager();
+    public Optional<PartyView> getParty(Player player) {
+        PartyManager pm = NewBedwars.plugin.getPartyManager();
         if (player == null || pm == null) return Optional.empty();
-        com.l299l.newbedwars.parties.Party party = pm.getParty(player);
-        return party == null ? Optional.empty() : Optional.of(new com.l299l.newbedwars.apiimpl.view.ApiParty(pm, party));
+        Party party = pm.getParty(player);
+        return party == null ? Optional.empty() : Optional.of(new ApiParty(pm, party));
     }
 
-    private static com.l299l.newbedwars.config.Language languageOf(Player player) {
-        com.l299l.newbedwars.player.PlayerManager pm = NewBedwars.plugin.getPlayerManager();
-        com.l299l.newbedwars.player.PlayerProfile profile = player == null || pm == null ? null : pm.getPlayer(player.getUniqueId());
-        return profile == null || profile.language() == null ? com.l299l.newbedwars.config.Language.English : profile.language();
+    private static String languageOf(Player player) {
+        PlayerManager pm = NewBedwars.plugin.getPlayerManager();
+        PlayerProfile profile = player == null || pm == null ? null : pm.getPlayer(player.getUniqueId());
+        return profile == null || profile.language() == null ? Languages.ENGLISH : profile.language();
     }
 
     @Override
     public String getLanguage(Player player) {
-        return languageOf(player).getCode();
+        return languageOf(player);
     }
 
     @Override
     public String getMessage(Player player, String key) {
         if (key == null) return "";
-        com.l299l.newbedwars.config.Language language = languageOf(player);
+        String language = languageOf(player);
         String addon = messages.find(language, key);
-        if (addon != null) return addon;
+        if (addon != null) {
+            return TextOut.legacy(TextRenderer.render(
+                    MessageChannel.parse(addon).body(),
+                    RenderContext.of(player)));
+        }
         return NewBedwars.plugin.getMessages().getMsg(language, key);
     }
 
     @Override
     public void registerMessages(Plugin owner, String language, Map<String, String> texts) {
-        com.l299l.newbedwars.config.Language lang = language == null ? null : com.l299l.newbedwars.config.Language.fromCode(language.trim());
-        if (lang == null) throw new IllegalArgumentException("unknown language " + language + " (use en, pl, de, es, fr or ru)");
+        String lang = language == null ? null : Languages.resolve(language);
+        if (lang == null) throw new IllegalArgumentException("unknown language " + language + " (use "
+                + String.join(", ", Languages.codes()) + ")");
         messages.register(owner, lang, texts);
         registrations.add(owner, () -> messages.release(owner));
     }

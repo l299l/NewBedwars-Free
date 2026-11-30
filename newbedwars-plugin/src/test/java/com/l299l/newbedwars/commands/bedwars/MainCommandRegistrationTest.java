@@ -1,11 +1,15 @@
 package com.l299l.newbedwars.commands.bedwars;
 
+import com.l299l.newbedwars.api.command.AddonCommand;
+import com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.setup.Setup;
 import com.l299l.newbedwars.config.Messages;
+import net.kyori.adventure.text.Component;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.command.Command;
@@ -124,7 +128,7 @@ class MainCommandRegistrationTest {
 
         main.onCommand(console, bw, "bw", new String[]{"lobbyonly"});
         verify(lobbyOnly, never()).performConsole(any(), any());
-        verify(console).sendMessage((String) any());
+        verify(console).sendMessage((Component) any());
 
         assertEquals(List.of("trim"), main.onTabComplete(console, bw, "bw", new String[]{"t"}));
         assertEquals(List.of("arena"), main.onTabComplete(console, bw, "bw", new String[]{"trim", "ar"}));
@@ -139,8 +143,8 @@ class MainCommandRegistrationTest {
         assertDoesNotThrow(() -> main.register(command("temp"), MainCommand.Context.LOBBY));
     }
 
-    private com.l299l.newbedwars.api.command.AddonCommand addon(String name, String permission) {
-        com.l299l.newbedwars.api.command.AddonCommand addon = mock(com.l299l.newbedwars.api.command.AddonCommand.class);
+    private AddonCommand addon(String name, String permission) {
+        AddonCommand addon = mock(AddonCommand.class);
         when(addon.getName()).thenReturn(name);
         when(addon.permission()).thenReturn(permission);
         when(addon.tabComplete(any(), any())).thenReturn(List.of("opt"));
@@ -157,15 +161,15 @@ class MainCommandRegistrationTest {
 
     @Test
     void addonLobbyAdminCommandNeedsAdminOrItsOwnPermission() {
-        com.l299l.newbedwars.api.command.AddonCommand addon = addon("addonadmin", "myaddon.use");
-        main.register(new com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
+        AddonCommand addon = addon("addonadmin", "myaddon.use");
+        main.register(new ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
         Command bw = mock(Command.class);
         String[] args = {"addonadmin"};
 
         Player updater = playerWith("newbedwars.bw.update");
         main.onCommand(updater, bw, "bw", args);
         verify(addon, never()).perform(any(), any(), any());
-        verify(NewBedwars.plugin.getMessages()).send(updater, "NoPermissions");
+        verify(NewBedwars.plugin.getMessages()).send(updater, Msg.NO_PERMISSIONS);
         assertFalse(main.onTabComplete(updater, bw, "bw", new String[]{"addon"}).contains("addonadmin"));
         assertTrue(main.onTabComplete(updater, bw, "bw", new String[]{"addonadmin", ""}).isEmpty());
 
@@ -183,8 +187,8 @@ class MainCommandRegistrationTest {
 
     @Test
     void addonAdminCommandWithoutPermissionIsAdminOnly() {
-        com.l299l.newbedwars.api.command.AddonCommand addon = addon("adminonly", null);
-        main.register(new com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
+        AddonCommand addon = addon("adminonly", null);
+        main.register(new ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
         Command bw = mock(Command.class);
         Player updater = playerWith("newbedwars.bw.update");
         main.onCommand(updater, bw, "bw", new String[]{"adminonly"});

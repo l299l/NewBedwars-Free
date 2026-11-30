@@ -8,8 +8,21 @@ import org.bukkit.entity.EntityType;
 public interface TeamEditor {
     String getName();
 
-    /** @param color a color, not a format code like {@code BOLD} */
+    /**
+     * @param color a color, not a format code like {@code BOLD}
+     * @deprecated use {@link #setColorId(String)}; will be removed in 3.0.0
+     */
+    @Deprecated(since = "2.9-beta")
     void setColor(ChatColor color);
+
+    /**
+     * Sets the team color.
+     *
+     * @param colorId a vanilla color name such as {@code RED} or {@code LIGHT_PURPLE}, any capitalization
+     * @throws IllegalArgumentException for an unknown color
+     * @since 2.9-beta
+     */
+    void setColorId(String colorId);
 
     /**
      * Sets the name players see for this team, e.g. {@code "Lime"} after {@link #setColor} gave the team

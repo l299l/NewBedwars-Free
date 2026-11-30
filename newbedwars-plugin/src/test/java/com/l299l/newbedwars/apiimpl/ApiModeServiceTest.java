@@ -1,9 +1,12 @@
 package com.l299l.newbedwars.apiimpl;
 
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.api.mode.ArenaModeInfo;
 import com.l299l.newbedwars.api.mode.EditResult;
+import com.l299l.newbedwars.api.mode.GeneratorConfigInfo;
 import com.l299l.newbedwars.api.mode.ModeInfo;
 import com.l299l.newbedwars.api.mode.ModeResult;
+import com.l299l.newbedwars.api.mode.PhaseInfo;
 import com.l299l.newbedwars.api.mode.PhaseListInfo;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -18,18 +21,33 @@ import com.l299l.newbedwars.config.data.json.arenas.ArenaDataJson;
 import com.l299l.newbedwars.config.properties.GameMode;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.gui.GUIManager;
+import com.l299l.newbedwars.gui.GUISave;
+import com.l299l.newbedwars.scoreboard.ScoreboardManager;
+import com.l299l.newbedwars.tablist.TablistConfig;
+import com.l299l.newbedwars.tablist.TablistManager;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentMatchers;
 import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
+import org.yaml.snakeyaml.LoaderOptions;
+import org.yaml.snakeyaml.Yaml;
+import org.yaml.snakeyaml.constructor.SafeConstructor;
 
+import java.io.StringReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -51,8 +69,8 @@ class ApiModeServiceTest {
     private NewBedwars plugin;
     private GUIManager guis;
 
-    @org.junit.jupiter.api.io.TempDir
-    java.nio.file.Path dir;
+    @TempDir
+    Path dir;
 
     @BeforeEach
     void setUp() {
@@ -62,7 +80,7 @@ class ApiModeServiceTest {
         guis = mock(GUIManager.class);
         when(plugin.getGuiManager()).thenReturn(guis);
         when(plugin.getDataFolder()).thenReturn(dir.toFile());
-        when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+        when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
         NewBedwars.plugin = plugin;
         savedModes = Properties.Modes;
         savedPhases = Properties.GamePhases;
@@ -138,7 +156,7 @@ class ApiModeServiceTest {
         mode("Free", null, null, 0, 0);
         when(arena.status()).thenReturn(GameStatus.playing);
         assertEquals(ModeResult.Code.BUSY, ApiModeService.apply("castle", "Free").code());
-        verify(arena, never()).setMaxInTeam(org.mockito.ArgumentMatchers.anyInt());
+        verify(arena, never()).setMaxInTeam(ArgumentMatchers.anyInt());
     }
 
     @Test
@@ -190,17 +208,17 @@ class ApiModeServiceTest {
         when(other.getTeams()).thenReturn(Map.of());
         ArenaRegistry.register("Aqua", other);
 
-        List<com.l299l.newbedwars.api.mode.ArenaModeInfo> list = ApiModeService.arenaModes();
+        List<ArenaModeInfo> list = ApiModeService.arenaModes();
 
-        assertEquals(List.of("Aqua", "castle"), list.stream().map(com.l299l.newbedwars.api.mode.ArenaModeInfo::arena).toList());
-        assertEquals(new com.l299l.newbedwars.api.mode.ArenaModeInfo("Aqua", false, null, null, null, null, 0, 0), list.get(0));
-        assertEquals(new com.l299l.newbedwars.api.mode.ArenaModeInfo("castle", true, "Solo", "Solo", "exampleShop", "upgradeSolo", 1, 2), list.get(1));
+        assertEquals(List.of("Aqua", "castle"), list.stream().map(ArenaModeInfo::arena).toList());
+        assertEquals(new ArenaModeInfo("Aqua", false, null, null, null, null, 0, 0), list.get(0));
+        assertEquals(new ArenaModeInfo("castle", true, "Solo", "Solo", "exampleShop", "upgradeSolo", 1, 2), list.get(1));
     }
 
     private void loadBundled() throws Exception {
-        String text = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/modes.yml"));
-        java.nio.file.Files.writeString(dir.resolve("modes.yml"), text);
-        Map<String, Object> root = new org.yaml.snakeyaml.Yaml(new org.yaml.snakeyaml.constructor.SafeConstructor(new org.yaml.snakeyaml.LoaderOptions())).load(text);
+        String text = Files.readString(Path.of("src/main/resources/modes.yml"));
+        Files.writeString(dir.resolve("modes.yml"), text);
+        Map<String, Object> root = new Yaml(new SafeConstructor(new LoaderOptions())).load(text);
         ModesFile.use(root, root);
         Properties.reloadModes();
     }
@@ -219,7 +237,7 @@ class ApiModeServiceTest {
         levelings.put("Solo", mock(GeneratorLeveling.class));
         assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(info("Fun", "Solo", "Default", 3, 6))).code());
         assertEquals(new GameMode("Fun", "Solo", "Default", null, null, 3, 6), Properties.Modes.get("Fun"));
-        assertTrue(java.nio.file.Files.readString(dir.resolve("modes.yml")).contains("#   Generators  - generator config ID"));
+        assertTrue(Files.readString(dir.resolve("modes.yml")).contains("#   Generators  - generator config ID"));
 
         assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(info("fUN", null, null, 0, 0))).code());
         assertEquals(1, Properties.Modes.keySet().stream().filter(k -> k.equalsIgnoreCase("fun")).count());
@@ -233,7 +251,7 @@ class ApiModeServiceTest {
     @Test
     void saveModeRejectsBadInput() throws Exception {
         loadBundled();
-        when(guis.getGui("shop")).thenReturn(mock(com.l299l.newbedwars.gui.GUISave.class));
+        when(guis.getGui("shop")).thenReturn(mock(GUISave.class));
         for (String id : new String[]{null, "", "a b", "x".repeat(33), "true", "-", "a:b"}) {
             assertEquals(EditResult.Code.INVALID, run(ModeEdits.saveMode(info(id, null, null, 0, 0))).code(), String.valueOf(id));
         }
@@ -248,9 +266,9 @@ class ApiModeServiceTest {
     }
 
     private void withTablists() {
-        when(plugin.getTablistManager()).thenReturn(new com.l299l.newbedwars.tablist.TablistManager(
-                com.l299l.newbedwars.tablist.TablistConfig.parse(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(
-                        new java.io.StringReader("Layouts:\n  Default:\n    Playing:\n      Header: [a]\n  Fancy:\n    Playing:\n      Header: [b]\n")), null), null));
+        when(plugin.getTablistManager()).thenReturn(new TablistManager(
+                TablistConfig.parse(YamlConfiguration.loadConfiguration(
+                        new StringReader("Layouts:\n  Default:\n    Playing:\n      Header: [a]\n  Fancy:\n    Playing:\n      Header: [b]\n")), null), null));
     }
 
     @Test
@@ -259,10 +277,46 @@ class ApiModeServiceTest {
         withTablists();
         assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 0, 0, false, "fancy"))).code());
         assertEquals("Fancy", Properties.Modes.get("Fun").tablist());
-        assertTrue(java.nio.file.Files.readString(dir.resolve("modes.yml")).contains("Tablist: \"Fancy\""));
+        assertTrue(Files.readString(dir.resolve("modes.yml")).contains("Tablist: \"Fancy\""));
         assertEquals("Fancy", ApiModeService.modes().stream().filter(m -> m.id().equals("Fun")).findFirst().orElseThrow().tablist());
         assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(info("Fun", null, null, 0, 0))).code());
         assertNull(Properties.Modes.get("Fun").tablist());
+    }
+
+    private void withScoreboards() {
+        ScoreboardManager boards = mock(ScoreboardManager.class);
+        when(boards.find(any())).thenAnswer(inv -> "lobby".equalsIgnoreCase(inv.getArgument(0)) ? "Lobby"
+                : "game".equalsIgnoreCase(inv.getArgument(0)) ? "Game" : null);
+        when(plugin.getScoreboardManager()).thenReturn(boards);
+    }
+
+    @Test
+    void modeScoreboardsRoundTripAndSurviveAnEditThatKeepsThem() throws Exception {
+        loadBundled();
+        withScoreboards();
+        ModeInfo fun = new ModeInfo("Fun", null, null, null, null, 2, 0, false, null, Map.of("waiting", "lobby", "InGame", "GAME"));
+        assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(fun)).code());
+        assertEquals(Map.of("Waiting", "Lobby", "InGame", "Game"), Properties.Modes.get("Fun").scoreboards());
+        String file = Files.readString(dir.resolve("modes.yml"));
+        assertTrue(file.contains("Scoreboards:"));
+        assertTrue(file.contains("Waiting: \"Lobby\""));
+        ModeInfo listed = ApiModeService.modes().stream().filter(m -> m.id().equals("Fun")).findFirst().orElseThrow();
+        assertEquals(Map.of("Waiting", "Lobby", "InGame", "Game"), listed.getScoreboards());
+        assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 3, 0, false, null, listed.scoreboards()))).code());
+        assertEquals(Map.of("Waiting", "Lobby", "InGame", "Game"), Properties.Modes.get("Fun").scoreboards());
+        assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(info("Fun", null, null, 3, 0))).code());
+        assertTrue(Properties.Modes.get("Fun").scoreboards().isEmpty());
+    }
+
+    @Test
+    void modeWithUnknownScoreboardOrStateIsInvalid() throws Exception {
+        loadBundled();
+        withScoreboards();
+        EditResult result = run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 0, 0, false, null,
+                Map.of("Waiting", "Nope", "Lobby", "game"))));
+        assertEquals(EditResult.Code.INVALID, result.code());
+        assertEquals(2, result.problems().size());
+        assertFalse(Properties.Modes.containsKey("Fun"));
     }
 
     @Test
@@ -291,12 +345,12 @@ class ApiModeServiceTest {
         run(ModeEdits.saveMode(info("Fun", null, null, 2, 0)));
         assertEquals(EditResult.Code.OK, run(ModeEdits.deleteMode("FUN")).code());
         assertFalse(Properties.Modes.containsKey("Fun"));
-        assertFalse(java.nio.file.Files.readString(dir.resolve("modes.yml")).contains("Fun:"));
+        assertFalse(Files.readString(dir.resolve("modes.yml")).contains("Fun:"));
     }
 
     private static PhaseListInfo list(String id, String... actions) {
-        return new PhaseListInfo(id, List.of(new com.l299l.newbedwars.api.mode.PhaseInfo("One", 60, List.of(actions)),
-                new com.l299l.newbedwars.api.mode.PhaseInfo("End", 0, List.of("GAME_END:DRAW"))));
+        return new PhaseListInfo(id, List.of(new PhaseInfo("One", 60, List.of(actions)),
+                new PhaseInfo("End", 0, List.of("GAME_END:DRAW"))));
     }
 
     @Test
@@ -317,7 +371,7 @@ class ApiModeServiceTest {
         assertTrue(bad.problems().get(0).contains("NOPE:1"));
         assertEquals(EditResult.Code.INVALID, run(ModeEdits.savePhaseList(new PhaseListInfo("Empty", List.of()))).code());
         assertEquals(EditResult.Code.INVALID, run(ModeEdits.savePhaseList(new PhaseListInfo("Neg",
-                List.of(new com.l299l.newbedwars.api.mode.PhaseInfo("A", -1, List.of()))))).code());
+                List.of(new PhaseInfo("A", -1, List.of()))))).code());
         assertEquals(EditResult.Code.INVALID, run(ModeEdits.savePhaseList(list("a b"))).code());
         assertFalse(Properties.GamePhases.containsKey("Bad"));
     }
@@ -349,22 +403,22 @@ class ApiModeServiceTest {
 
     @Test
     void generatorConfigSaveValidAndInvalid() throws Exception {
-        java.nio.file.Path folder = dir.resolve("generators");
-        java.nio.file.Files.createDirectories(folder);
+        Path folder = dir.resolve("generators");
+        Files.createDirectories(folder);
         EditResult first = run(ModeEdits.saveGeneratorConfig("Mine", generatorYaml("Mine")));
         assertEquals(EditResult.Code.OK, first.code(), first.problems().toString());
-        assertEquals(generatorYaml("Mine"), java.nio.file.Files.readString(folder.resolve("Mine.yml")));
+        assertEquals(generatorYaml("Mine"), Files.readString(folder.resolve("Mine.yml")));
         verify(plugin).reloadGeneratorConfigs();
-        assertEquals(List.of(new com.l299l.newbedwars.api.mode.GeneratorConfigInfo("Mine", "Mine.yml", false)), ModeEdits.generatorFiles());
+        assertEquals(List.of(new GeneratorConfigInfo("Mine", "Mine.yml", false)), ModeEdits.generatorFiles());
         assertEquals(generatorYaml("Mine"), ModeEdits.generatorText("Mine"));
         assertEquals(null, ModeEdits.generatorText("Nope"));
 
-        java.nio.file.Files.writeString(folder.resolve("odd.yml"), generatorYaml("Odd"));
+        Files.writeString(folder.resolve("odd.yml"), generatorYaml("Odd"));
         String changed = generatorYaml("Odd").replace("[1, 2]", "[1, 3]");
         assertEquals(EditResult.Code.OK, run(ModeEdits.saveGeneratorConfig("Odd", changed)).code());
-        assertEquals(changed, java.nio.file.Files.readString(folder.resolve("odd.yml")));
-        assertFalse(java.nio.file.Files.exists(folder.resolve("Odd.yml")));
-        assertEquals(List.of("Mine", "Odd"), ModeEdits.generatorFiles().stream().map(com.l299l.newbedwars.api.mode.GeneratorConfigInfo::id).toList());
+        assertEquals(changed, Files.readString(folder.resolve("odd.yml")));
+        assertFalse(Files.exists(folder.resolve("Odd.yml")));
+        assertEquals(List.of("Mine", "Odd"), ModeEdits.generatorFiles().stream().map(GeneratorConfigInfo::id).toList());
 
         assertEquals(EditResult.Code.INVALID, run(ModeEdits.saveGeneratorConfig("Mine", generatorYaml("Other"))).code());
         assertEquals(EditResult.Code.INVALID, run(ModeEdits.saveGeneratorConfig("Mine", "a: [")).code());
@@ -375,33 +429,33 @@ class ApiModeServiceTest {
                 generatorYaml("Mine").replace("[1, 1]", "[1, 1, 1]"))).code());
         assertEquals(EditResult.Code.INVALID, run(ModeEdits.saveGeneratorConfig("Mine", generatorYaml("Mine") + "#".repeat(70000))).code());
         assertEquals(EditResult.Code.INVALID, run(ModeEdits.saveGeneratorConfig("../x", generatorYaml("../x"))).code());
-        assertEquals(generatorYaml("Mine"), java.nio.file.Files.readString(folder.resolve("Mine.yml")));
-        verify(plugin, org.mockito.Mockito.times(2)).reloadGeneratorConfigs();
+        assertEquals(generatorYaml("Mine"), Files.readString(folder.resolve("Mine.yml")));
+        verify(plugin, Mockito.times(2)).reloadGeneratorConfigs();
     }
 
     @Test
     void generatorConfigDeleteRules() throws Exception {
-        java.nio.file.Path folder = dir.resolve("generators");
-        java.nio.file.Files.createDirectories(folder);
-        java.nio.file.Files.writeString(folder.resolve("Mine.yml"), generatorYaml("Mine"));
-        java.nio.file.Files.writeString(folder.resolve("Solo.yml"), generatorYaml("Solo"));
+        Path folder = dir.resolve("generators");
+        Files.createDirectories(folder);
+        Files.writeString(folder.resolve("Mine.yml"), generatorYaml("Mine"));
+        Files.writeString(folder.resolve("Solo.yml"), generatorYaml("Solo"));
         assertEquals(EditResult.Code.NOT_FOUND, run(ModeEdits.deleteGeneratorConfig("Mine")).code());
         levelings.put("Mine", mock(GeneratorLeveling.class));
         levelings.put("Solo", mock(GeneratorLeveling.class));
         levelings.put("Ghost", mock(GeneratorLeveling.class));
         assertEquals(EditResult.Code.BUILT_IN, run(ModeEdits.deleteGeneratorConfig("Solo")).code());
-        assertTrue(java.nio.file.Files.exists(folder.resolve("Solo.yml")));
+        assertTrue(Files.exists(folder.resolve("Solo.yml")));
         mode("Fun", "Mine", null, 0, 0);
         when(arena.getGeneratorsLevelingId()).thenReturn("Mine");
         EditResult used = run(ModeEdits.deleteGeneratorConfig("Mine"));
         assertEquals(EditResult.Code.IN_USE, used.code());
         assertEquals(List.of("mode Fun", "arena castle"), used.usedBy());
-        assertTrue(java.nio.file.Files.exists(folder.resolve("Mine.yml")));
+        assertTrue(Files.exists(folder.resolve("Mine.yml")));
         Properties.Modes.clear();
         when(arena.getGeneratorsLevelingId()).thenReturn(null);
         assertEquals(EditResult.Code.NOT_FOUND, run(ModeEdits.deleteGeneratorConfig("Ghost")).code());
         assertEquals(EditResult.Code.OK, run(ModeEdits.deleteGeneratorConfig("Mine")).code());
-        assertFalse(java.nio.file.Files.exists(folder.resolve("Mine.yml")));
+        assertFalse(Files.exists(folder.resolve("Mine.yml")));
         verify(plugin).reloadGeneratorConfigs();
     }
 

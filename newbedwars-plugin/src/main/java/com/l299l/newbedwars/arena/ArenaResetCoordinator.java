@@ -11,6 +11,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
+import org.bukkit.plugin.IllegalPluginAccessException;
 
 class ArenaResetCoordinator {
     private static final int MAX_RESET_RETRIES = 6;
@@ -75,7 +76,7 @@ class ArenaResetCoordinator {
             try {
                 Bukkit.getScheduler().runTaskLater(NewBedwars.plugin, () -> ArenaResetPipeline.retry(arena), RESET_RETRY_TICKS);
                 return;
-            } catch (IllegalStateException | org.bukkit.plugin.IllegalPluginAccessException e) {
+            } catch (IllegalStateException | IllegalPluginAccessException e) {
 
             }
         }
@@ -87,7 +88,6 @@ class ArenaResetCoordinator {
         World world = arena.getArenaWorld();
         String worldName = arena.getWorldName();
         try {
-            world.setKeepSpawnInMemory(false);
             world.setAutoSave(false);
             for (Chunk chunk : world.getLoadedChunks()) {
                 chunk.unload(false);

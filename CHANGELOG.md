@@ -2,28 +2,64 @@
 
 All notable changes to NewBedwars are documented here.
 
-## [Unreleased]
+## [Unreleased] - 2.9-beta "Display Update"
+
+Requires Paper 1.21.4 or newer and Java 21. 2.8-beta is the last version for Minecraft 1.17 to 1.21.3.
 
 ### Added
+- **MiniMessage everywhere** - Every text you can edit (language files, scoreboards, boss bars, tab lists, shop and menu names, hologram and NPC names) accepts MiniMessage tags such as `<gradient:red:blue>`, `<rainbow>`, `<hover:...>` and `<click:...>`, mixed with `&` codes, `&#RRGGBB` and `&x` colors in one line. PlaceholderAPI results can use them too. `Text.BareHexColors` also accepts a plain `#RRGGBB`, `Text.MiniMessageInPlaceholders: false` turns tags in placeholder results off. See [docs/configuration.md](docs/configuration.md#text-formats) ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Message channels** - A text in the language files can start with `[actionbar]`, `[title]` (with `[subtitle]`) or `[none]` to show it above the hotbar, as a title or not at all. See [docs/configuration.md](docs/configuration.md#message-channels)
+- **Your own languages** - Every file in the `language` folder is a language: copy `en.yml` to `it.yml`, set `LanguageName` and translate. `/bw lang` lists them. `Language.UseClientLocale: true` gives new players the language of their Minecraft client. See [docs/configuration.md](docs/configuration.md#languages)
+- **Chat in every reader's language** - Arena and team chat is shown with the chat format of the language each player reads. New `SpectatorChatFormat` for spectators and eliminated players (empty = `ArenaChatFormat`), and an optional `LobbyChatFormat` for chat outside arenas: off by default, `LobbyChat.Enabled: true` turns it on. Chat formats can use hover and click. See [docs/configuration.md](docs/configuration.md#chat) ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Colors in chat messages** - Players with `newbedwars.chat.color` can use `&`, `&#RRGGBB` and the MiniMessage tags you allow in `Chat.AllowedTags` (colors, gradients, rainbow and decorations by default; never click or hover). Without the permission, messages are shown as typed ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Clickable messages** - Party invites have clickable `[Accept]` and `[Deny]` buttons, the rejoin notice a `[Rejoin]` button, the update notice a download link, and `/bw help` and the setup help commands are clickable too. The texts and hovers are in the language files
+- **Scoreboard without numbers** - `HideNumbers` (on by default) hides the red numbers on the right of the sidebar; `HideNumbers: false` brings them back. `{right}` in a line puts the text after it on the right edge, and a line starting with `?` is left out while its placeholders are empty. See [docs/configuration.md](docs/configuration.md#scoreboard-placeholders) ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Scoreboards per mode** - `Scoreboards` in `modes.yml` picks the waiting, in-game and ending scoreboards of a mode. The tab list `Lobby` section can show a scoreboard to players outside arenas (`Scoreboard`)
+- **Animations** - `animations.yml` defines animated texts; `{anim:Name}` shows the current frame in scoreboard titles and lines and in tab list headers, footers and names. Tab list headers and footers can also list their own frames. See [docs/configuration.md](docs/configuration.md#animations)
+- **Name tags** - Players get a prefix and suffix above their head and in the tab list (the shipped layout shows `[R] Name` in the team color), with `ALWAYS`, `TEAM` or `NEVER` visibility. Set per state in `tablists.yml` (`Nametag`); spectators' tags are hidden. Lobby players can get them with `Lobby.Nametags`. See [docs/configuration.md](docs/configuration.md#custom-tab-list) ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Tab list sorting** - `Sort` in `tablists.yml` orders the tab list: your own team first, by team, living players, kills, final kills, name or any PlaceholderAPI value. New installs sort by team, then name
+- **Health under names and in the tab list** - `BelowName` shows the health under a player's name (off by default), `TabHealth: HEARTS` or `INTEGER` shows it next to names in the tab list
+- **Team names and colors** - The new `teams.yml` sets the name, short tag, color (also `#RRGGBB`) and an optional gradient for each team color. The color is used for the scoreboard, tab list, name tags, chat, boss bars, NPC names and menus; blocks, wool and armor keep their normal colors. Team names in the language files (`TeamName-<COLOR>`) are translated per player. See [docs/configuration.md](docs/configuration.md#team-names-and-colors) ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Boss bar progress** - `Progress` in `bossBars.yml`: `FIXED` (with `Value`), `PHASE` (time left of the game phase), `COUNTDOWN` (start countdown) or `WAITING` (players compared to the minimum)
+- **New placeholders** - `ping`, `health`, `team_hex`, `team_global_name` and `language`, in scoreboards, tab lists, messages and as `%newbedwars_<name>%`. Every built-in placeholder now works everywhere, also in PlaceholderAPI. See [docs/placeholders.md](docs/placeholders.md)
+- **Everything translated** - Command descriptions and examples (`/bw help`, setup help), the setup decorations, the arena info menu, currencies and other texts that were English only now come from the language files. The German, Spanish, French and Russian files were translated with AI and may contain mistakes; corrections are welcome
+- **Addon API 2** - Addons can use Adventure components, register placeholders and languages, and change name tags, health displays, chat formats and tab sorting. See [docs/api](docs/api/index.md)
 - **PlaceholderAPI in the language files** - Chat messages, announcements and menu texts can use any PlaceholderAPI placeholder, so rank prefixes now work in arena and team chat (for example `%luckperms_prefix%` in `ArenaChatFormat`). In messages about a player (chat, joining, leaving, deaths, parties and so on) placeholders show that player's values; `%viewer:...%` picks the player reading, and death messages also accept `%killer:...%` and `%victim:...%`. See [docs/configuration.md](docs/configuration.md#placeholders-and-colors-in-messages) ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **`&#RRGGBB` colors** - Work in the language files, in PlaceholderAPI results, and in scoreboard lines and titles, boss bars and the tab list ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **Scoreboard title with PlaceholderAPI** - The scoreboard title accepts PlaceholderAPI placeholders and `&#RRGGBB` colors, per player. Use `TitleEffect: NONE` to keep your own title colors, since `RAINBOW` recolors it ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **Picked team color in the tab list** - With the team selector on, the waiting tab list shows the color of the team a player picked; `%newbedwars_tablist_name%` shows it too ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **`WaitingChatFormat`** - Its own arena chat format while the arena is waiting or counting down. Empty by default, which keeps using `ArenaChatFormat` ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **Scoreboard team symbols and time format** - The bed and team symbols of the scoreboard team lines and their layout can be changed in the language files (`ScoreboardBedAlive`, `ScoreboardBedGone`, `ScoreboardTeamOut`, `ScoreboardTeamFormat`, `ScoreboardYouFormat`). `TimeFormat: CLOCK` in `config.yml` shows times as `05:00` instead of `5m 0s` on scoreboards, tab lists and in placeholders ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
-
 - **PlaceholderAPI in shop NPC names** - `ShopNpcName` and `UpgradesNpcName` accept server-wide PlaceholderAPI placeholders and update every second. Everyone sees the same name, so placeholders that describe a player don't work there ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **Language keys in scoreboards, boss bars and tab lists** - `{lang:Key}` in `scoreboards.yml`, `bossBars.yml` and `tablists.yml` shows a text from the language files in each player's language, so these displays can be translated. The default texts of new installs use it ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 
+### Changed
+- **Holograms** - Generator and join NPC holograms are single text displays with full color, MiniMessage and PlaceholderAPI support (server-wide values, refreshed every second) instead of stacked armor stands
+- **Items and menus** - Names and lore of shop items, upgrades, menu categories and all other menus and items accept the new formats; they are no longer italic by default and menu titles can be colored
+- **Scoreboard, name tag and tab list defaults** - Scoreboard numbers are hidden, players in arenas get `[T] Name` name tags in their team colour, and the tab list is sorted by team, also on existing servers. To go back: `HideNumbers: false` per scoreboard in `scoreboards.yml`, and `Nametag: {Enabled: false}` or `Sort: []` in your `tablists.yml` layouts
+- **Scoreboard lines** - Lines can be any length and keep their colors
+- **Countdown title** - The color of the start countdown title is in the language files (`GameStartingCountdownTitle`)
+- **Requirements** - NewBedwars needs Paper 1.21.4 or newer and Java 21
+
 ### Fixed
+- **`/teams/` outside arenas** - The scoreboard line `/teams/` caused an error for players outside arenas (for example with the lobby scoreboard); it is now left out there ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Shop and upgrade menu titles** - `GuiName` colors were shown as typed; menu titles are now colored ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Player names in messages** - A player's name is no longer read for color codes, so a name can't recolor the rest of a message
+- **Chat formats** - Chat is formatted in the language of the reader, not the sender
+- **Other plugins' scoreboards** - Leaving a game no longer replaces the scoreboard another plugin gave the player; the previous one comes back ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Old saved data** - Arena files and player data made with 1.17 to 1.21.3 (old enchantment, potion and mob names, old language names) still load
 - **Untranslated texts in German, Spanish, French and Russian** - Scoreboard statuses (such as "Waiting..."), team selector texts and other newer texts were shown in English; they are now translated. Texts still missing from your language file are added to it on start so you can translate them ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **`/bw reload` and language files** - Edited texts and new language files now apply to every message after `/bw reload`; before, command messages kept the old texts until a restart. `/bw lang` without a language lists all installed languages with their names
 - **Own translations removed on start** - A text you added to the German, Spanish, French or Russian language file was deleted on start and on `/bw reload` when that file didn't ship it yet; it is now kept ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **Join NPC hologram status** - `/status/` on join NPC holograms was always English; it now uses the server's default language
 - **Hex colors in scoreboard lines** - Lines with `&#RRGGBB` colors showed the wrong color ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
-- **Long scoreboard lines below 1.20.3** - Lines longer than 40 characters were cut off on servers older than Minecraft 1.20.3 ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+- **Long scoreboard lines** - Scoreboard lines are no longer cut off at 40 characters, whatever their colors ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **PlaceholderAPI in boss bars** - PlaceholderAPI placeholders in `bossBars.yml` were not filled in; they are now shown with each player's values ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
 - **Version detection on Minecraft 26.x** - Server versions like `26.3.build.237-stable` were not recognised, so newer-version code (shop potion types, the longer scoreboard lines of 1.20.3+) was skipped and the update check could not compare Minecraft versions
 - **`/team/` in arena chat** - `/team/` in `ArenaChatFormat` stayed as text; it now shows the sender's team, or nothing without a team ([#6](https://github.com/l299l/NewBedwars-Free/issues/6))
+
+### Removed
+- **Support for Minecraft 1.17 to 1.21.3** - NewBedwars 2.9-beta needs Paper 1.21.4 or newer. Use 2.8-beta on older servers
 
 ## [2.8-beta] - 25.11.2026
 

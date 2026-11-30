@@ -16,19 +16,12 @@ public class EnableArenaCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Command to enable arena!";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw arena enable <arenaName>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw arena enable castle";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena old) {

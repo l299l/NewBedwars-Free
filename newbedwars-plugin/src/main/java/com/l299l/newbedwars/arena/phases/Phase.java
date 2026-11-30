@@ -5,6 +5,7 @@ import com.l299l.newbedwars.arena.IArena;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.Collections;
 import java.util.List;
 
 public class Phase {
@@ -75,6 +76,6 @@ public class Phase {
     }
 
     public List<PhaseAction> getActions() {
-        return actions == null ? List.of() : java.util.Collections.unmodifiableList(actions);
+        return actions == null ? List.of() : Collections.unmodifiableList(actions);
     }
 }

@@ -2,6 +2,8 @@ package com.l299l.newbedwars.npc;
 
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.arena.group.ArenaGroup;
+import com.l299l.newbedwars.arena.group.ArenaGroupManager;
 import org.junit.jupiter.api.Test;
 
 import static com.l299l.newbedwars.npc.NpcTestArenas.arena;
@@ -83,9 +85,9 @@ class JoinNpcActionTest {
 
     @Test
     void groupNameWinsOverPattern() {
-        com.l299l.newbedwars.arena.group.ArenaGroupManager groups = new com.l299l.newbedwars.arena.group.ArenaGroupManager();
+        ArenaGroupManager groups = new ArenaGroupManager();
         try {
-            com.l299l.newbedwars.arena.group.ArenaGroup solo = new com.l299l.newbedwars.arena.group.ArenaGroup("solo", null);
+            ArenaGroup solo = new ArenaGroup("solo", null);
             solo.add("castle");
             groups.register(solo);
 
@@ -93,7 +95,7 @@ class JoinNpcActionTest {
             assertTrue(a.matches(arena("Castle", GameStatus.waiting, 4, 1, 0)));
             assertFalse(a.matches(arena("solo", GameStatus.waiting, 4, 1, 0)), "group members only, not the name pattern");
         } finally {
-            new com.l299l.newbedwars.arena.group.ArenaGroupManager();
+            new ArenaGroupManager();
         }
     }
 }

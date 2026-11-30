@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.npc;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
@@ -25,7 +27,7 @@ public final class JoinNpcExecutor {
                 if (!ArenaJoinService.mayJoin(p)) return;
                 IArena best = ArenaJoinService.findBest(ArenaRegistry.all(), action::matches, ArenaJoinService.joinSize(p));
                 if (best == null) {
-                    NewBedwars.plugin.getMessages().send(p, "NpcNoFreeArena", Map.of("/group/", action.getTarget()));
+                    NewBedwars.plugin.getMessages().send(p, Msg.NPC_NO_FREE_ARENA, RenderContext.of(p).withText("group", action.getTarget()));
                     return;
                 }
                 ArenaJoinService.joinArena(p, best);
@@ -33,7 +35,7 @@ public final class JoinNpcExecutor {
             case ARENA -> {
                 IArena arena = ArenaRegistry.find(action.getTarget());
                 if (arena == null) {
-                    NewBedwars.plugin.getMessages().send(p, "ArenaNotExists");
+                    NewBedwars.plugin.getMessages().send(p, Msg.ARENA_NOT_EXISTS);
                     return;
                 }
                 ArenaJoinService.join(p, arena);

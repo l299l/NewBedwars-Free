@@ -1,13 +1,11 @@
 package com.l299l.newbedwars.update;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.common.update.ReleaseInfo;
 import com.l299l.newbedwars.config.properties.Properties;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import com.l299l.newbedwars.text.RenderContext;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -42,18 +40,18 @@ public final class UpdateNotifier implements Listener {
     }
 
     public static void tell(Player p, ReleaseInfo release, UpdateService service) {
-        Map<String, String> r = Map.of(
-                "/latest/", release.version().toString(),
-                "/current/", NewBedwars.plugin.getDescription().getVersion());
+        RenderContext r = RenderContext.of(p)
+                .withText("latest", release.version().toString())
+                .withText("current", NewBedwars.plugin.getPluginMeta().getVersion());
         if (service.isDownloaded(release)) {
-            NewBedwars.plugin.getMessages().send(p, "UpdateReady", r);
+            NewBedwars.plugin.getMessages().send(p, Msg.UPDATE_READY, r);
             return;
         }
-        NewBedwars.plugin.getMessages().send(p, "UpdateAvailable", r);
+        NewBedwars.plugin.getMessages().send(p, Msg.UPDATE_AVAILABLE, r);
         String url = release.pageUrl();
         if (url == null) return;
-        p.sendMessage(Component.text(NewBedwars.plugin.getMessages().getMsg(p, "UpdateButton"), NamedTextColor.GREEN, TextDecoration.BOLD)
-                .clickEvent(ClickEvent.openUrl(url))
-                .hoverEvent(HoverEvent.showText(Component.text(url))));
+        String safeUrl = url.replace("'", "%27").replace("\"", "%22").replace("<", "%3C").replace(">", "%3E");
+        p.sendMessage(NewBedwars.plugin.getMessages().render(p, Msg.UPDATE_LINK, RenderContext.of(p),
+                Placeholder.parsed("url", safeUrl)));
     }
 }

@@ -8,6 +8,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.io.StringReader;
+import java.util.logging.Logger;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -19,7 +22,7 @@ class ScoreboardTitleTest {
     void setUp() {
         NewBedwars plugin = mock(NewBedwars.class);
         NewBedwars.plugin = plugin;
-        when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getLogger("test"));
+        when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         String yaml = """
                 Scoreboards:
                   Hex:
@@ -27,7 +30,7 @@ class ScoreboardTitleTest {
                     Title: "&#0ED6AAHello %player_name% &7!"
                     Lines: []
                 """;
-        manager = new ScoreboardManager(YamlConfiguration.loadConfiguration(new java.io.StringReader(yaml)));
+        manager = new ScoreboardManager(YamlConfiguration.loadConfiguration(new StringReader(yaml)));
         manager.loadScoreboards();
     }
 
@@ -44,12 +47,12 @@ class ScoreboardTitleTest {
         Player b = mock(Player.class);
         when(a.getName()).thenReturn("Alice");
         when(b.getName()).thenReturn("Bob");
-        assertEquals("§x§0§E§D§6§A§AHello Alice §7!", manager.titleOf("Hex", a));
-        assertEquals("§x§0§E§D§6§A§AHello Bob §7!", manager.titleOf("Hex", b));
+        assertEquals("§x§0§e§d§6§a§aHello Alice §7!", manager.titleOf("Hex", a));
+        assertEquals("§x§0§e§d§6§a§aHello Bob §7!", manager.titleOf("Hex", b));
     }
 
     @Test
     void titleWithoutPlaceholderApiStillTranslatesHex() {
-        assertEquals("§x§0§E§D§6§A§AHello %player_name% §7!", manager.titleOf("Hex"));
+        assertEquals("§x§0§e§d§6§a§aHello %player_name% §7!", manager.titleOf("Hex"));
     }
 }

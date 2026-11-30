@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.arena.setup.auto;
 
+import com.l299l.newbedwars.config.lang.Msg;
+import net.kyori.adventure.text.format.NamedTextColor;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.BasicGenerator;
 import com.l299l.newbedwars.arena.generators.DiamondGenerator;
@@ -10,7 +12,7 @@ import com.l299l.newbedwars.arena.shops.TeamShop;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.commands.bedwars.admin.setup.TabArgsUtils;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -50,34 +52,34 @@ public final class AutoSetupApplier {
     }
 
     private static void applyTeam(World world, Team team, ScanResult.TeamPlan plan, Pos center, List<ScanResult.Warning> warnings) {
-        ChatColor color = team.getColor();
+        TeamColorId color = team.getColor();
         if (!team.isBedSet() && plan.bed != null) {
             Location bed = at(world, plan.bed);
             team.setTeamBed(bed);
-            DecoUtils.summonSetupArmorStand(bed, color + "Bed");
+            DecoUtils.summonSetupArmorStand(bed, DecoUtils.tag(team.textColor(), "Bed"));
         }
         if (!team.isSpawnSet() && plan.spawn != null) {
             Location spawn = at(world, plan.spawn);
             face(spawn, center);
             team.setTeamSpawn(spawn);
-            DecoUtils.summonSetupArmorStand(spawn, color + "Spawn");
+            DecoUtils.summonSetupArmorStand(spawn, DecoUtils.tag(team.textColor(), "Spawn"));
         }
         if (!team.isShopSet() && plan.shop != null) {
             Location shop = at(world, plan.shop);
             face(shop, center);
             team.setTeamShop(new TeamShop(shop, entity(plan.shopEntity, plan.name, warnings), team));
-            DecoUtils.summonSetupArmorStand(shop, color + "Shop");
+            DecoUtils.summonSetupArmorStand(shop, DecoUtils.tag(team.textColor(), "Shop"));
         }
         if (!team.isUpgradesSet() && plan.upgrades != null) {
             Location upgrades = at(world, plan.upgrades);
             face(upgrades, center);
             team.setTeamUpgrades(new TeamUpgrades(upgrades, entity(plan.upgradesEntity, plan.name, warnings), team));
-            DecoUtils.summonSetupArmorStand(upgrades, color + "Upgrades");
+            DecoUtils.summonSetupArmorStand(upgrades, DecoUtils.tag(team.textColor(), "Upgrades"));
         }
         if (!team.isGeneratorSet() && plan.generator != null) {
             Location generator = at(world, plan.generator);
             team.setGenerator(new BasicGenerator(generator));
-            DecoUtils.summonSetupArmorStand(generator, color + "Generator");
+            DecoUtils.summonSetupArmorStand(generator, DecoUtils.tag(team.textColor(), "Generator"));
         }
     }
 
@@ -90,7 +92,7 @@ public final class AutoSetupApplier {
             if (hasGeneratorNear(arena, location)) continue;
             Generator generator = kind == GeneratorKind.DIAMOND ? new DiamondGenerator(location) : new EmeraldGenerator(location);
             arena.addGenerator(generator);
-            DecoUtils.summonSetupArmorStand(location, (kind == GeneratorKind.EMERALD ? ChatColor.GREEN : ChatColor.BLUE) + "Generator");
+            DecoUtils.summonSetupArmorStand(location, DecoUtils.tag(kind == GeneratorKind.EMERALD ? NamedTextColor.GREEN : NamedTextColor.BLUE, "Generator"));
             added++;
         }
         return added;
@@ -108,7 +110,7 @@ public final class AutoSetupApplier {
         if (name == null) return EntityType.VILLAGER;
         EntityType type = VersionCompat.entityType(name);
         if (type != null && !TabArgsUtils.wrongEntities().contains(type)) return type;
-        warnings.add(new ScanResult.Warning("AutoSetup-WarnBadEntity", name + " (" + team + ")"));
+        warnings.add(new ScanResult.Warning(Msg.AUTO_SETUP_WARN_BAD_ENTITY, name + " (" + team + ")"));
         return EntityType.VILLAGER;
     }
 

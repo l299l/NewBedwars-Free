@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.config;
 
 import com.l299l.newbedwars.NewBedwars;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -32,7 +33,9 @@ class UpdaterCustomEntriesTest {
         NewBedwars plugin = mock(NewBedwars.class);
         NewBedwars.plugin = plugin;
         when(plugin.getDataFolder()).thenReturn(dir.toFile());
-        when(plugin.getDescription()).thenReturn(new org.bukkit.plugin.PluginDescriptionFile("NewBedwars", "test", "x.Main"));
+        PluginMeta meta = mock(PluginMeta.class);
+        when(meta.getVersion()).thenReturn("test");
+        when(plugin.getPluginMeta()).thenReturn(meta);
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         when(plugin.getResource(anyString())).thenAnswer(i -> getClass().getClassLoader().getResourceAsStream(i.getArgument(0, String.class)));
         File file = new File(dir.toFile(), "tablists.yml");

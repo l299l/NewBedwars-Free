@@ -3,6 +3,7 @@ package com.l299l.newbedwars.panel.web;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -13,7 +14,7 @@ public final class Response {
     final String contentType;
     final byte[] body;
     final Path file;
-    java.io.InputStream stream;
+    InputStream stream;
     long streamLength = -1;
     final Map<String, String> headers = new LinkedHashMap<>();
 
@@ -65,7 +66,7 @@ public final class Response {
         return r;
     }
 
-    public static Response stream(int status, String contentType, java.io.InputStream in, long length) {
+    public static Response stream(int status, String contentType, InputStream in, long length) {
         Response r = new Response(status, contentType, null, null);
         r.stream = in;
         r.streamLength = length;

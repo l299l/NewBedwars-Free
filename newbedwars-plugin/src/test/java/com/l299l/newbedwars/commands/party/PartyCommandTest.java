@@ -1,9 +1,11 @@
 package com.l299l.newbedwars.commands.party;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.parties.Party;
 import com.l299l.newbedwars.parties.PartyManager;
+import com.l299l.newbedwars.text.RenderContext;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -66,13 +68,13 @@ class PartyCommandTest {
     @Test
     void noArgs_outputsHelpLines() {
         cmd.onCommand(p1, null, "party", new String[]{});
-        verify(p1, atLeastOnce()).sendMessage(anyString());
+        verify(mockMessages).render(eq(p1), eq(Msg.PARTY_HELP), any(RenderContext.class));
     }
 
     @Test
     void inviteSelf_sendsError() {
         cmd.onCommand(p1, null, "party", new String[]{"invite", "Alice"});
-        verify(mockMessages).send(p1, "PartyCantInviteSelf");
+        verify(mockMessages).send(p1, Msg.PARTY_CANT_INVITE_SELF);
     }
 
     @Test
@@ -81,7 +83,7 @@ class PartyCommandTest {
             bukkit.when(() -> Bukkit.getPlayer("Nobody")).thenReturn(null);
             cmd.onCommand(p1, null, "party", new String[]{"invite", "Nobody"});
         }
-        verify(mockMessages).send(eq(p1), eq("PartyPlayerNotFound"), any(), any());
+        verify(mockMessages).send(eq(p1), eq(Msg.PARTY_PLAYER_NOT_FOUND), any(RenderContext.class));
     }
 
     @Test
@@ -90,8 +92,8 @@ class PartyCommandTest {
             bukkit.when(() -> Bukkit.getPlayer("Bob")).thenReturn(p2);
             cmd.onCommand(p1, null, "party", new String[]{"invite", "Bob"});
         }
-        verify(mockMessages).send(eq(p1), eq("PartyInviteSent"), any(), any());
-        verify(mockMessages).send(eq(p2), eq("PartyInviteReceived"), any(), any());
+        verify(mockMessages).send(eq(p1), eq(Msg.PARTY_INVITE_SENT), any(RenderContext.class));
+        verify(mockMessages).send(eq(p2), eq(Msg.PARTY_INVITE_RECEIVED), any(RenderContext.class));
         assertTrue(pm.hasPendingInvite(p2));
         assertTrue(pm.isPlayerInParty(p1));
     }
@@ -99,7 +101,7 @@ class PartyCommandTest {
     @Test
     void acceptWithNoPendingInvite_sendsError() {
         cmd.onCommand(p2, null, "party", new String[]{"accept"});
-        verify(mockMessages).send(p2, "PartyNoPendingInvite");
+        verify(mockMessages).send(p2, Msg.PARTY_NO_PENDING_INVITE);
     }
 
     @Test
@@ -112,15 +114,15 @@ class PartyCommandTest {
             cmd.onCommand(p2, null, "party", new String[]{"accept"});
         }
 
-        verify(mockMessages).send(eq(p2), eq("PartyAccepted"), any(), any());
-        verify(mockMessages).send(eq(p1), eq("PartyMemberJoined"), any(), any());
+        verify(mockMessages).send(eq(p2), eq(Msg.PARTY_ACCEPTED), any(RenderContext.class));
+        verify(mockMessages).send(eq(p1), eq(Msg.PARTY_MEMBER_JOINED), any(RenderContext.class));
         assertTrue(pm.isPlayerInParty(p2));
     }
 
     @Test
     void denyWithNoPendingInvite_sendsError() {
         cmd.onCommand(p2, null, "party", new String[]{"deny"});
-        verify(mockMessages).send(p2, "PartyNoPendingInvite");
+        verify(mockMessages).send(p2, Msg.PARTY_NO_PENDING_INVITE);
     }
 
     @Test
@@ -135,14 +137,14 @@ class PartyCommandTest {
 
         assertFalse(pm.hasPendingInvite(p2));
         assertFalse(pm.isPlayerInParty(p2));
-        verify(mockMessages).send(eq(p2), eq("PartyDenied"), any(), any());
-        verify(mockMessages).send(eq(p1), eq("PartyMemberDenied"), any(), any());
+        verify(mockMessages).send(eq(p2), eq(Msg.PARTY_DENIED), any(RenderContext.class));
+        verify(mockMessages).send(eq(p1), eq(Msg.PARTY_MEMBER_DENIED), any(RenderContext.class));
     }
 
     @Test
     void leaveWithNoParty_sendsError() {
         cmd.onCommand(p1, null, "party", new String[]{"leave"});
-        verify(mockMessages).send(p1, "PartyNoParty");
+        verify(mockMessages).send(p1, Msg.PARTY_NO_PARTY);
     }
 
     @Test
@@ -152,7 +154,7 @@ class PartyCommandTest {
         pm.acceptInvite(p2);
 
         cmd.onCommand(p2, null, "party", new String[]{"kick", "Alice"});
-        verify(mockMessages).send(p2, "PartyNotAdmin");
+        verify(mockMessages).send(p2, Msg.PARTY_NOT_ADMIN);
     }
 
     @Test
@@ -161,7 +163,7 @@ class PartyCommandTest {
         pm.sendInvite(p1, p2, party);
         pm.acceptInvite(p2);
         cmd.onCommand(p2, null, "party", new String[]{"admin", "Alice"});
-        verify(mockMessages).send(p2, "PartyNotAdmin");
+        verify(mockMessages).send(p2, Msg.PARTY_NOT_ADMIN);
     }
 
     @Test
@@ -173,8 +175,8 @@ class PartyCommandTest {
 
         cmd.onCommand(p2, null, "party", new String[]{"accept"});
 
-        verify(mockMessages).send(p2, "PartyAlreadyInParty");
-        verify(mockMessages, never()).send(eq(p2), eq("PartyAccepted"), any(), any());
+        verify(mockMessages).send(p2, Msg.PARTY_ALREADY_IN_PARTY);
+        verify(mockMessages, never()).send(eq(p2), eq(Msg.PARTY_ACCEPTED), any(RenderContext.class));
         assertEquals(mine, pm.getParty(p2));
         assertEquals(1, theirs.size());
     }
@@ -189,8 +191,8 @@ class PartyCommandTest {
             cmd.onCommand(p2, null, "party", new String[]{"accept"});
         }
 
-        verify(mockMessages).send(p2, "PartyNoPendingInvite");
-        verify(mockMessages, never()).send(eq(p2), eq("PartyAccepted"), any(), any());
+        verify(mockMessages).send(p2, Msg.PARTY_NO_PENDING_INVITE);
+        verify(mockMessages, never()).send(eq(p2), eq(Msg.PARTY_ACCEPTED), any(RenderContext.class));
         assertFalse(pm.isPlayerInParty(p2));
     }
 
@@ -203,7 +205,7 @@ class PartyCommandTest {
             bukkit.when(() -> Bukkit.getPlayer("Extra")).thenReturn(extra);
             cmd.onCommand(p1, null, "party", new String[]{"invite", "Extra"});
         }
-        verify(mockMessages).send(p1, "PartyTooManyInvites");
+        verify(mockMessages).send(p1, Msg.PARTY_TOO_MANY_INVITES);
         assertFalse(pm.hasPendingInvite(extra));
     }
 }

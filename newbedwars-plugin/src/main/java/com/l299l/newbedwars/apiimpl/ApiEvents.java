@@ -1,9 +1,37 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.api.display.NametagVisibility;
+import com.l299l.newbedwars.api.events.ArenaChatEvent;
+import com.l299l.newbedwars.api.events.ArenaStateChangeEvent;
+import com.l299l.newbedwars.api.events.BedsDestroyedEvent;
+import com.l299l.newbedwars.api.events.BossBarUpdateEvent;
+import com.l299l.newbedwars.api.events.ChatFormatEvent;
+import com.l299l.newbedwars.api.events.GamePhaseChangeEvent;
+import com.l299l.newbedwars.api.events.GeneratorUpgradeEvent;
+import com.l299l.newbedwars.api.events.NametagUpdateEvent;
+import com.l299l.newbedwars.api.events.NetworkArenasUpdateEvent;
+import com.l299l.newbedwars.api.events.NetworkJoinRequestEvent;
+import com.l299l.newbedwars.api.events.PartyChangeEvent;
+import com.l299l.newbedwars.api.events.PlayerRespawnArenaEvent;
+import com.l299l.newbedwars.api.events.PlayerSpectateEvent;
+import com.l299l.newbedwars.api.events.ScoreboardUpdateEvent;
+import com.l299l.newbedwars.api.events.ShopItemStackEvent;
+import com.l299l.newbedwars.api.events.TablistSortEvent;
+import com.l299l.newbedwars.api.events.TablistUpdateEvent;
+import com.l299l.newbedwars.api.events.TeamEliminatedEvent;
+import com.l299l.newbedwars.api.events.TeamsAssignedEvent;
+import com.l299l.newbedwars.api.events.TrapTriggerEvent;
+import com.l299l.newbedwars.api.view.ArenaState;
+import com.l299l.newbedwars.api.view.GeneratorKind;
+import com.l299l.newbedwars.api.view.NetworkArenaView;
 import com.l299l.newbedwars.apiimpl.view.ApiArena;
 import com.l299l.newbedwars.apiimpl.view.ApiArenaGroup;
 import com.l299l.newbedwars.api.events.MapChosenEvent;
 import com.l299l.newbedwars.api.events.MapVoteEvent;
+import com.l299l.newbedwars.apiimpl.view.ApiParty;
+import com.l299l.newbedwars.arena.ArenaRegistry;
+import com.l299l.newbedwars.arena.GameStatus;
+import com.l299l.newbedwars.arena.generators.GeneratorType;
 import com.l299l.newbedwars.arena.group.ArenaGroup;
 import com.l299l.newbedwars.apiimpl.view.ApiTeam;
 import com.l299l.newbedwars.api.view.ArenaView;
@@ -21,14 +49,26 @@ import com.l299l.newbedwars.api.events.ShopPurchaseEvent;
 import com.l299l.newbedwars.api.events.TeamPickEvent;
 import com.l299l.newbedwars.api.events.TeamUpgradeEvent;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.arena.group.VoteOption;
 import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.common.protocol.payload.TargetKind;
+import com.l299l.newbedwars.parties.Party;
+import com.l299l.newbedwars.parties.PartyManager;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.boss.BarColor;
+import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.plugin.PluginManager;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 public final class ApiEvents {
     private ApiEvents() {}
@@ -42,7 +82,7 @@ public final class ApiEvents {
     }
 
     private static <E extends Event> E call(E event) {
-        org.bukkit.plugin.PluginManager manager;
+        PluginManager manager;
         try {
             manager = Bukkit.getPluginManager();
         } catch (NullPointerException e) {
@@ -52,66 +92,66 @@ public final class ApiEvents {
         return event;
     }
 
-    static com.l299l.newbedwars.api.view.ArenaState state(com.l299l.newbedwars.arena.GameStatus status) {
+    static ArenaState state(GameStatus status) {
         if (status == null) return null;
         return switch (status) {
-            case waiting -> com.l299l.newbedwars.api.view.ArenaState.WAITING;
-            case starting -> com.l299l.newbedwars.api.view.ArenaState.STARTING;
-            case playing -> com.l299l.newbedwars.api.view.ArenaState.PLAYING;
-            case ending -> com.l299l.newbedwars.api.view.ArenaState.ENDING;
-            case restarting -> com.l299l.newbedwars.api.view.ArenaState.RESTARTING;
+            case waiting -> ArenaState.WAITING;
+            case starting -> ArenaState.STARTING;
+            case playing -> ArenaState.PLAYING;
+            case ending -> ArenaState.ENDING;
+            case restarting -> ArenaState.RESTARTING;
         };
     }
 
-    public static ItemStack shopItemStack(Player player, String itemName, com.l299l.newbedwars.api.events.ShopItemStackEvent.Use use,
+    public static ItemStack shopItemStack(Player player, String itemName, ShopItemStackEvent.Use use,
                                           ItemStack item) {
         if (player == null || item == null) return item;
-        IArena arena = com.l299l.newbedwars.arena.ArenaRegistry.byWorld(player.getWorld());
+        IArena arena = ArenaRegistry.byWorld(player.getWorld());
         Team team = arena == null ? null : arena.getTeam(player);
-        return call(new com.l299l.newbedwars.api.events.ShopItemStackEvent(player, itemName, use, item,
+        return call(new ShopItemStackEvent(player, itemName, use, item,
                 arena == null ? null : view(arena), view(team))).getItem();
     }
 
-    public static void stateChange(IArena arena, com.l299l.newbedwars.arena.GameStatus previous,
-                                   com.l299l.newbedwars.arena.GameStatus next) {
-        call(new com.l299l.newbedwars.api.events.ArenaStateChangeEvent(view(arena), state(previous), state(next)));
+    public static void stateChange(IArena arena, GameStatus previous,
+                                   GameStatus next) {
+        call(new ArenaStateChangeEvent(view(arena), state(previous), state(next)));
     }
 
     public static void teamsAssigned(IArena arena) {
-        call(new com.l299l.newbedwars.api.events.TeamsAssignedEvent(view(arena)));
+        call(new TeamsAssignedEvent(view(arena)));
     }
 
     public static void respawn(IArena arena, Player player, Team team) {
-        call(new com.l299l.newbedwars.api.events.PlayerRespawnArenaEvent(view(arena), player, view(team)));
+        call(new PlayerRespawnArenaEvent(view(arena), player, view(team)));
     }
 
     public static boolean spectate(IArena arena, Player player) {
-        return !call(new com.l299l.newbedwars.api.events.PlayerSpectateEvent(view(arena), player)).isCancelled();
+        return !call(new PlayerSpectateEvent(view(arena), player)).isCancelled();
     }
 
     public static boolean trapTrigger(IArena arena, Team team, Player enemy, String trap) {
-        return !call(new com.l299l.newbedwars.api.events.TrapTriggerEvent(view(arena), view(team), enemy, trap)).isCancelled();
+        return !call(new TrapTriggerEvent(view(arena), view(team), enemy, trap)).isCancelled();
     }
 
-    public static void partyChange(com.l299l.newbedwars.parties.PartyManager manager, com.l299l.newbedwars.parties.Party party,
-                                   java.util.UUID player, com.l299l.newbedwars.api.events.PartyChangeEvent.Change change) {
-        call(new com.l299l.newbedwars.api.events.PartyChangeEvent(
-                new com.l299l.newbedwars.apiimpl.view.ApiParty(manager, party), player, change));
+    public static void partyChange(PartyManager manager, Party party,
+                                   UUID player, PartyChangeEvent.Change change) {
+        call(new PartyChangeEvent(
+                new ApiParty(manager, party), player, change));
     }
 
-    public static void networkArenasUpdate(java.util.Collection<com.l299l.newbedwars.api.view.NetworkArenaView> arenas) {
-        call(new com.l299l.newbedwars.api.events.NetworkArenasUpdateEvent(java.util.Collections.unmodifiableCollection(arenas)));
+    public static void networkArenasUpdate(Collection<NetworkArenaView> arenas) {
+        call(new NetworkArenasUpdateEvent(Collections.unmodifiableCollection(arenas)));
     }
 
-    public static boolean networkJoinRequest(Player player, com.l299l.newbedwars.common.protocol.payload.TargetKind kind, String target) {
-        com.l299l.newbedwars.api.events.NetworkJoinRequestEvent.Kind k = switch (kind) {
-            case ANY -> com.l299l.newbedwars.api.events.NetworkJoinRequestEvent.Kind.ANY;
-            case GROUP -> com.l299l.newbedwars.api.events.NetworkJoinRequestEvent.Kind.GROUP;
-            case ARENA -> com.l299l.newbedwars.api.events.NetworkJoinRequestEvent.Kind.ARENA;
-            case REJOIN -> com.l299l.newbedwars.api.events.NetworkJoinRequestEvent.Kind.REJOIN;
-            case SPECTATE -> com.l299l.newbedwars.api.events.NetworkJoinRequestEvent.Kind.SPECTATE;
+    public static boolean networkJoinRequest(Player player, TargetKind kind, String target) {
+        NetworkJoinRequestEvent.Kind k = switch (kind) {
+            case ANY -> NetworkJoinRequestEvent.Kind.ANY;
+            case GROUP -> NetworkJoinRequestEvent.Kind.GROUP;
+            case ARENA -> NetworkJoinRequestEvent.Kind.ARENA;
+            case REJOIN -> NetworkJoinRequestEvent.Kind.REJOIN;
+            case SPECTATE -> NetworkJoinRequestEvent.Kind.SPECTATE;
         };
-        return !call(new com.l299l.newbedwars.api.events.NetworkJoinRequestEvent(player, k, target)).isCancelled();
+        return !call(new NetworkJoinRequestEvent(player, k, target)).isCancelled();
     }
 
     public static void gameStart(IArena arena) {
@@ -138,7 +178,7 @@ public final class ApiEvents {
         return !call(new MapVoteEvent(view(host), player, view(voted))).isCancelled();
     }
 
-    public static boolean mapVote(IArena host, Player player, com.l299l.newbedwars.arena.group.VoteOption voted) {
+    public static boolean mapVote(IArena host, Player player, VoteOption voted) {
         if (!voted.isRemote()) return mapVote(host, player, voted.localArena());
         return !call(new MapVoteEvent(view(host), player, null, voted.remoteArena())).isCancelled();
     }
@@ -147,7 +187,7 @@ public final class ApiEvents {
         call(new MapChosenEvent(view(host), new ApiArenaGroup(group), view(chosen)));
     }
 
-    public static void mapChosen(IArena host, ArenaGroup group, com.l299l.newbedwars.arena.group.VoteOption chosen) {
+    public static void mapChosen(IArena host, ArenaGroup group, VoteOption chosen) {
         if (!chosen.isRemote()) {
             mapChosen(host, group, chosen.localArena());
             return;
@@ -178,53 +218,80 @@ public final class ApiEvents {
     }
 
     public static void phaseChange(IArena arena, String previous, String next, boolean forced) {
-        call(new com.l299l.newbedwars.api.events.GamePhaseChangeEvent(view(arena), previous, next, forced));
+        call(new GamePhaseChangeEvent(view(arena), previous, next, forced));
     }
 
-    public static String[] tablistUpdate(Player player, IArena arena, String layout, String[] texts) {
-        com.l299l.newbedwars.api.events.TablistUpdateEvent event = call(new com.l299l.newbedwars.api.events.TablistUpdateEvent(
-                player, arena == null ? null : view(arena), layout, texts[0], texts[1], texts[2]));
+    public static Component[] tablistUpdate(Player player, IArena arena, String layout,
+                                                                     Component header,
+                                                                     Component footer,
+                                                                     Component listName) {
+        TablistUpdateEvent event = call(new TablistUpdateEvent(
+                player, arena == null ? null : view(arena), layout, header, footer, listName));
         if (event.isCancelled()) return null;
-        return new String[]{event.getHeader() == null ? "" : event.getHeader(),
-                event.getFooter() == null ? "" : event.getFooter(), event.getPlayerListName()};
+        return new Component[]{event.getHeaderComponent(), event.getFooterComponent(),
+                event.getPlayerListNameComponent()};
     }
 
-    public static com.l299l.newbedwars.api.events.ScoreboardUpdateEvent scoreboardUpdate(Player player, IArena arena, String scoreboard,
-                                                                                         String title, java.util.List<String> lines) {
-        com.l299l.newbedwars.api.events.ScoreboardUpdateEvent event = call(new com.l299l.newbedwars.api.events.ScoreboardUpdateEvent(
-                player, arena == null ? null : view(arena), scoreboard, title, lines));
+    public static ScoreboardUpdateEvent scoreboardUpdate(Player player, IArena arena, String scoreboard,
+                                                                                         Component title,
+                                                                                         List<Component> lefts,
+                                                                                         List<Component> rights) {
+        ScoreboardUpdateEvent event = call(new ScoreboardUpdateEvent(
+                player, arena == null ? null : view(arena), scoreboard, title, lefts, rights));
         return event.isCancelled() ? null : event;
     }
 
-    public static com.l299l.newbedwars.api.events.BossBarUpdateEvent bossBarUpdate(IArena arena, String bossBar, String text,
-                                                                                   org.bukkit.boss.BarColor color, org.bukkit.boss.BarStyle style) {
-        com.l299l.newbedwars.api.events.BossBarUpdateEvent event = call(new com.l299l.newbedwars.api.events.BossBarUpdateEvent(
-                arena == null ? null : view(arena), bossBar, text, color, style));
+    public static BossBarUpdateEvent bossBarUpdate(IArena arena, String bossBar, Player viewer,
+                                                                                   Component text,
+                                                                                   BarColor color, BarStyle style) {
+        BossBarUpdateEvent event = call(new BossBarUpdateEvent(
+                arena == null ? null : view(arena), bossBar, viewer, text, color, style));
         return event.isCancelled() ? null : event;
     }
 
-    public static void arenaChat(IArena arena, Player player, String message, boolean teamChat, Team team) {
-        call(new com.l299l.newbedwars.api.events.ArenaChatEvent(view(arena), player, message, teamChat, view(team)));
+    public static void arenaChat(IArena arena, Player player, String message, Component component,
+                                 boolean teamChat, Team team) {
+        call(new ArenaChatEvent(view(arena), player, message, component, teamChat, view(team)));
     }
 
-    public static void bedsDestroyed(IArena arena, java.util.List<Team> teams) {
-        java.util.List<TeamView> views = new java.util.ArrayList<>();
+    public static NametagUpdateEvent nametagUpdate(Player viewer, Player target, IArena arena,
+                                                                                   Component prefix,
+                                                                                   Component suffix,
+                                                                                   NametagVisibility visibility) {
+        return call(new NametagUpdateEvent(viewer, target, arena == null ? null : view(arena),
+                prefix, suffix, visibility));
+    }
+
+    public static Component chatFormat(IArena arena, Player sender, Player reader, Team team,
+                                                                boolean teamChat, Component format) {
+        ChatFormatEvent event = call(new ChatFormatEvent(
+                arena == null ? null : view(arena), sender, reader, view(team), teamChat, format));
+        return event.isCancelled() ? null : event.getFormat();
+    }
+
+    public static String tablistSort(Player viewer, Player target, IArena arena, String rankKey) {
+        return call(new TablistSortEvent(viewer, target, arena == null ? null : view(arena),
+                rankKey)).getRankKey();
+    }
+
+    public static void bedsDestroyed(IArena arena, List<Team> teams) {
+        List<TeamView> views = new ArrayList<>();
         for (Team team : teams) views.add(view(team));
-        call(new com.l299l.newbedwars.api.events.BedsDestroyedEvent(view(arena), java.util.Collections.unmodifiableList(views)));
+        call(new BedsDestroyedEvent(view(arena), Collections.unmodifiableList(views)));
     }
 
     public static void teamEliminated(IArena arena, Team team) {
-        call(new com.l299l.newbedwars.api.events.TeamEliminatedEvent(view(arena), view(team)));
+        call(new TeamEliminatedEvent(view(arena), view(team)));
     }
 
-    public static void generatorUpgrade(IArena arena, com.l299l.newbedwars.arena.generators.GeneratorType type, int level) {
-        com.l299l.newbedwars.api.view.GeneratorKind kind = switch (type) {
-            case DIAMOND -> com.l299l.newbedwars.api.view.GeneratorKind.DIAMOND;
-            case EMERALD -> com.l299l.newbedwars.api.view.GeneratorKind.EMERALD;
-            case OTHER -> com.l299l.newbedwars.api.view.GeneratorKind.CUSTOM;
-            default -> com.l299l.newbedwars.api.view.GeneratorKind.BASIC;
+    public static void generatorUpgrade(IArena arena, GeneratorType type, int level) {
+        GeneratorKind kind = switch (type) {
+            case DIAMOND -> GeneratorKind.DIAMOND;
+            case EMERALD -> GeneratorKind.EMERALD;
+            case OTHER -> GeneratorKind.CUSTOM;
+            default -> GeneratorKind.BASIC;
         };
-        call(new com.l299l.newbedwars.api.events.GeneratorUpgradeEvent(view(arena), kind, level));
+        call(new GeneratorUpgradeEvent(view(arena), kind, level));
     }
 
     public static ItemStack[] armorEquip(IArena arena, Player player, ItemStack[] armor) {

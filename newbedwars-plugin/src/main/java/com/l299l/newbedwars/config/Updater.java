@@ -2,7 +2,9 @@ package com.l299l.newbedwars.config;
 
 import com.l299l.newbedwars.NewBedwars;
 import com.tchristofferson.configupdater.ConfigUpdater;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -11,20 +13,24 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Level;
 
 public class Updater extends PluginFiles {
-    private final Map<Language, FileConfiguration> langConfs = new EnumMap<>(Language.class);
-    private final Map<Language, File> langFiles = new EnumMap<>(Language.class);
+    private final Map<String, FileConfiguration> langConfs = new LinkedHashMap<>();
+    private final Map<String, File> langFiles = new LinkedHashMap<>();
     private FileConfiguration bossBarsConf = null;
     private FileConfiguration scoreboardsConf = null;
     private FileConfiguration tablistsConf = null;
+    private FileConfiguration animationsConf = null;
+    private FileConfiguration teamsConf = null;
     private final List<FileConfiguration> generatorsConfigurations = new ArrayList<>();
     private FileConfiguration defaultGeneratorsConf = null;
     private final ClassLoader classLoader;
@@ -32,14 +38,17 @@ public class Updater extends PluginFiles {
     private final File bossBarsFile = new File(NewBedwars.plugin.getDataFolder(), "bossBars.yml");
     private final File scoreboardFile = new File(NewBedwars.plugin.getDataFolder(), "scoreboards.yml");
     private final File tablistFile = new File(NewBedwars.plugin.getDataFolder(), "tablists.yml");
+    private final File animationsFile = new File(NewBedwars.plugin.getDataFolder(), "animations.yml");
+    private final File teamsFile = new File(NewBedwars.plugin.getDataFolder(), "teams.yml");
     private final File generatorsFolder = new File(NewBedwars.plugin.getDataFolder(), "generators");
     private final File generatorsFile = new File(NewBedwars.plugin.getDataFolder(), "generators/defaultGenerators.yml");
-    private final String error = ChatColor.RED + "[NewBedwars]: " + ChatColor.DARK_RED + "The language file could not be saved!";
+    private final Component error = Component.text("[NewBedwars]: ", NamedTextColor.RED)
+            .append(Component.text("The language file could not be saved!", NamedTextColor.DARK_RED));
 
     public Updater() {
         classLoader = getClass().getClassLoader();
-        for (Language lang : Language.values()) {
-            langFiles.put(lang, new File(NewBedwars.plugin.getDataFolder(), "language/" + lang.getCode() + ".yml"));
+        for (String lang : Languages.BUNDLED) {
+            langFiles.put(lang, languageFile(lang));
         }
     }
 
@@ -51,12 +60,12 @@ public class Updater extends PluginFiles {
             return;
         }
         NewBedwars.plugin.saveDefaultConfig();
-        org.bukkit.configuration.ConfigurationSection legacy = YamlConfiguration.loadConfiguration(configFile)
+        ConfigurationSection legacy = YamlConfiguration.loadConfiguration(configFile)
                 .getConfigurationSection("UpgradePrices");
         if (legacy != null) legacyUpgradePrices = legacy.getValues(false);
         Map<String, Object> raw = null;
         try {
-            raw = ModesFile.parse(java.nio.file.Files.readString(configFile.toPath(), java.nio.charset.StandardCharsets.UTF_8));
+            raw = ModesFile.parse(Files.readString(configFile.toPath(), StandardCharsets.UTF_8));
         } catch (IOException e) {
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not read config.yml", e);
         }
@@ -69,34 +78,64 @@ public class Updater extends PluginFiles {
         NewBedwars.plugin.reloadConfig();
     }
 
-    public void reloadLanguages() {
-        for (Language lang : Language.values()) {
-            File file = langFiles.get(lang);
-            if (!usable(file)) continue;
-            String resource = lang.getCode() + ".yml";
-            FileConfiguration conf = loadOrDefault(file, resource);
-            if (conf != null) langConfs.put(lang, conf);
-            Map<String, String> previous = conf == null ? Map.of() : topLevelTexts(conf);
-            save(conf, file);
-            List<String> ignored = conf != null && conf.contains("CustomItemsNames")
-                    ? Collections.singletonList("CustomItemsNames") : Collections.emptyList();
-            update(resource, file, ignored);
-            if (lang != Language.English) fillMissingTexts(lang, file, previous);
-            conf = loadOrDefault(file, resource);
-            if (conf != null) langConfs.put(lang, conf);
-        }
+    private File languageFile(String code) {
+        return new File(NewBedwars.plugin.getDataFolder(), "language/" + code + ".yml");
     }
 
-    private void fillMissingTexts(Language lang, File file, Map<String, String> previous) {
+    private List<String> languageCodes() {
+        List<String> codes = new ArrayList<>(Languages.BUNDLED);
+        File[] files = new File(NewBedwars.plugin.getDataFolder(), "language").listFiles();
+        if (files != null) {
+            List<String> custom = new ArrayList<>();
+            for (File file : files) {
+                String name = file.getName();
+                if (!file.isFile() || !name.endsWith(".yml")) continue;
+                String code = name.substring(0, name.length() - 4);
+                if (Languages.validCode(code) && !codes.contains(code)) custom.add(code);
+            }
+            Collections.sort(custom);
+            codes.addAll(custom);
+        }
+        return codes;
+    }
+
+    public void reloadLanguages() {
+        List<String> codes = languageCodes();
+        langConfs.keySet().retainAll(codes);
+        langFiles.keySet().retainAll(codes);
+        for (String lang : codes) {
+            File file = langFiles.computeIfAbsent(lang, this::languageFile);
+            if (!usable(file)) continue;
+            boolean bundled = Languages.isBundled(lang);
+            String resource = "language/" + lang + ".yml";
+            FileConfiguration conf = bundled ? loadOrDefault(file, resource) : YamlConfiguration.loadConfiguration(file);
+            if (conf != null) langConfs.put(lang, conf);
+            Map<String, String> previous = conf == null ? Map.of() : topLevelTexts(conf);
+            if (bundled) {
+                save(conf, file);
+                List<String> ignored = conf != null && conf.contains("CustomItemsNames")
+                        ? Collections.singletonList("CustomItemsNames") : Collections.emptyList();
+                update(resource, file, ignored);
+            }
+            if (!lang.equals(Languages.ENGLISH)) fillMissingTexts(lang, file, previous);
+            conf = bundled ? loadOrDefault(file, resource) : YamlConfiguration.loadConfiguration(file);
+            if (conf != null) langConfs.put(lang, conf);
+        }
+        langConfs.keySet().removeIf(code -> !codes.contains(code));
+        Languages.set(langConfs.keySet());
+    }
+
+    private void fillMissingTexts(String lang, File file, Map<String, String> previous) {
         try {
-            Map<String, String> english = topLevelTexts(bundledConf("en.yml"));
+            Map<String, String> english = topLevelTexts(bundledConf("language/en.yml"));
             if (english.isEmpty()) return;
-            Map<String, String> changes = LanguageFill.plan(english,
-                    topLevelTexts(bundledConf(lang.getCode() + ".yml")),
+            Map<String, String> bundledTexts = topLevelTexts(bundledConf("language/" + lang + ".yml"));
+            Map<String, String> changes = LanguageFill.plan(english, bundledTexts,
                     topLevelTexts(YamlConfiguration.loadConfiguration(file)), previous);
+            if (!bundledTexts.containsKey(Languages.NAME_KEY)) changes.remove(Languages.NAME_KEY);
             if (changes.isEmpty()) return;
-            String text = java.nio.file.Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            java.nio.file.Files.writeString(file.toPath(), LanguageFill.write(text, changes), StandardCharsets.UTF_8);
+            String text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            Files.writeString(file.toPath(), LanguageFill.write(text, changes), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not fill missing texts in " + file.getPath(), e);
         }
@@ -109,7 +148,7 @@ public class Updater extends PluginFiles {
     }
 
     private static Map<String, String> topLevelTexts(FileConfiguration conf) {
-        Map<String, String> texts = new java.util.LinkedHashMap<>();
+        Map<String, String> texts = new LinkedHashMap<>();
         for (String key : conf.getKeys(false)) {
             if (conf.isString(key)) texts.put(key, conf.getString(key));
         }
@@ -126,6 +165,14 @@ public class Updater extends PluginFiles {
 
     public void reloadTablists() {
         tablistsConf = refresh("tablists.yml", tablistFile, tablistsConf, "Layouts");
+    }
+
+    public void reloadAnimations() {
+        animationsConf = refresh("animations.yml", animationsFile, animationsConf, "Animations");
+    }
+
+    public void reloadTeams() {
+        teamsConf = refresh("teams.yml", teamsFile, teamsConf, "Teams");
     }
 
     public void reloadGeneratorsConfigurations() {
@@ -147,11 +194,11 @@ public class Updater extends PluginFiles {
         return legacy;
     }
 
-    public Map<Language, FileConfiguration> getLangConfs() {
+    public Map<String, FileConfiguration> getLangConfs() {
         return langConfs;
     }
 
-    public Map<Language, File> getLangFiles() {
+    public Map<String, File> getLangFiles() {
         return langFiles;
     }
 
@@ -165,6 +212,14 @@ public class Updater extends PluginFiles {
 
     public FileConfiguration getTablistsConf() {
         return tablistsConf;
+    }
+
+    public FileConfiguration getTeamsConf() {
+        return teamsConf;
+    }
+
+    public FileConfiguration getAnimationsConf() {
+        return animationsConf;
     }
 
     public List<FileConfiguration> getGeneratorsConfigurations() {
@@ -184,14 +239,14 @@ public class Updater extends PluginFiles {
     }
 
     private Map<String, Object> customEntries(FileConfiguration conf, String resource, String container) {
-        Map<String, Object> custom = new java.util.LinkedHashMap<>();
+        Map<String, Object> custom = new LinkedHashMap<>();
         if (conf == null) return custom;
-        org.bukkit.configuration.ConfigurationSection user = conf.getConfigurationSection(container);
+        ConfigurationSection user = conf.getConfigurationSection(container);
         if (user == null) return custom;
         InputStream stream = getFilesResource(resource, getMessagesClassLoader());
         if (stream == null) return custom;
         FileConfiguration defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
-        org.bukkit.configuration.ConfigurationSection builtIn = defaults.getConfigurationSection(container);
+        ConfigurationSection builtIn = defaults.getConfigurationSection(container);
         for (String key : user.getKeys(false)) {
             if (builtIn != null && builtIn.contains(key)) continue;
             custom.put(key, user.get(key));
@@ -208,7 +263,7 @@ public class Updater extends PluginFiles {
                 if (!after.contains(container + "." + e.getKey())) only.set(e.getKey(), e.getValue());
             }
             if (only.getKeys(false).isEmpty()) return;
-            String text = java.nio.file.Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            String text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
             if (!lastTopLevelKeyIs(text, container)) {
                 NewBedwars.plugin.getLogger().warning("Could not keep your custom entries in " + file.getName()
                         + ": the section '" + container + "' is not the last section of the file");
@@ -219,7 +274,7 @@ public class Updater extends PluginFiles {
             for (String line : only.saveToString().split("\n")) {
                 if (!line.isEmpty()) out.append("  ").append(line).append('\n');
             }
-            java.nio.file.Files.writeString(file.toPath(), out.toString(), StandardCharsets.UTF_8);
+            Files.writeString(file.toPath(), out.toString(), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not keep your custom entries in " + file.getName(), e);
         }
@@ -243,13 +298,13 @@ public class Updater extends PluginFiles {
 
     private void backupOnce(File file) {
         if (file == null || !file.isFile()) return;
-        java.nio.file.Path folder = NewBedwars.plugin.getDataFolder().toPath();
-        java.nio.file.Path target = folder.resolve("data").resolve("backups").resolve("config")
-                .resolve(NewBedwars.plugin.getDescription().getVersion()).resolve(folder.relativize(file.toPath()).toString());
-        if (java.nio.file.Files.exists(target)) return;
+        Path folder = NewBedwars.plugin.getDataFolder().toPath();
+        Path target = folder.resolve("data").resolve("backups").resolve("config")
+                .resolve(NewBedwars.plugin.getPluginMeta().getVersion()).resolve(folder.relativize(file.toPath()).toString());
+        if (Files.exists(target)) return;
         try {
-            java.nio.file.Files.createDirectories(target.getParent());
-            java.nio.file.Files.copy(file.toPath(), target);
+            Files.createDirectories(target.getParent());
+            Files.copy(file.toPath(), target);
         } catch (IOException e) {
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not back up " + file.getPath() + " before updating it", e);
         }
@@ -307,8 +362,8 @@ public class Updater extends PluginFiles {
         File modesFile = new File(NewBedwars.plugin.getDataFolder(), ModesFile.FILE);
         usable(modesFile);
         String bundled = "";
-        try (java.io.InputStream in = NewBedwars.plugin.getResource(ModesFile.FILE)) {
-            if (in != null) bundled = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        try (InputStream in = NewBedwars.plugin.getResource(ModesFile.FILE)) {
+            if (in != null) bundled = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException e) {
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not read the bundled " + ModesFile.FILE, e);
         }

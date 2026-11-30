@@ -11,6 +11,7 @@ import com.l299l.newbedwars.panel.auth.SessionManager;
 import com.l299l.newbedwars.panel.command.PanelCommand;
 import com.l299l.newbedwars.panel.command.UserCommands;
 import com.l299l.newbedwars.panel.dashboard.DashboardService;
+import com.l299l.newbedwars.panel.gamelog.CommandFilter;
 import com.l299l.newbedwars.panel.gamelog.GameLog;
 import com.l299l.newbedwars.panel.gamelog.GameLogService;
 import com.l299l.newbedwars.panel.network.NetworkConfig;
@@ -29,12 +30,14 @@ import com.l299l.newbedwars.panel.routes.ArenaRoutes;
 import com.l299l.newbedwars.panel.routes.AuthRoutes;
 import com.l299l.newbedwars.panel.dashboard.DashboardState;
 import com.l299l.newbedwars.panel.tls.TlsSetup;
+import com.l299l.newbedwars.panel.web.HttpError;
 import com.l299l.newbedwars.panel.web.PanelServer;
 import com.l299l.newbedwars.panel.web.Response;
 import com.l299l.newbedwars.panel.web.Router;
 import com.l299l.newbedwars.panel.web.SessionCookie;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -49,8 +52,10 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -138,8 +143,8 @@ public final class NewBedwarsPanel extends JavaPlugin {
         dashboard = new DashboardService(this, NewBedwarsAPI.get());
         if (gameLog == null) {
             gameLog = new GameLogService(new GameLog(System::currentTimeMillis),
-                    new com.l299l.newbedwars.panel.gamelog.CommandFilter(config.ignoredCommands()), world -> NewBedwarsAPI.get().getArena(world),
-                    com.l299l.newbedwars.panel.gamelog.GameLogService::mayRun);
+                    new CommandFilter(config.ignoredCommands()), world -> NewBedwarsAPI.get().getArena(world),
+                    GameLogService::mayRun);
             getServer().getPluginManager().registerEvents(gameLog, this);
         }
 
@@ -223,7 +228,7 @@ public final class NewBedwarsPanel extends JavaPlugin {
             return;
         }
         peerPins = new PeerPins(folder.resolve("peers.json"), getLogger());
-        List<PeerClient> clients = new java.util.ArrayList<>();
+        List<PeerClient> clients = new ArrayList<>();
         for (NetworkConfig.Peer peer : net.peers()) {
             if (peer.id().equals(networkId)) {
                 getLogger().warning("Network.Peers." + peer.id() + " has the same id as this server and is ignored.");
@@ -247,8 +252,8 @@ public final class NewBedwarsPanel extends JavaPlugin {
     }
 
     private static Object plain(Object value) {
-        if (value instanceof org.bukkit.configuration.ConfigurationSection section) {
-            Map<String, Object> map = new java.util.LinkedHashMap<>();
+        if (value instanceof ConfigurationSection section) {
+            Map<String, Object> map = new LinkedHashMap<>();
             for (String key : section.getKeys(false)) map.put(key, plain(section.get(key)));
             return map;
         }
@@ -319,7 +324,7 @@ public final class NewBedwarsPanel extends JavaPlugin {
         if (network != null) {
             new NetworkRoutes(router, network, () -> {
                 DashboardState.Snapshot snapshot = dashboard.snapshot();
-                if (snapshot == null) throw new com.l299l.newbedwars.panel.web.HttpError(503, "not_ready");
+                if (snapshot == null) throw new HttpError(503, "not_ready");
                 return snapshot.data();
             }).register(router);
         }

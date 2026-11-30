@@ -1,9 +1,15 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.arena.group.ArenaGroup;
+import com.l299l.newbedwars.arena.group.ArenaGroupManager;
+import com.l299l.newbedwars.network.NetworkManager;
+import com.l299l.newbedwars.network.RemoteArena;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
+import com.l299l.newbedwars.version.VersionCompat;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
-import com.l299l.newbedwars.arena.join.ArenaJoinService;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import com.l299l.newbedwars.npc.CitizensBridge;
 import com.l299l.newbedwars.npc.JoinNpc;
@@ -15,11 +21,11 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 
 public class NpcCommand extends BwCommand {
     private static final List<String> SUBCOMMANDS = List.of("set", "clear", "info", "list", "create", "remove");
@@ -30,29 +36,22 @@ public class NpcCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Manage lobby join NPCs (Citizens NPCs or simple fallback NPCs).";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw npc <set|clear|info|list|create|remove> ...";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw npc set GROUP solo_*";
-    }
+
+
 
     @Override
     public void perform(Player p, String[] args, IArena arena) {
         if (!p.hasPermission("newbedwars.bw.npc") && !p.isOp()) {
-            msg.send(p, "NoPermissions");
+            msg.send(p, Msg.NO_PERMISSIONS);
             return;
         }
         JoinNpcManager manager = NewBedwars.plugin.getJoinNpcManager();
         if (args.length < 2) {
-            msg.send(p, "NpcUsage");
+            msg.send(p, Msg.NPC_USAGE);
             return;
         }
         switch (args[1].toLowerCase(Locale.ROOT)) {
@@ -62,7 +61,7 @@ public class NpcCommand extends BwCommand {
             case "list" -> list(p, manager);
             case "create" -> create(p, args, manager);
             case "remove" -> remove(p, args, manager);
-            default -> msg.send(p, "NpcUsage");
+            default -> msg.send(p, Msg.NPC_USAGE);
         }
     }
 
@@ -70,17 +69,17 @@ public class NpcCommand extends BwCommand {
         CitizensBridge citizens = requireCitizens(p, manager);
         if (citizens == null) return;
         if (args.length < 3) {
-            msg.send(p, "NpcUsage");
+            msg.send(p, Msg.NPC_USAGE);
             return;
         }
         JoinNpcAction action = parseAction(p, args[2], args.length > 3 ? args[3] : null);
         if (action == null) return;
         String name = citizens.selectedName(p);
         if (name == null || !citizens.attach(p, action)) {
-            msg.send(p, "NpcNoneSelected");
+            msg.send(p, Msg.NPC_NONE_SELECTED);
             return;
         }
-        msg.send(p, "NpcSet", replace(name, action));
+        msg.send(p, Msg.NPC_SET, replace(p, name, action));
     }
 
     private void clear(Player p, JoinNpcManager manager) {
@@ -88,14 +87,14 @@ public class NpcCommand extends BwCommand {
         if (citizens == null) return;
         String name = citizens.selectedName(p);
         if (name == null) {
-            msg.send(p, "NpcNoneSelected");
+            msg.send(p, Msg.NPC_NONE_SELECTED);
             return;
         }
         if (!citizens.detach(p)) {
-            msg.send(p, "NpcNotAttached");
+            msg.send(p, Msg.NPC_NOT_ATTACHED);
             return;
         }
-        msg.send(p, "NpcCleared", replace(name, null));
+        msg.send(p, Msg.NPC_CLEARED, replace(p, name, null));
     }
 
     private void info(Player p, String[] args, JoinNpcManager manager) {
@@ -103,80 +102,74 @@ public class NpcCommand extends BwCommand {
             FallbackNpc npc = fallback(p, args[2], manager);
             if (npc == null) return;
             JoinNpcAction action = npc.joinAction();
-            msg.send(p, "NpcInfo", replace("#" + npc.id + " " + npc.entityType, action));
+            msg.send(p, Msg.NPC_INFO, replace(p, "#" + npc.id + " " + npc.entityType, action));
             return;
         }
         CitizensBridge citizens = requireCitizens(p, manager);
         if (citizens == null) return;
         String name = citizens.selectedName(p);
         if (name == null) {
-            msg.send(p, "NpcNoneSelected");
+            msg.send(p, Msg.NPC_NONE_SELECTED);
             return;
         }
         JoinNpc npc = citizens.selected(p);
         if (npc == null) {
-            msg.send(p, "NpcNotAttached");
+            msg.send(p, Msg.NPC_NOT_ATTACHED);
             return;
         }
-        msg.send(p, "NpcInfo", replace(name, npc.action()));
+        msg.send(p, Msg.NPC_INFO, replace(p, name, npc.action()));
     }
 
     private void list(Player p, JoinNpcManager manager) {
         List<JoinNpc> npcs = manager.allNpcs();
         if (npcs.isEmpty()) {
-            msg.send(p, "NpcListEmpty");
+            msg.send(p, Msg.NPC_LIST_EMPTY);
             return;
         }
-        msg.send(p, "NpcListHeader", Map.of("/count/", String.valueOf(npcs.size())));
+        msg.send(p, Msg.NPC_LIST_HEADER, RenderContext.of(p).withText("count", String.valueOf(npcs.size())));
         for (JoinNpc npc : npcs) {
-            HashMap<String, String> r = replace(npc.displayName(), npc.action());
             Location loc = npc.location();
-            r.put("/location/", loc == null ? "-" : loc.getWorld().getName() + " " + loc.getBlockX() + " " + loc.getBlockY() + " " + loc.getBlockZ());
-            msg.send(p, "NpcListEntry", r);
+            RenderContext r = replace(p, npc.displayName(), npc.action())
+                    .withText("location", loc == null ? "-" : loc.getWorld().getName() + " " + loc.getBlockX() + " " + loc.getBlockY() + " " + loc.getBlockZ());
+            msg.send(p, Msg.NPC_LIST_ENTRY, r);
         }
     }
 
     private void create(Player p, String[] args, JoinNpcManager manager) {
         if (args.length < 4) {
-            msg.send(p, "NpcUsage");
+            msg.send(p, Msg.NPC_USAGE);
             return;
         }
-        EntityType type;
-        try {
-            type = EntityType.valueOf(args[2].toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException e) {
-            type = null;
-        }
+        EntityType type = VersionCompat.entityType(args[2]);
         if (!JoinNpcManager.isUsableEntityType(type)) {
-            msg.send(p, "NpcInvalidEntity");
+            msg.send(p, Msg.NPC_INVALID_ENTITY);
             return;
         }
         if (ArenaRegistry.byWorld(p.getWorld()) != null) {
-            msg.send(p, "NpcNotInArenaWorld");
+            msg.send(p, Msg.NPC_NOT_IN_ARENA_WORLD);
             return;
         }
         JoinNpcAction action = parseAction(p, args[3], args.length > 4 ? args[4] : null);
         if (action == null) return;
         FallbackNpc npc = manager.createFallback(p.getLocation(), type, action);
-        HashMap<String, String> r = replace("#" + npc.id + " " + npc.entityType, action);
-        r.put("/id/", String.valueOf(npc.id));
-        msg.send(p, "NpcCreated", r);
+        RenderContext r = replace(p, "#" + npc.id + " " + npc.entityType, action).withText("id", String.valueOf(npc.id));
+        msg.send(p, Msg.NPC_CREATED, r);
     }
 
     private void remove(Player p, String[] args, JoinNpcManager manager) {
         if (args.length < 3) {
-            msg.send(p, "NpcUsage");
+            msg.send(p, Msg.NPC_USAGE);
             return;
         }
         FallbackNpc npc = fallback(p, args[2], manager);
         if (npc == null) return;
         manager.removeFallback(npc.id);
-        msg.send(p, "NpcRemoved", Map.of("/id/", String.valueOf(npc.id)));
+        msg.send(p, Msg.NPC_REMOVED, RenderContext.of(p).withText("id", String.valueOf(npc.id)));
     }
 
     private CitizensBridge requireCitizens(Player p, JoinNpcManager manager) {
         CitizensBridge citizens = manager.getCitizens();
-        if (citizens == null) msg.send(p, "NpcCitizensMissing");
+        if (citizens == null) msg.send(p, Msg.NPC_CITIZENS_MISSING);
         return citizens;
     }
 
@@ -186,7 +179,7 @@ public class NpcCommand extends BwCommand {
             npc = manager.fallback(Integer.parseInt(id.replace("#", "")));
         } catch (NumberFormatException ignored) {
         }
-        if (npc == null) msg.send(p, "NpcNotFound", Map.of("/id/", id));
+        if (npc == null) msg.send(p, Msg.NPC_NOT_FOUND, RenderContext.of(p).withText("id", id));
         return npc;
     }
 
@@ -196,29 +189,26 @@ public class NpcCommand extends BwCommand {
             action = JoinNpcAction.parse(type, target);
         } catch (IllegalArgumentException e) {
             if ("target".equals(e.getMessage())) {
-                msg.send(p, "NpcTargetRequired", Map.of("/action/", type.toUpperCase(Locale.ROOT)));
+                msg.send(p, Msg.NPC_TARGET_REQUIRED, RenderContext.of(p).withText("action", type.toUpperCase(Locale.ROOT)));
             } else {
-                msg.send(p, "NpcInvalidAction");
+                msg.send(p, Msg.NPC_INVALID_ACTION);
             }
             return null;
         }
         if (action.getType() == JoinNpcAction.Type.ARENA && ArenaRegistry.find(action.getTarget()) == null) {
-            msg.send(p, "ArenaNotExists");
+            msg.send(p, Msg.ARENA_NOT_EXISTS);
             return null;
         }
         return action;
     }
 
-    private static HashMap<String, String> replace(String npc, JoinNpcAction action) {
-        HashMap<String, String> r = new HashMap<>();
-        r.put("/npc/", npc);
-        r.put("/action/", action == null ? "-" : action.toString());
-        return r;
+    private static RenderContext replace(Player p, String npc, JoinNpcAction action) {
+        return RenderContext.of(p).withText("npc", npc).withText("action", action == null ? "-" : action.toString());
     }
 
-    static List<String> networkArenaNames(com.l299l.newbedwars.network.NetworkManager network) {
-        java.util.Set<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-        for (com.l299l.newbedwars.network.RemoteArena a : network.getRemoteArenas().all()) {
+    static List<String> networkArenaNames(NetworkManager network) {
+        Set<String> names = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (RemoteArena a : network.getRemoteArenas().all()) {
             names.add(a.getName());
             names.add(a.getServer() + ":" + a.getName());
         }
@@ -242,15 +232,15 @@ public class NpcCommand extends BwCommand {
             if (type == null) return List.of();
             List<String> names = new ArrayList<>();
             if (type != JoinNpcAction.Type.ARENA) {
-                com.l299l.newbedwars.arena.group.ArenaGroupManager groups = com.l299l.newbedwars.arena.group.ArenaGroupManager.get();
+                ArenaGroupManager groups = ArenaGroupManager.get();
                 if (groups != null) {
-                    for (com.l299l.newbedwars.arena.group.ArenaGroup g : groups.getGroups()) names.add(g.getName());
+                    for (ArenaGroup g : groups.getGroups()) names.add(g.getName());
                 }
             }
             if (type == JoinNpcAction.Type.ARENA) {
                 for (IArena a : ArenaRegistry.all()) names.add(a.getArenaName());
-                com.l299l.newbedwars.network.NetworkManager network = com.l299l.newbedwars.network.NetworkManager.get();
-                if (network != null && com.l299l.newbedwars.network.NetworkManager.isLobby()) {
+                NetworkManager network = NetworkManager.get();
+                if (network != null && NetworkManager.isLobby()) {
                     names.addAll(networkArenaNames(network));
                 }
             }

@@ -1,9 +1,10 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.normal;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.utils.TeamColor;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -18,25 +19,18 @@ public class CreateTeamCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "This command for creating bedwars teams!";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw createTeam <color> <name>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw createTeam RED Red";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         if(args.length >= 2) {
             try {
-                ChatColor color = parseColor(args[1].toUpperCase());
+                TeamColorId color = parseColor(args[1].toUpperCase());
                 String name;
                 if(args.length == 3) {
                     name = args[2];
@@ -44,7 +38,7 @@ public class CreateTeamCommand extends BwCommand {
                     name = args[1];
                 }
                 arena.createTeam(name, color);
-                player.sendMessage(msg.getMsg(player, "createTeamSuccess") + name);
+                msg.sendValue(player, Msg.CREATE_TEAM_SUCCESS, name);
             }catch (Exception e) {
                 usage(player);
             }
@@ -62,7 +56,7 @@ public class CreateTeamCommand extends BwCommand {
         return null;
     }
 
-    private ChatColor parseColor(String color) {
+    private TeamColorId parseColor(String color) {
         return TeamColor.parse(color);
     }
 }

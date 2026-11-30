@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.maintenance;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
@@ -29,7 +30,7 @@ public final class MaintenanceEditGuard implements Listener {
     private static void guard(Player player, Cancellable event) {
         if (!locked(player.getWorld())) return;
         event.setCancelled(true);
-        NewBedwars.plugin.getMessages().send(player, "ArenaMapBeingSaved");
+        NewBedwars.plugin.getMessages().send(player, Msg.ARENA_MAP_BEING_SAVED);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

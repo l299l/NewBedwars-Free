@@ -3,10 +3,12 @@ package com.l299l.newbedwars.arena.group;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
-import com.l299l.newbedwars.arena.join.ArenaJoinService;
+import com.l299l.newbedwars.config.data.CorruptFiles;
 import com.l299l.newbedwars.config.data.IOExecutor;
+import com.l299l.newbedwars.config.data.json.arenas.AtomicFileWriter;
 import com.l299l.newbedwars.config.properties.Properties;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -48,9 +50,9 @@ public final class ArenaGroupManager {
             revision = loaded.revision();
         } catch (IOException | RuntimeException e) {
             NewBedwars.plugin.getLogger().severe("Could not read data/groups.json: " + e.getMessage());
-            java.io.File file = file().toFile();
+            File file = file().toFile();
             if (file.exists()) {
-                saveBlocked = !com.l299l.newbedwars.config.data.CorruptFiles.moveAside(file, NewBedwars.plugin.getLogger(),
+                saveBlocked = !CorruptFiles.moveAside(file, NewBedwars.plugin.getLogger(),
                         "saving groups is disabled");
             }
         }
@@ -68,7 +70,7 @@ public final class ArenaGroupManager {
         int keep = Properties.BackupsKeep;
         IOExecutor.submit(() -> {
             try {
-                com.l299l.newbedwars.config.data.json.arenas.AtomicFileWriter.write(file, json, backups, keep);
+                AtomicFileWriter.write(file, json, backups, keep);
             } catch (IOException e) {
                 NewBedwars.plugin.getLogger().warning("Could not save data/groups.json: " + e.getMessage());
             }

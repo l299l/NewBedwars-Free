@@ -1,6 +1,8 @@
 package com.l299l.newbedwars.arena.setup.auto;
 
-import org.bukkit.ChatColor;
+
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.text.TextParser;
 
 import java.util.Locale;
 
@@ -40,7 +42,7 @@ public record SignMark(Pos pos, Kind kind, String team, String extra) {
     }
 
     private static String clean(String text) {
-        String stripped = ChatColor.stripColor(text);
+        String stripped = TextOut.plain(TextParser.parse(text));
         return (stripped == null ? text : stripped).trim();
     }
 }

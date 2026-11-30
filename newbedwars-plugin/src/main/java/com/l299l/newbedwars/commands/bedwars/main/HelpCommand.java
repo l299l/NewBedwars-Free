@@ -1,15 +1,16 @@
 package com.l299l.newbedwars.commands.bedwars.main;
 
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.SubCommand;
 import com.l299l.newbedwars.config.Messages;
-import net.md_5.bungee.api.chat.ClickEvent;
-import net.md_5.bungee.api.chat.ComponentBuilder;
-import net.md_5.bungee.api.chat.HoverEvent;
-import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.chat.hover.content.Text;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextRenderer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -32,25 +33,15 @@ public class HelpCommand extends SubCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Shows available commands.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw help [page]";
-    }
-
-    @Override
-    public String getExample() {
-        return "/bw help 2";
     }
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         Messages msg = NewBedwars.plugin.getMessages();
         if (!player.hasPermission("newbedwars.bw.help") && !player.isOp()) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         Map<SubCommand, Boolean> commands = available.apply(player);
@@ -64,55 +55,53 @@ public class HelpCommand extends SubCommand {
             try {
                 page = Integer.parseInt(args[1]);
             } catch (NumberFormatException e) {
-                msg.send(player, "HelpInvalidPage");
+                msg.send(player, Msg.HELP_INVALID_PAGE);
                 return;
             }
             if (page < 1 || page > pages) {
-                msg.send(player, "HelpInvalidPage");
+                msg.send(player, Msg.HELP_INVALID_PAGE);
                 return;
             }
         }
 
-        player.sendMessage(msg.getMsg(player, "HelpHeader")
-                .replace("/page/", String.valueOf(page)).replace("/pages/", String.valueOf(pages)));
+        msg.send(player, Msg.HELP_HEADER, RenderContext.of(player).withText("page", String.valueOf(page)).withText("pages", String.valueOf(pages)));
         int from = (page - 1) * PER_PAGE;
         for (int i = from; i < Math.min(entries.size(), from + PER_PAGE); i++) {
             SubCommand cmd = entries.get(i).getKey();
             boolean admin = entries.get(i).getValue();
-            String description = description(msg, player, cmd);
-            TextComponent line = new TextComponent(TextComponent.fromLegacyText(
-                    (admin ? ChatColor.RED : ChatColor.YELLOW) + cmd.getSyntax() + ChatColor.GRAY + " - " + description));
-            String hover = ChatColor.GOLD + description
-                    + "\n" + ChatColor.GRAY + msg.getMsg(player, "HelpExample") + " " + ChatColor.WHITE + cmd.getExample()
-                    + "\n" + ChatColor.DARK_GRAY + msg.getMsg(player, "HelpClickToUse");
-            line.setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/bw " + cmd.getName() + " "));
-            line.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(hover)));
-            player.spigot().sendMessage(line);
+            player.sendMessage(helpLine(msg, player, cmd, admin ? Msg.HELP_LINE_ADMIN : Msg.HELP_LINE));
         }
-        player.sendMessage(msg.getMsg(player, "HelpParty"));
+        msg.send(player, Msg.HELP_PARTY);
         sendNavigation(player, msg, page, pages);
     }
 
-    private String description(Messages msg, Player player, SubCommand cmd) {
-        String localized = msg.getMsg(player, "HelpDesc-" + cmd.getName());
-        return localized.isEmpty() ? cmd.getDescription() : localized;
+    public static Component helpLine(Messages msg, Player player, SubCommand cmd, MessageKey key) {
+        RenderContext ctx = RenderContext.of(player)
+                .with("description", TextRenderer.render(cmd.getDescription(player), RenderContext.of(player)))
+                .with("syntax", Component.text(cmd.getSyntax()))
+                .with("example", Component.text(cmd.getExample(player)));
+        Component hover = msg.render(player, Msg.HELP_LINE_HOVER, ctx);
+        return msg.render(player, key, ctx)
+                .hoverEvent(HoverEvent.showText(hover))
+                .clickEvent(ClickEvent.suggestCommand("/bw " + cmd.getName() + " "));
+    }
+
+    public static void sendNavigation(Player player, Messages msg, int page, int pages, String command) {
+        if (pages == 1) return;
+        RenderContext ctx = RenderContext.of(player);
+        Component nav = Component.empty();
+        if (page > 1) {
+            nav = nav.append(msg.render(player, Msg.HELP_PREV_PAGE, ctx).clickEvent(ClickEvent.runCommand(command + (page - 1))));
+        }
+        if (page > 1 && page < pages) nav = nav.append(msg.render(player, Msg.HELP_NAV_SEPARATOR, ctx));
+        if (page < pages) {
+            nav = nav.append(msg.render(player, Msg.HELP_NEXT_PAGE, ctx).clickEvent(ClickEvent.runCommand(command + (page + 1))));
+        }
+        player.sendMessage(nav);
     }
 
     private void sendNavigation(Player player, Messages msg, int page, int pages) {
-        if (pages == 1) return;
-        ComponentBuilder nav = new ComponentBuilder("");
-        if (page > 1) {
-            TextComponent prev = new TextComponent(TextComponent.fromLegacyText(msg.getMsg(player, "HelpPrevPage")));
-            prev.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bw help " + (page - 1)));
-            nav.append(prev);
-        }
-        if (page > 1 && page < pages) nav.append(TextComponent.fromLegacyText(ChatColor.DARK_GRAY + "  |  "));
-        if (page < pages) {
-            TextComponent next = new TextComponent(TextComponent.fromLegacyText(msg.getMsg(player, "HelpNextPage")));
-            next.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bw help " + (page + 1)));
-            nav.append(next);
-        }
-        player.spigot().sendMessage(nav.create());
+        sendNavigation(player, msg, page, pages, "/bw help ");
     }
 
     @Override

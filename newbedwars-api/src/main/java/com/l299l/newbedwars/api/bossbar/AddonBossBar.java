@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.api.bossbar;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.Player;
@@ -16,6 +17,13 @@ public interface AddonBossBar {
 
     /** Changes the text; {@code &} colors and placeholders work as in {@link BossBarService#show}. */
     void setText(String text);
+
+    /**
+     * Sets the text to a finished component. Placeholders in it are not resolved.
+     *
+     * @since 2.9-beta
+     */
+    void setText(Component text);
 
     void setColor(BarColor color);
 

@@ -9,7 +9,7 @@ public abstract class BwCommand extends SubCommand {
     protected final Messages msg = NewBedwars.plugin.getMessages();
 
     protected void usage(Player player) {
-        player.sendMessage(msg.getMsg(player, "CorrectUsage") + getSyntax());
+        msg.sendUsage(player, getSyntax());
     }
 
     protected static String blockXYZ(Location loc) {

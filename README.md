@@ -1,8 +1,8 @@
 <div align="center">
 
-![NewBedwars banner: Bedwars plugin for Paper 1.17 to 26.x](https://raw.githubusercontent.com/l299l/NewBedwars-Free/refs/heads/master/assets/banner_main.svg)
+![NewBedwars banner: Bedwars plugin for Paper 1.21.4 to 26.x](https://raw.githubusercontent.com/l299l/NewBedwars-Free/refs/heads/master/assets/banner_main.svg)
 
-Bedwars for Paper 1.17 to 26.x. Arenas are built and configured in-game, the shop, scoreboards and boss bars are YAML files, and the same plugin runs on a single server or behind a Velocity proxy.
+Bedwars for Paper 1.21.4 to 26.x. Arenas are built and configured in-game, the shop, scoreboards and boss bars are YAML files, and the same plugin runs on a single server or behind a Velocity proxy.
 
 [![Download NewBedwars on Modrinth](https://img.shields.io/badge/Modrinth-Download-1BD96A?style=for-the-badge&logo=modrinth&logoColor=white)](https://modrinth.com/plugin/new-bedwars)
 [![NewBedwars source code on GitHub](https://img.shields.io/badge/GitHub-Source-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/l299l/NewBedwars-Free)
@@ -10,8 +10,8 @@ Bedwars for Paper 1.17 to 26.x. Arenas are built and configured in-game, the sho
 
 [![Build status](https://img.shields.io/github/actions/workflow/status/l299l/NewBedwars-Free/build.yml?branch=master&label=build%20and%20tests&style=flat-square)](https://github.com/l299l/NewBedwars-Free/actions/workflows/build.yml)
 [![Latest NewBedwars version on Modrinth](https://img.shields.io/modrinth/v/new-bedwars?label=version&style=flat-square)](https://modrinth.com/plugin/new-bedwars/versions)
-![Supports Minecraft 1.17 to 26.x](https://img.shields.io/badge/Minecraft-1.17%20to%2026.x-62B47A?style=flat-square)
-![Requires Java 16 or newer](https://img.shields.io/badge/Java-16%2B-ED8B00?style=flat-square)
+![Supports Minecraft 1.21.4 to 26.x](https://img.shields.io/badge/Minecraft-1.21.4%20to%2026.x-62B47A?style=flat-square)
+![Requires Java 21 or newer](https://img.shields.io/badge/Java-21%2B-ED8B00?style=flat-square)
 [![License: GPLv3](https://img.shields.io/badge/license-GPLv3-blue?style=flat-square)](LICENSE.txt)
 
 </div>
@@ -53,8 +53,9 @@ Optional integrations:
 
 ## Requirements
 
-- Paper 1.17 to 26.x (Spigot is untested)
-- Java 16 or newer, or whatever your Paper version needs
+- Paper 1.21.4 to 26.x (Spigot is untested)
+- Java 21 or newer
+- NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - For network mode: Velocity 4.x running on Java 25, and the same NewBedwars version on every server
 
 ## Installation
@@ -135,7 +136,7 @@ Addons can read arenas, teams and players, listen to events, edit arenas that ar
     <dependency>
         <groupId>com.github.l299l.NewBedwars-Free</groupId>
         <artifactId>newbedwars-api</artifactId>
-        <version>v2.8-beta</version> <!-- a release tag -->
+        <version>v2.9-beta</version> <!-- a release tag -->
         <scope>provided</scope>
     </dependency>
 </dependencies>
@@ -319,7 +320,7 @@ mvn -pl newbedwars-plugin -am package    # only the Paper plugin
 mvn test
 ```
 
-The modules are `newbedwars-api`, `newbedwars-common`, `newbedwars-plugin` (Paper, Java 16 bytecode), `newbedwars-proxy` (Velocity, Java 25) and `newbedwars-panel` (web panel addon, Java 16 bytecode). Use JDK 25 or newer to build everything. Artifacts: `newbedwars-plugin/target/NewBedwars-<version>.jar`, `newbedwars-proxy/target/NewBedwars-Proxy-<version>.jar` and `newbedwars-panel/target/NewBedwars-Panel-<version>.jar`.
+The modules are `newbedwars-api`, `newbedwars-common`, `newbedwars-plugin` (Paper, Java 21 bytecode), `newbedwars-proxy` (Velocity, Java 25) and `newbedwars-panel` (web panel addon, Java 21 bytecode). Use JDK 25 or newer to build everything. Artifacts: `newbedwars-plugin/target/NewBedwars-<version>.jar`, `newbedwars-proxy/target/NewBedwars-Proxy-<version>.jar` and `newbedwars-panel/target/NewBedwars-Panel-<version>.jar`.
 
 ---
 
@@ -330,7 +331,7 @@ The modules are `newbedwars-api`, `newbedwars-common`, `newbedwars-plugin` (Pape
 What comes next:
 
 1. **Bug-fix releases** after 2.8-beta only if serious bugs are reported. They fix problems and don't add big features.
-2. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.17 – 26.x), on a single server and on a network.
+2. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.21.4 – 26.x), on a single server and on a network.
 
 The full list of planned and finished features is in the [roadmap issue](https://github.com/l299l/NewBedwars-Free/issues/7).
 

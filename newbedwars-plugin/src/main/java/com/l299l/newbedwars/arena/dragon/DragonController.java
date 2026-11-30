@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.arena.dragon;
 
+import com.l299l.newbedwars.arena.shops.NpcNames;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
@@ -69,7 +71,7 @@ public final class DragonController {
                     new Location(world, start.getX(), start.getY(), start.getZ()), EntityType.ENDER_DRAGON);
             dragon.setInvulnerable(true);
             dragon.setPersistent(false);
-            dragon.setCustomName(NewBedwars.plugin.getMessages().getMsgToConsole("DragonName").replace("/team/", team.getColor() + team.getDisplayName()));
+            dragon.customName(NpcNames.teamName(Msg.DRAGON_NAME, team));
             dragon.setCustomNameVisible(true);
             String key = arena.getArenaName() + ":" + team.getName();
             tag(dragon, key);

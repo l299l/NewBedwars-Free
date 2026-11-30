@@ -4,6 +4,7 @@ import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.Arena;
 import com.l299l.newbedwars.config.properties.Properties;
 import org.bukkit.Bukkit;
+import org.bukkit.UnsafeValues;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -83,6 +84,7 @@ class ArenaResetPipelineTest {
     void unloadIsRetriedThenFails() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            bukkit.when(Bukkit::getUnsafe).thenReturn(mock(UnsafeValues.class));
             bukkit.when(() -> Bukkit.unloadWorld(world, false)).thenReturn(false);
 
             assertTrue(ArenaResetPipeline.start(arena));
@@ -101,6 +103,7 @@ class ArenaResetPipelineTest {
              MockedStatic<ArenaMaps> maps = mockStatic(ArenaMaps.class);
              MockedStatic<MapTemplateManager> templates = mockStatic(MapTemplateManager.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            bukkit.when(Bukkit::getUnsafe).thenReturn(mock(UnsafeValues.class));
             bukkit.when(() -> Bukkit.unloadWorld(world, false)).thenReturn(true);
             bukkit.when(() -> Bukkit.createWorld(any(WorldCreator.class))).thenAnswer(inv -> {
                 order.add("create");
@@ -125,6 +128,7 @@ class ArenaResetPipelineTest {
              MockedStatic<ArenaMaps> maps = mockStatic(ArenaMaps.class);
              MockedStatic<MapTemplateManager> templates = mockStatic(MapTemplateManager.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            bukkit.when(Bukkit::getUnsafe).thenReturn(mock(UnsafeValues.class));
             bukkit.when(() -> Bukkit.unloadWorld(world, false)).thenReturn(true);
             templates.when(() -> MapTemplateManager.restoreTemplate(any(), any(), any(), any()))
                     .thenThrow(new IOException("corrupt"));
@@ -144,6 +148,7 @@ class ArenaResetPipelineTest {
              MockedStatic<ArenaMaps> maps = mockStatic(ArenaMaps.class);
              MockedStatic<MapTemplateManager> templates = mockStatic(MapTemplateManager.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            bukkit.when(Bukkit::getUnsafe).thenReturn(mock(UnsafeValues.class));
             bukkit.when(() -> Bukkit.unloadWorld(world, false)).thenReturn(true);
             bukkit.when(() -> Bukkit.createWorld(any(WorldCreator.class))).thenReturn(null);
 
@@ -168,6 +173,7 @@ class ArenaResetPipelineTest {
     void retryWhileWorldIsStillLoadedUnloadsAgain() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            bukkit.when(Bukkit::getUnsafe).thenReturn(mock(UnsafeValues.class));
             bukkit.when(() -> Bukkit.getWorld("castle_world")).thenReturn(world);
             bukkit.when(() -> Bukkit.unloadWorld(world, false)).thenReturn(false);
 
@@ -186,6 +192,7 @@ class ArenaResetPipelineTest {
              MockedStatic<ArenaMaps> maps = mockStatic(ArenaMaps.class);
              MockedStatic<MapTemplateManager> templates = mockStatic(MapTemplateManager.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            bukkit.when(Bukkit::getUnsafe).thenReturn(mock(UnsafeValues.class));
             bukkit.when(() -> Bukkit.getWorld("castle_world")).thenReturn(null);
             bukkit.when(() -> Bukkit.createWorld(any(WorldCreator.class))).thenReturn(fresh);
             maps.when(() -> ArenaMaps.worldFolder("castle_world")).thenReturn(folder);

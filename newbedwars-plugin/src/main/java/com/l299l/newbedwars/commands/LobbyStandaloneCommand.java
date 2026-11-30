@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands;
 
+import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.api.events.LeaveReason;
 import com.l299l.newbedwars.player.LobbyService;
@@ -22,11 +24,11 @@ public class LobbyStandaloneCommand implements CommandExecutor {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(NewBedwars.plugin.getMessages().getMsgToConsole("OnlyPlayer"));
+            sender.sendMessage(NewBedwars.plugin.getMessages().getMsgToConsole(Msg.ONLY_PLAYER));
             return true;
         }
         if (!player.hasPermission("newbedwars.bw.lobby") && !player.isOp()) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return true;
         }
         IArena playerArena = ArenaRegistry.byWorld(player.getWorld());
@@ -34,8 +36,8 @@ public class LobbyStandaloneCommand implements CommandExecutor {
             playerArena.leave(player, LeaveReason.COMMAND);
             return true;
         }
-        LobbyService.sendToLobby(player, com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent.Reason.LOBBY_COMMAND);
-        msg.send(player, "TeleportedToLobby");
+        LobbyService.sendToLobby(player, PlayerSendToLobbyEvent.Reason.LOBBY_COMMAND);
+        msg.send(player, Msg.TELEPORTED_TO_LOBBY);
         return true;
     }
 }

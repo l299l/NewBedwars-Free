@@ -2,8 +2,9 @@
 
 ## Requirements
 
-- **Server:** Paper 1.17 to 26.x (Spigot is untested)
-- **Java:** 16 or newer, or whatever your Paper version needs (1.18+ needs Java 17, 1.21+ needs Java 21)
+- **Server:** Paper 1.21.4 to 26.x (Spigot is untested)
+- **Java:** 21 or newer
+- NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - No other plugins are required. These are optional:
 
 | Plugin | Used for |

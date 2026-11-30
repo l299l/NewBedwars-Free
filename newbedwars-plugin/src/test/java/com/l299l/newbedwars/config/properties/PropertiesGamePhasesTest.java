@@ -4,6 +4,7 @@ import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.phases.GamePhases;
 import com.l299l.newbedwars.config.ModesFile;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.mockito.ArgumentMatchers;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.SafeConstructor;
@@ -108,7 +109,7 @@ class PropertiesGamePhasesTest {
         userConfig("GamePhases: nope\n");
         load();
         assertEquals(Set.of("Solo", "Doubles", "Squads", "Rush", "Duels", "Default"), Properties.GamePhases.keySet());
-        verify(logger, atLeastOnce()).warning(org.mockito.ArgumentMatchers.contains("GamePhases is not a list"));
+        verify(logger, atLeastOnce()).warning(ArgumentMatchers.contains("GamePhases is not a list"));
     }
 
     @Test
@@ -126,6 +127,6 @@ class PropertiesGamePhasesTest {
                 """);
         load();
         assertFalse(Properties.GamePhases.containsKey("Broken"));
-        verify(logger, atLeastOnce()).warning(org.mockito.ArgumentMatchers.contains("without ID or Phases"));
+        verify(logger, atLeastOnce()).warning(ArgumentMatchers.contains("without ID or Phases"));
     }
 }

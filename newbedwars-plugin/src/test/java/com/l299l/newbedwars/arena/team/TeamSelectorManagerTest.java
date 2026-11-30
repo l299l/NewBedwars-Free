@@ -1,19 +1,25 @@
 package com.l299l.newbedwars.arena.team;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.config.Messages;
+import com.l299l.newbedwars.testsupport.MockServerExtension;
+import com.l299l.newbedwars.text.RenderContext;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.PlayerInventory;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 
 import java.lang.reflect.Field;
@@ -35,6 +41,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@ExtendWith(MockServerExtension.class)
 class TeamSelectorManagerTest {
     private TeamSelectorManager previousInstance;
     private TeamSelectorManager manager;
@@ -65,8 +72,8 @@ class TeamSelectorManagerTest {
         rules = mock(Gamerules.class);
         rules.TeamSelection = true;
         rules.TeamSelectionBalanced = true;
-        red = team("red", ChatColor.RED);
-        blue = team("blue", ChatColor.BLUE);
+        red = team("red", TeamColorId.RED);
+        blue = team("blue", TeamColorId.BLUE);
         arena = mock(IArena.class);
         Map<String, Team> teams = new LinkedHashMap<>();
         teams.put("red", red);
@@ -111,7 +118,7 @@ class TeamSelectorManagerTest {
         return p;
     }
 
-    private static Team team(String name, ChatColor color) {
+    private static Team team(String name, TeamColorId color) {
         Team t = mock(Team.class);
         when(t.getName()).thenReturn(name);
         when(t.getDisplayName()).thenReturn(name);
@@ -124,7 +131,7 @@ class TeamSelectorManagerTest {
     void validPickIsStoredAndAnnounced() {
         assertTrue(manager.pick(p1, arena, "red"));
         assertEquals("red", picks.get(p1.getUniqueId()));
-        verify(p1).sendMessage("TeamSelectorPicked");
+        verify(messages).send(ArgumentMatchers.eq(p1), ArgumentMatchers.eq(Msg.TEAM_SELECTOR_PICKED), ArgumentMatchers.any(RenderContext.class));
         verify(arena).onTeamPicksChanged();
         events.verify(() -> ApiEvents.teamPick(arena, p1, red, null, List.of(p1)));
     }
@@ -148,7 +155,7 @@ class TeamSelectorManagerTest {
     void unbalancedPickIsRefused() {
         manager.pick(p2, arena, "red");
         assertFalse(manager.pick(p1, arena, "red"));
-        verify(messages).send(p1, "TeamSelectorTeamUnbalanced");
+        verify(messages).send(p1, Msg.TEAM_SELECTOR_TEAM_UNBALANCED);
         assertNull(picks.get(p1.getUniqueId()));
         assertEquals(TeamPicks.Result.UNBALANCED, manager.check(p1, arena, "red"));
         assertEquals(TeamPicks.Result.OK, manager.check(p1, arena, "blue"));
@@ -168,7 +175,7 @@ class TeamSelectorManagerTest {
         when(arena.getMaxInTeam()).thenReturn(1);
         manager.pick(p2, arena, "red");
         assertFalse(manager.pick(p1, arena, "red"));
-        verify(messages).send(p1, "TeamSelectorTeamFull");
+        verify(messages).send(p1, Msg.TEAM_SELECTOR_TEAM_FULL);
         assertEquals(TeamPicks.Result.FULL, manager.check(p1, arena, "red"));
     }
 
@@ -177,13 +184,13 @@ class TeamSelectorManagerTest {
         when(arena.getMaxInTeam()).thenReturn(1);
         when(arena.pickGroup(p1)).thenReturn(List.of(p1, p2));
         assertFalse(manager.pick(p1, arena, "red"));
-        verify(messages).send(p1, "TeamSelectorPartyTooBig");
+        verify(messages).send(p1, Msg.TEAM_SELECTOR_PARTY_TOO_BIG);
     }
 
     @Test
     void unknownTeamIsRefused() {
         assertFalse(manager.pick(p1, arena, "green"));
-        verify(p1).sendMessage("TeamSelectorUnknownTeam");
+        verify(messages).send(ArgumentMatchers.eq(p1), ArgumentMatchers.eq(Msg.TEAM_SELECTOR_UNKNOWN_TEAM), ArgumentMatchers.any(RenderContext.class));
         assertTrue(picks.isEmpty());
     }
 
@@ -191,7 +198,7 @@ class TeamSelectorManagerTest {
     void emptyGroupMeansOnlyTheLeaderMayPick() {
         when(arena.pickGroup(p1)).thenReturn(List.of());
         assertFalse(manager.pick(p1, arena, "red"));
-        verify(messages).send(p1, "TeamSelectorLeaderOnly");
+        verify(messages).send(p1, Msg.TEAM_SELECTOR_LEADER_ONLY);
     }
 
     @Test
@@ -199,7 +206,7 @@ class TeamSelectorManagerTest {
         manager.pick(p1, arena, "red");
         assertTrue(manager.pick(p1, arena, null));
         assertNull(picks.get(p1.getUniqueId()));
-        verify(messages).send(p1, "TeamSelectorCleared");
+        verify(messages).send(p1, Msg.TEAM_SELECTOR_CLEARED);
         events.verify(() -> ApiEvents.teamPick(arena, p1, null, red, List.of(p1)));
     }
 
@@ -221,16 +228,16 @@ class TeamSelectorManagerTest {
     void refusedWhenDisabledNoPermissionOrNotWaiting() {
         rules.TeamSelection = false;
         assertFalse(manager.pick(p1, arena, "red"));
-        verify(messages).send(p1, "TeamSelectorDisabled");
+        verify(messages).send(p1, Msg.TEAM_SELECTOR_DISABLED);
 
         rules.TeamSelection = true;
         when(p2.hasPermission(TeamSelectorManager.PERMISSION)).thenReturn(false);
         assertFalse(manager.pick(p2, arena, "red"));
-        verify(messages).send(p2, "TeamSelectorNoPermission");
+        verify(messages).send(p2, Msg.TEAM_SELECTOR_NO_PERMISSION);
 
         when(arena.status()).thenReturn(GameStatus.playing);
         assertFalse(manager.pick(p1, arena, "red"));
-        verify(messages).send(p1, "TeamSelectorNotNow");
+        verify(messages).send(p1, Msg.TEAM_SELECTOR_NOT_NOW);
         assertTrue(picks.isEmpty());
     }
 
@@ -278,7 +285,7 @@ class TeamSelectorManagerTest {
     void openRefusedWhenNotUsable() {
         when(arena.status()).thenReturn(GameStatus.playing);
         manager.open(p1, arena);
-        verify(messages).send(p1, "TeamSelectorNotNow");
-        verify(p1, never()).openInventory(any(org.bukkit.inventory.Inventory.class));
+        verify(messages).send(p1, Msg.TEAM_SELECTOR_NOT_NOW);
+        verify(p1, never()).openInventory(any(Inventory.class));
     }
 }

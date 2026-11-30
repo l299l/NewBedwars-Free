@@ -116,6 +116,8 @@ public final class ModesFile {
         return phaseIds(root.get(PHASES)).contains(id);
     }
 
+    public static final List<String> SCOREBOARD_STATES = List.of("Waiting", "InGame", "Ending");
+
     public static List<String> modeBlock(String id, String generators, String gamePhases, String shopGui,
                                          String upgradeGui, int maxInTeam, int teams) {
         return modeBlock(id, generators, gamePhases, shopGui, upgradeGui, maxInTeam, teams, null);
@@ -123,6 +125,12 @@ public final class ModesFile {
 
     public static List<String> modeBlock(String id, String generators, String gamePhases, String shopGui,
                                          String upgradeGui, int maxInTeam, int teams, String tablist) {
+        return modeBlock(id, generators, gamePhases, shopGui, upgradeGui, maxInTeam, teams, tablist, null);
+    }
+
+    public static List<String> modeBlock(String id, String generators, String gamePhases, String shopGui,
+                                         String upgradeGui, int maxInTeam, int teams, String tablist,
+                                         Map<String, String> scoreboards) {
         List<String> out = new ArrayList<>();
         out.add("  " + id + ":");
         if (notBlank(generators)) out.add("    Generators: " + quote(generators.trim()));
@@ -132,6 +140,17 @@ public final class ModesFile {
         if (maxInTeam > 0) out.add("    MaxInTeam: " + maxInTeam);
         if (teams > 0) out.add("    Teams: " + teams);
         if (notBlank(tablist)) out.add("    Tablist: " + quote(tablist.trim()));
+        if (scoreboards != null) {
+            List<String> boards = new ArrayList<>();
+            for (String state : SCOREBOARD_STATES) {
+                String board = scoreboards.get(state);
+                if (notBlank(board)) boards.add("      " + state + ": " + quote(board.trim()));
+            }
+            if (!boards.isEmpty()) {
+                out.add("    Scoreboards:");
+                out.addAll(boards);
+            }
+        }
         if (out.size() == 1) out.add("    MaxInTeam: 0");
         return out;
     }

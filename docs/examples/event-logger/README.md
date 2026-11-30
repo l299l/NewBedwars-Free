@@ -1,6 +1,6 @@
 # NewBedwarsEventLogger
 
-Example addon for the NewBedwars API (see [docs/api](../../api/index.md); the [Full example](../../api/example.md) page walks through this code). It logs every API event (console + chat of ops) and uses the registration, extra data and editor APIs, so it doubles as a test of each in a real game. It needs NewBedwars 2.8-beta or newer (it checks `getApiVersion()` and disables itself otherwise).
+Example addon for the NewBedwars API (see [docs/api](../../api/index.md); the [Full example](../../api/example.md) page walks through this code). It logs every API event (console + chat of ops) and uses the registration, extra data and editor APIs, so it doubles as a test of each in a real game. It needs NewBedwars 2.9-beta or newer (API version 2) (it checks `getApiVersion()` and disables itself otherwise).
 
 Build: `mvn package` here (the NewBedwars API comes from JitPack), copy `target/NewBedwarsEventLogger-1.0.jar` to the server's `plugins/` next to NewBedwars.
 

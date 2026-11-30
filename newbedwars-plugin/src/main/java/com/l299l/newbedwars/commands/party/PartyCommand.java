@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.party;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.config.Messages;
@@ -12,11 +13,8 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import com.l299l.newbedwars.text.RenderContext;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -35,12 +33,12 @@ public class PartyCommand implements TabExecutor {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String label, String[] args) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage(msg.getMsgToConsole("OnlyPlayer"));
+            sender.sendMessage(msg.getMsgToConsole(Msg.ONLY_PLAYER));
             return true;
         }
 
         if (!p.hasPermission("newbedwars.party")) {
-            msg.send(p, "NoPermissions");
+            msg.send(p, Msg.NO_PERMISSIONS);
             return true;
         }
 
@@ -71,16 +69,16 @@ public class PartyCommand implements TabExecutor {
         }
         String targetName = args[1];
         if (targetName.equalsIgnoreCase(p.getName())) {
-            msg.send(p, "PartyCantInviteSelf");
+            msg.send(p, Msg.PARTY_CANT_INVITE_SELF);
             return;
         }
         Player target = Bukkit.getPlayer(targetName);
         if (target == null) {
-            msg.send(p, "PartyPlayerNotFound", Map.of("/player/", targetName), MessageContext.named(targetName));
+            msg.send(p, Msg.PARTY_PLAYER_NOT_FOUND, RenderContext.named(p, targetName).withText("player", targetName));
             return;
         }
         if (pm.isPlayerInParty(target)) {
-            msg.send(p, "PartyPlayerAlreadyInParty", Map.of("/player/", target.getName()), MessageContext.named(target.getName()));
+            msg.send(p, Msg.PARTY_PLAYER_ALREADY_IN_PARTY, RenderContext.named(p, target.getName()).withText("player", target.getName()));
             return;
         }
 
@@ -88,31 +86,31 @@ public class PartyCommand implements TabExecutor {
         if (party == null) {
             party = pm.createParty(p);
         } else if (!party.isAdmin(p.getUniqueId())) {
-            msg.send(p, "PartyNotAdmin");
+            msg.send(p, Msg.PARTY_NOT_ADMIN);
             return;
         }
 
         if (!pm.canSendInvite(party)) {
-            msg.send(p, "PartyTooManyInvites");
+            msg.send(p, Msg.PARTY_TOO_MANY_INVITES);
             return;
         }
 
         final Party finalParty = party;
         pm.sendInvite(p, target, finalParty);
-        msg.send(p, "PartyInviteSent", Map.of("/player/", target.getName()), MessageContext.named(target.getName()));
+        msg.send(p, Msg.PARTY_INVITE_SENT, RenderContext.named(p, target.getName()).withText("player", target.getName()));
         final String inviterName = p.getName();
-        msg.send(target, "PartyInviteReceived", Map.of("/player/", inviterName), MessageContext.named(inviterName));
-        sendInviteButtons(target);
+        msg.send(target, Msg.PARTY_INVITE_RECEIVED, RenderContext.named(target, inviterName).withText("player", inviterName));
+        sendInviteButtons(target, inviterName);
     }
 
     private void handleAccept(Player p, PartyManager pm) {
         if (!pm.hasPendingInvite(p)) {
-            msg.send(p, "PartyNoPendingInvite");
+            msg.send(p, Msg.PARTY_NO_PENDING_INVITE);
             return;
         }
         if (pm.isPlayerInParty(p)) {
             pm.declineInvite(p);
-            msg.send(p, "PartyAlreadyInParty");
+            msg.send(p, Msg.PARTY_ALREADY_IN_PARTY);
             return;
         }
         Party party = pm.getPendingInvite(p);
@@ -123,17 +121,17 @@ public class PartyCommand implements TabExecutor {
         }
         final String finalAdminName = adminName;
         if (!pm.acceptInvite(p)) {
-            msg.send(p, "PartyNoPendingInvite");
+            msg.send(p, Msg.PARTY_NO_PENDING_INVITE);
             return;
         }
-        msg.send(p, "PartyAccepted", Map.of("/player/", finalAdminName), MessageContext.named(finalAdminName));
+        msg.send(p, Msg.PARTY_ACCEPTED, RenderContext.named(p, finalAdminName).withText("player", finalAdminName));
         if (party != null) {
             final String joinName = p.getName();
             for (UUID memberId : party.getMembers()) {
                 if (memberId.equals(p.getUniqueId())) continue;
                 Player member = Bukkit.getPlayer(memberId);
                 if (member != null) {
-                    msg.send(member, "PartyMemberJoined", Map.of("/player/", joinName), MessageContext.named(joinName));
+                    msg.send(member, Msg.PARTY_MEMBER_JOINED, RenderContext.named(member, joinName).withText("player", joinName));
                 }
             }
         }
@@ -141,7 +139,7 @@ public class PartyCommand implements TabExecutor {
 
     private void handleDeny(Player p, PartyManager pm) {
         if (!pm.hasPendingInvite(p)) {
-            msg.send(p, "PartyNoPendingInvite");
+            msg.send(p, Msg.PARTY_NO_PENDING_INVITE);
             return;
         }
         Party party = pm.getPendingInvite(p);
@@ -152,12 +150,12 @@ public class PartyCommand implements TabExecutor {
         }
         final String finalAdminName = adminName;
         pm.declineInvite(p);
-        msg.send(p, "PartyDenied", Map.of("/player/", finalAdminName), MessageContext.named(finalAdminName));
+        msg.send(p, Msg.PARTY_DENIED, RenderContext.named(p, finalAdminName).withText("player", finalAdminName));
         if (party != null) {
             Player admin = Bukkit.getPlayer(party.getAdmin());
             if (admin != null) {
                 final String denierName = p.getName();
-                msg.send(admin, "PartyMemberDenied", Map.of("/player/", denierName), MessageContext.named(denierName));
+                msg.send(admin, Msg.PARTY_MEMBER_DENIED, RenderContext.named(admin, denierName).withText("player", denierName));
             }
         }
     }
@@ -165,12 +163,12 @@ public class PartyCommand implements TabExecutor {
     private void handleLeave(Player p, PartyManager pm) {
         Party party = pm.getParty(p);
         if (party == null) {
-            msg.send(p, "PartyNoParty");
+            msg.send(p, Msg.PARTY_NO_PARTY);
             return;
         }
         List<UUID> membersBefore = new ArrayList<>(party.getMembers());
         pm.leaveParty(p);
-        msg.send(p, "PartyLeft");
+        msg.send(p, Msg.PARTY_LEFT);
 
         if (party.size() == 0) {
             return;
@@ -181,7 +179,7 @@ public class PartyCommand implements TabExecutor {
             if (memberId.equals(p.getUniqueId())) continue;
             Player member = Bukkit.getPlayer(memberId);
             if (member != null) {
-                msg.send(member, "PartyMemberLeft", Map.of("/player/", leaverName), MessageContext.named(leaverName));
+                msg.send(member, Msg.PARTY_MEMBER_LEFT, RenderContext.named(member, leaverName).withText("player", leaverName));
             }
         }
 
@@ -189,7 +187,7 @@ public class PartyCommand implements TabExecutor {
             Player lastMember = Bukkit.getPlayer(party.getMembers().get(0));
             pm.disbandParty(party);
             if (lastMember != null) {
-                msg.send(lastMember, "PartyDisbanded");
+                msg.send(lastMember, Msg.PARTY_DISBANDED);
             }
         }
     }
@@ -197,28 +195,26 @@ public class PartyCommand implements TabExecutor {
     private void handleList(Player p, PartyManager pm) {
         Party party = pm.getParty(p);
         if (party == null) {
-            msg.send(p, "PartyNoParty");
+            msg.send(p, Msg.PARTY_NO_PARTY);
             return;
         }
-        msg.send(p, "PartyList", Map.of("/size/", String.valueOf(party.size())));
+        msg.send(p, Msg.PARTY_LIST, RenderContext.of(p).withText("size", String.valueOf(party.size())));
         for (UUID memberId : party.getMembers()) {
             Player member = Bukkit.getPlayer(memberId);
             String name = member != null ? member.getName() : memberId.toString().substring(0, 8) + "..";
             boolean isAdmin = party.isAdmin(memberId);
-            msg.send(p, "PartyListMember", Map.of(
-                    "/player/", name,
-                    "/admin/", isAdmin ? msg.getMsg(p, "PartyListAdminTag") : ""), MessageContext.about(member));
+            msg.send(p, Msg.PARTY_LIST_MEMBER, RenderContext.about(p, member).withText("player", name).with("admin", isAdmin ? msg.getMsg(p, Msg.PARTY_LIST_ADMIN_TAG) : ""));
         }
     }
 
     private void handleKick(Player p, String[] args, PartyManager pm) {
         Party party = pm.getParty(p);
         if (party == null) {
-            msg.send(p, "PartyNoParty");
+            msg.send(p, Msg.PARTY_NO_PARTY);
             return;
         }
         if (!party.isAdmin(p.getUniqueId())) {
-            msg.send(p, "PartyNotAdmin");
+            msg.send(p, Msg.PARTY_NOT_ADMIN);
             return;
         }
         if (args.length < 2) {
@@ -227,7 +223,7 @@ public class PartyCommand implements TabExecutor {
         }
         String targetName = args[1];
         if (targetName.equalsIgnoreCase(p.getName())) {
-            msg.send(p, "PartyCantKickSelf");
+            msg.send(p, Msg.PARTY_CANT_KICK_SELF);
             return;
         }
         UUID targetId = null;
@@ -239,22 +235,22 @@ public class PartyCommand implements TabExecutor {
             }
         }
         if (targetId == null) {
-            msg.send(p, "PartyNotFound", Map.of("/player/", targetName), MessageContext.named(targetName));
+            msg.send(p, Msg.PARTY_NOT_FOUND, RenderContext.named(p, targetName).withText("player", targetName));
             return;
         }
         final UUID finalTargetId = targetId;
         final String finalTargetName = targetName;
         Player targetPlayer = Bukkit.getPlayer(targetId);
         pm.kickFromParty(party, targetId);
-        msg.send(p, "PartyKicked", Map.of("/player/", finalTargetName), MessageContext.named(finalTargetName));
+        msg.send(p, Msg.PARTY_KICKED, RenderContext.named(p, finalTargetName).withText("player", finalTargetName));
         if (targetPlayer != null) {
-            msg.send(targetPlayer, "PartyYouWereKicked");
+            msg.send(targetPlayer, Msg.PARTY_YOU_WERE_KICKED);
         }
         for (UUID memberId : party.getMembers()) {
             if (memberId.equals(p.getUniqueId())) continue;
             Player member = Bukkit.getPlayer(memberId);
             if (member != null) {
-                msg.send(member, "PartyKicked", Map.of("/player/", finalTargetName), MessageContext.named(finalTargetName));
+                msg.send(member, Msg.PARTY_KICKED, RenderContext.named(member, finalTargetName).withText("player", finalTargetName));
             }
         }
     }
@@ -262,11 +258,11 @@ public class PartyCommand implements TabExecutor {
     private void handleAdmin(Player p, String[] args, PartyManager pm) {
         Party party = pm.getParty(p);
         if (party == null) {
-            msg.send(p, "PartyNoParty");
+            msg.send(p, Msg.PARTY_NO_PARTY);
             return;
         }
         if (!party.isAdmin(p.getUniqueId())) {
-            msg.send(p, "PartyNotAdmin");
+            msg.send(p, Msg.PARTY_NOT_ADMIN);
             return;
         }
         if (args.length < 2) {
@@ -283,44 +279,38 @@ public class PartyCommand implements TabExecutor {
             }
         }
         if (targetId == null) {
-            msg.send(p, "PartyNotFound", Map.of("/player/", targetName), MessageContext.named(targetName));
+            msg.send(p, Msg.PARTY_NOT_FOUND, RenderContext.named(p, targetName).withText("player", targetName));
             return;
         }
         final UUID finalTargetId = targetId;
         final String finalTargetName = targetName;
         pm.transferAdmin(party, targetId);
-        msg.send(p, "PartyAdminTransferred", Map.of("/player/", finalTargetName), MessageContext.named(finalTargetName));
+        msg.send(p, Msg.PARTY_ADMIN_TRANSFERRED, RenderContext.named(p, finalTargetName).withText("player", finalTargetName));
         Player newAdmin = Bukkit.getPlayer(targetId);
         if (newAdmin != null) {
-            msg.send(newAdmin, "PartyYouAreAdmin");
+            msg.send(newAdmin, Msg.PARTY_YOU_ARE_ADMIN);
         }
         for (UUID memberId : party.getMembers()) {
             if (memberId.equals(p.getUniqueId()) || memberId.equals(finalTargetId)) continue;
             Player member = Bukkit.getPlayer(memberId);
             if (member != null) {
-                msg.send(member, "PartyAdminTransferred", Map.of("/player/", finalTargetName), MessageContext.named(finalTargetName));
+                msg.send(member, Msg.PARTY_ADMIN_TRANSFERRED, RenderContext.named(member, finalTargetName).withText("player", finalTargetName));
             }
         }
     }
 
-    private void sendInviteButtons(Player target) {
-        Component accept = Component.text(msg.getMsg(target, "PartyButtonAccept"))
-                .color(NamedTextColor.GREEN)
-                .decorate(TextDecoration.BOLD)
-                .clickEvent(ClickEvent.runCommand("/party accept"))
-                .hoverEvent(HoverEvent.showText(Component.text(msg.getMsg(target, "PartyButtonAcceptHover"))));
-        Component deny = Component.text(" " + msg.getMsg(target, "PartyButtonDeny"))
-                .color(NamedTextColor.RED)
-                .decorate(TextDecoration.BOLD)
-                .clickEvent(ClickEvent.runCommand("/party deny"))
-                .hoverEvent(HoverEvent.showText(Component.text(msg.getMsg(target, "PartyButtonDenyHover"))));
-        target.sendMessage(accept.append(deny));
+    private void sendInviteButtons(Player target, String inviterName) {
+        target.sendMessage(msg.render(target, Msg.PARTY_INVITE_BUTTONS, RenderContext.of(target),
+                Placeholder.parsed("player", safeArgument(inviterName))));
+    }
+
+    static String safeArgument(String value) {
+        if (value == null) return "";
+        return value.replace("'", "").replace("\"", "").replace("<", "").replace(">", "");
     }
 
     private void sendHelp(Player p) {
-        for (String line : msg.getMsg(p, "PartyHelp").split("\n")) {
-            p.sendMessage(line);
-        }
+        p.sendMessage(msg.render(p, Msg.PARTY_HELP, RenderContext.of(p)));
     }
 
     @Override

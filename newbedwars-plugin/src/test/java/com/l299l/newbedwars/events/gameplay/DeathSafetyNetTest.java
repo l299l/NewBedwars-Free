@@ -4,10 +4,14 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.GameRule;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
@@ -18,8 +22,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.mockito.Mockito;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -58,6 +64,9 @@ class DeathSafetyNetTest {
         when(player.getWorld()).thenReturn(world);
         when(player.isOnline()).thenReturn(true);
         when(player.getHealth()).thenReturn(10.0);
+        AttributeInstance maxHealth = mock(AttributeInstance.class);
+        when(maxHealth.getValue()).thenReturn(20.0);
+        when(player.getAttribute(any())).thenReturn(maxHealth);
         PlayerInventory inventory = mock(PlayerInventory.class);
         ItemStack air = mock(ItemStack.class);
         when(air.getType()).thenReturn(Material.AIR);
@@ -178,17 +187,17 @@ class DeathSafetyNetTest {
         World arenaWorld = player.getWorld();
         when(inArena.getWorld()).thenReturn(arenaWorld);
         PlayerDeathEvent e = mock(PlayerDeathEvent.class);
-        when(e.getDeathMessage()).thenReturn("Steve fell");
-        org.bukkit.command.ConsoleCommandSender console = mock(org.bukkit.command.ConsoleCommandSender.class);
-        try (org.mockito.MockedStatic<org.bukkit.Bukkit> bukkit = org.mockito.Mockito.mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenReturn(java.util.List.of(lobbyPlayer, inArena));
-            bukkit.when(org.bukkit.Bukkit::getConsoleSender).thenReturn(console);
+        when(e.deathMessage()).thenReturn(Component.text("Steve fell"));
+        ConsoleCommandSender console = mock(ConsoleCommandSender.class);
+        try (MockedStatic<Bukkit> bukkit = Mockito.mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(lobbyPlayer, inArena));
+            bukkit.when(Bukkit::getConsoleSender).thenReturn(console);
             CombatListener.keepDeathMessageOutOfArenas(e);
         }
-        verify(e).setDeathMessage(null);
-        verify(lobbyPlayer).sendMessage("Steve fell");
-        verify(inArena, never()).sendMessage(anyString());
-        verify(console).sendMessage("Steve fell");
+        verify(e).deathMessage(null);
+        verify(lobbyPlayer).sendMessage(Component.text("Steve fell"));
+        verify(inArena, never()).sendMessage(any(Component.class));
+        verify(console).sendMessage(Component.text("Steve fell"));
     }
 
     @Test
@@ -196,19 +205,19 @@ class DeathSafetyNetTest {
         Player lobbyPlayer = mock(Player.class);
         when(lobbyPlayer.getWorld()).thenReturn(mock(World.class));
         PlayerDeathEvent e = mock(PlayerDeathEvent.class);
-        when(e.getDeathMessage()).thenReturn("Steve fell");
-        try (org.mockito.MockedStatic<org.bukkit.Bukkit> bukkit = org.mockito.Mockito.mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenReturn(java.util.List.of(lobbyPlayer));
+        when(e.deathMessage()).thenReturn(Component.text("Steve fell"));
+        try (MockedStatic<Bukkit> bukkit = Mockito.mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(lobbyPlayer));
             CombatListener.keepDeathMessageOutOfArenas(e);
         }
-        verify(e, never()).setDeathMessage(any());
-        verify(lobbyPlayer, never()).sendMessage(anyString());
+        verify(e, never()).deathMessage(any(Component.class));
+        verify(lobbyPlayer, never()).sendMessage(any(Component.class));
     }
 
     @Test
     void lobbyDeathMessageRespectsTheShowDeathMessagesGamerule() {
         World lobbyWorld = mock(World.class);
-        when(lobbyWorld.getGameRuleValue(org.bukkit.GameRule.SHOW_DEATH_MESSAGES)).thenReturn(false);
+        when(lobbyWorld.getGameRuleValue(GameRule.SHOW_DEATH_MESSAGES)).thenReturn(false);
         Player dead = mock(Player.class);
         when(dead.getWorld()).thenReturn(lobbyWorld);
         Player inArena = mock(Player.class);
@@ -216,13 +225,13 @@ class DeathSafetyNetTest {
         when(inArena.getWorld()).thenReturn(arenaWorld);
         PlayerDeathEvent e = mock(PlayerDeathEvent.class);
         when(e.getEntity()).thenReturn(dead);
-        when(e.getDeathMessage()).thenReturn("Steve fell");
-        try (org.mockito.MockedStatic<org.bukkit.Bukkit> bukkit = org.mockito.Mockito.mockStatic(org.bukkit.Bukkit.class)) {
-            bukkit.when(org.bukkit.Bukkit::getOnlinePlayers).thenReturn(java.util.List.of(dead, inArena));
+        when(e.deathMessage()).thenReturn(Component.text("Steve fell"));
+        try (MockedStatic<Bukkit> bukkit = Mockito.mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of(dead, inArena));
             CombatListener.keepDeathMessageOutOfArenas(e);
         }
-        verify(e, never()).setDeathMessage(any());
-        verify(dead, never()).sendMessage(anyString());
+        verify(e, never()).deathMessage(any(Component.class));
+        verify(dead, never()).sendMessage(any(Component.class));
     }
 
     @Test
