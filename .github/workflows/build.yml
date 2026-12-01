@@ -48,7 +48,7 @@ jobs:
           retention-days: 14
 
   jitpack:
-    name: Build and test (JDK 17, api + common + plugin)
+    name: Build and test (JDK 21, api + common + plugin)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
