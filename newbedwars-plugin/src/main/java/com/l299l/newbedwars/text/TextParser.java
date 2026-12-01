@@ -280,8 +280,15 @@ public final class TextParser {
     }
 
     private static void closeAll(StringBuilder out, List<String> open, boolean restricted) {
+        int scope = 0;
+        for (int k = open.size() - 1; k >= 0; k--) {
+            if (open.get(k).charAt(0) == 'u') {
+                scope = k + 1;
+                break;
+            }
+        }
         int lowest = -1;
-        for (int k = 0; k < open.size(); k++) {
+        for (int k = scope; k < open.size(); k++) {
             if (open.get(k).charAt(0) != 'u') {
                 lowest = k;
                 break;

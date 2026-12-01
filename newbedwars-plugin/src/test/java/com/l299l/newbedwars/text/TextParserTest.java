@@ -139,6 +139,31 @@ class TextParserTest {
     }
 
     @Test
+    void legacyColorInsideHoverAndClickKeepsThemOpen() {
+        Component c = TextParser.parse("&7[LOBBY&7] <hover:show_text:'tip'><click:suggest_command:'/msg x '>&dName</click></hover> &8» &fhi");
+        assertEquals("[LOBBY] Name » hi", plain(c));
+        assertEquals(NamedTextColor.LIGHT_PURPLE, colorAt(c, "Name"));
+        assertEquals(NamedTextColor.DARK_GRAY, colorAt(c, "»"));
+        assertEquals(NamedTextColor.WHITE, colorAt(c, "hi"));
+        assertTrue(hasEvents(c, "Name", false, false));
+
+        Component full = TextParser.parse("&7[<gradient:#ff55ff:#5555ff>LOBBY</gradient>&7] <hover:show_text:'<light_purple>Leo<newline>"
+                + "<gray>Ping: <green>0 ms'><click:suggest_command:'/msg Leo '>&dLeo</click></hover> &8» &fdd");
+        assertEquals("[LOBBY] Leo » dd", plain(full));
+        assertTrue(hasEvents(full, "Leo", false, false));
+    }
+
+    private static boolean hasEvents(Component c, String text, boolean hover, boolean click) {
+        boolean h = hover || c.hoverEvent() != null;
+        boolean k = click || c.clickEvent() != null;
+        if (c instanceof TextComponent t && t.content().contains(text) && h && k) return true;
+        for (Component child : c.children()) {
+            if (hasEvents(child, text, h, k)) return true;
+        }
+        return false;
+    }
+
+    @Test
     void literalAngleBracketsSurvive() {
         assertEquals("a < b", plain(TextParser.parse("a < b")));
         assertEquals("I <3 you", plain(TextParser.parse("I <3 you")));
