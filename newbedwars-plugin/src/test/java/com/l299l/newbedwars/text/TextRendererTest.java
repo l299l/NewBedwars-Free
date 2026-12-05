@@ -137,6 +137,20 @@ class TextRendererTest {
     }
 
     @Test
+    void papiColorOnlyOutputColorsTheFollowingText() {
+        PapiText.use((p, text) -> text.replace("%c_hex%", "&x&f&f&0&0&0&0").replace("%c_sec%", "§x§0§0§f§f§0§0")
+                .replace("%c_amp%", "&#0000ff").replace("%c_old%", "&e"));
+        Component hex = TextRenderer.render("%c_hex%Nick", RenderContext.of(viewer));
+        assertEquals(TextColor.color(0xff0000), colorOf(hex, "Nick"));
+        Component sec = TextRenderer.render("%c_sec%Nick", RenderContext.of(viewer));
+        assertEquals(TextColor.color(0x00ff00), colorOf(sec, "Nick"));
+        Component amp = TextRenderer.render("%c_amp%Nick", RenderContext.of(viewer));
+        assertEquals(TextColor.color(0x0000ff), colorOf(amp, "Nick"));
+        Component old = TextRenderer.render("A: %c_old%Nick", RenderContext.of(viewer));
+        assertEquals(NamedTextColor.YELLOW, colorOf(old, "Nick"));
+    }
+
+    @Test
     void papiIsNotCalledWhenDisabled() {
         assertEquals("%player_name%", plain(TextRenderer.render("%player_name%", RenderContext.of(viewer))));
     }

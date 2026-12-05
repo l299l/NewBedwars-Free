@@ -178,8 +178,7 @@ public final class TextRenderer {
     private static String papiValue(Player player, String token) {
         String out = PapiText.applyRaw(player, token);
         if (out == null || out.equals(token)) return token;
-        if (!miniMessageInPlaceholders) out = ESCAPER.escapeTags(out);
-        return TextParser.toMiniMessage(out);
+        return miniMessageInPlaceholders ? out : ESCAPER.escapeTags(out);
     }
 
     private static boolean isNameChar(char c) {
