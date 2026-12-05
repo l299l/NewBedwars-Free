@@ -8,7 +8,13 @@ import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.placeholder.registry.PlaceholderRegistry;
 import com.l299l.newbedwars.placeholder.registry.PlaceholderScope;
 import com.l299l.newbedwars.placeholder.registry.RegistryDefaults;
+import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.arena.team.TeamSelectorManager;
+import com.l299l.newbedwars.player.PlayerManager;
+import com.l299l.newbedwars.player.PlayerStats;
+import com.l299l.newbedwars.utils.TeamColorId;
 import net.kyori.adventure.text.Component;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -17,8 +23,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
@@ -102,5 +114,91 @@ class NewBedwarsExpansionTest {
             registry.when(() -> ArenaRegistry.byWorld(world)).thenReturn(null);
             assertNull(expansion.onPlaceholderRequest(player, "definitely_not_a_placeholder"));
         }
+    }
+
+    private Team blueTeam(String display) {
+        Team team = mock(Team.class);
+        when(team.getColor()).thenReturn(TeamColorId.BLUE);
+        when(team.getDisplayName()).thenReturn(display);
+        when(team.colored(anyString())).thenAnswer(i -> "\u00a79" + i.getArgument(0));
+        return team;
+    }
+
+    @Test
+    void teamColorIsTheSameInBothSpellings() {
+        Team team = blueTeam("blue");
+        when(arena.getTeam(player)).thenReturn(team);
+        try (MockedStatic<ArenaRegistry> registry = mockStatic(ArenaRegistry.class)) {
+            registry.when(() -> ArenaRegistry.byWorld(world)).thenReturn(arena);
+            assertEquals("\u00a79", expansion.onPlaceholderRequest(player, "team_color"));
+            assertEquals("\u00a79", expansion.onPlaceholderRequest(player, "teamColor"));
+        }
+    }
+
+    @Test
+    void teamPlaceholdersShowThePickedTeamWhileWaiting() {
+        Team picked = blueTeam("blue");
+        when(arena.getTeam(player)).thenReturn(null);
+        when(arena.status()).thenReturn(GameStatus.waiting);
+        when(arena.getTeams()).thenReturn(Map.of("blue", picked));
+        TeamSelectorManager selector = mock(TeamSelectorManager.class);
+        when(selector.enabled(arena)).thenReturn(true);
+        when(selector.pickedTeam(player, arena)).thenReturn("blue");
+        try (MockedStatic<ArenaRegistry> registry = mockStatic(ArenaRegistry.class);
+             MockedStatic<TeamSelectorManager> manager = mockStatic(TeamSelectorManager.class)) {
+            registry.when(() -> ArenaRegistry.byWorld(world)).thenReturn(arena);
+            manager.when(TeamSelectorManager::get).thenReturn(selector);
+            assertEquals("blue", expansion.onPlaceholderRequest(player, "team"));
+            assertEquals("blue", expansion.onPlaceholderRequest(player, "team_name"));
+            assertEquals("\u00a79", expansion.onPlaceholderRequest(player, "team_color"));
+            assertEquals("\u00a79", expansion.onPlaceholderRequest(player, "teamColor"));
+            assertEquals("B", expansion.onPlaceholderRequest(player, "team_short"));
+            assertEquals("#5555FF", expansion.onPlaceholderRequest(player, "team_hex"));
+            assertEquals("blue", expansion.onPlaceholderRequest(player, "team_colored").replaceAll("\u00a7.", ""));
+        }
+    }
+
+    @Test
+    void statsRatiosUseADecimalPointInEveryLocale() {
+        PlayerManager players = mock(PlayerManager.class);
+        UUID id = UUID.randomUUID();
+        when(player.getUniqueId()).thenReturn(id);
+        when(NewBedwars.plugin.getPlayerManager()).thenReturn(players);
+        when(players.getStats(id)).thenReturn(new PlayerStats(7, 3, 7, 3, 5, 0, 10));
+        Locale saved = Locale.getDefault();
+        Locale.setDefault(Locale.GERMANY);
+        try (MockedStatic<ArenaRegistry> registry = mockStatic(ArenaRegistry.class)) {
+            registry.when(() -> ArenaRegistry.byWorld(world)).thenReturn(null);
+            assertEquals("2.3", expansion.onPlaceholderRequest(player, "stat_kd"));
+            assertEquals("2.3", expansion.onPlaceholderRequest(player, "stat_wl"));
+            assertEquals("1.7", expansion.onPlaceholderRequest(player, "stat_fkdr"));
+        } finally {
+            Locale.setDefault(saved);
+        }
+    }
+
+    @Test
+    void statsWorkForOfflinePlayers() {
+        PlayerManager players = mock(PlayerManager.class);
+        UUID id = UUID.randomUUID();
+        PlayerStats stats = new PlayerStats(4, 1, 9, 3, 6, 2, 5);
+        HashMap<UUID, PlayerStats> all = new HashMap<>();
+        all.put(id, stats);
+        when(NewBedwars.plugin.getPlayerManager()).thenReturn(players);
+        when(players.getAllStats()).thenReturn(all);
+        when(players.getStats(id)).thenReturn(stats);
+        OfflinePlayer offline = mock(OfflinePlayer.class);
+        when(offline.getUniqueId()).thenReturn(id);
+        when(offline.isOnline()).thenReturn(false);
+        OfflinePlayer unknown = mock(OfflinePlayer.class);
+        when(unknown.getUniqueId()).thenReturn(UUID.randomUUID());
+
+        assertEquals("4", expansion.onRequest(offline, "stat_wins"));
+        assertEquals("3.0", expansion.onRequest(offline, "stat_kd"));
+        assertEquals("2.0", expansion.onRequest(offline, "stat_fkdr"));
+        assertEquals("", expansion.onRequest(unknown, "stat_wins"));
+        assertEquals("", expansion.onRequest(offline, "kills"));
+        assertEquals("\u00a7aMyNet", expansion.onRequest(offline, "server_name"));
+        assertEquals("", expansion.onRequest(null, "stat_wins"));
     }
 }

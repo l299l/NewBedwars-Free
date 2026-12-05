@@ -69,7 +69,7 @@ public class SetGeneratorCommand extends BwCommand {
                 if (args.length == 3) {
                     Team team = arena.getTeams().get(args[2]);
                     if (team == null) {
-                        player.sendMessage(msg.getMsg(player, Msg.TEAM_NOT_FOUND));
+                        msg.send(player, Msg.TEAM_NOT_FOUND);
                         return;
                     }
                     if (team.getGenerator() != null) {
@@ -84,7 +84,7 @@ public class SetGeneratorCommand extends BwCommand {
                     try {
                         Team team = arena.getTeams().get(args[2]);
                         if (team == null) {
-                            player.sendMessage(msg.getMsg(player, Msg.TEAM_NOT_FOUND));
+                            msg.send(player, Msg.TEAM_NOT_FOUND);
                             return;
                         }
                         if (team.getGenerator() != null) {

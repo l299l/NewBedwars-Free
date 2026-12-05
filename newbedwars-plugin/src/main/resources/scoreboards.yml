@@ -10,7 +10,7 @@
 #    /servername/               — server name (from config.yml)
 #    /server/                   — network mode: this server's name in the proxy (Network.ServerId);
 #                                 a line with /server/ is left out on a single server
-#    /phase/                    — current game phase name
+#    /phase/                    — NEXT game phase name (same as /nextPhase/); /currentPhase/ is the current one
 #    /phaseTime/                — time remaining in phase
 #    /teams/                    — team list (in-game)
 #    /bed/                      — bed status icon
@@ -35,7 +35,7 @@
 #    {right}             - splits a line: text on the left, the part after {right} on the right edge
 #                          (shown in place of the number), e.g. '&7Kills{right}&e/player.stats.kills/'
 #    ?                   - a line that starts with ? is left out while one of its placeholders is empty,
-#                          e.g. '?&7Party: %party_name%'
+#                          e.g. '?&7Party: /party_leader/'
 #    {anim:name}         - a frame of the animation 'name' from animations.yml (title and lines)
 #
 #  At most 15 lines are shown. In the lobby (Lobby.Scoreboard in tablists.yml) the arena placeholders are empty and

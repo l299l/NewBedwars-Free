@@ -9,15 +9,22 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.display.TeamStyles;
+import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.player.PlayerStats;
 import com.l299l.newbedwars.placeholder.registry.PlaceholderRegistry;
+import com.l299l.newbedwars.placeholder.registry.PlaceholderSupport;
 import com.l299l.newbedwars.tablist.TablistManager;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.text.TextOut;
 import com.l299l.newbedwars.text.TextRenderer;
 import com.l299l.newbedwars.utils.TimeUtils;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+import java.util.Locale;
+import java.util.UUID;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -50,6 +57,28 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
             if (Bukkit.isPrimaryThread()) throw e;
             return "";
         }
+    }
+
+    @Override
+    public @Nullable String onRequest(OfflinePlayer offline, @NotNull String params) {
+        if (offline != null && offline.isOnline() && offline.getPlayer() != null) {
+            return onPlaceholderRequest(offline.getPlayer(), params);
+        }
+        try {
+            if (offline != null && params.startsWith("stat_")) {
+                return resolveOfflineStat(offline.getUniqueId(), params.substring("stat_".length()));
+            }
+            return resolve(null, params);
+        } catch (RuntimeException e) {
+            if (Bukkit.isPrimaryThread()) throw e;
+            return "";
+        }
+    }
+
+    private @Nullable String resolveOfflineStat(UUID id, String field) {
+        PlayerManager players = plugin.getPlayerManager();
+        if (players == null || !players.getAllStats().containsKey(id)) return "";
+        return statValue(players.getStats(id), field);
     }
 
     private @Nullable String resolve(Player player, @NotNull String params) {
@@ -85,8 +114,7 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
             case "status":
                 return arena != null ? arena.status().name().toLowerCase() : "lobby";
             case "team": {
-                if (arena == null) return "";
-                Team team = arena.getTeam(player);
+                Team team = teamOf(player, arena);
                 return team != null ? team.getDisplayName() : "";
             }
             case "picked_team": {
@@ -97,8 +125,7 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
                 return pickedTeam != null ? pickedTeam.colored(pickedTeam.getDisplayName()) : "";
             }
             case "team_color": {
-                if (arena == null) return "";
-                Team team = arena.getTeam(player);
+                Team team = teamOf(player, arena);
                 return team != null ? TeamStyles.of(team).legacyPrefix() : "";
             }
             case "kills": {
@@ -124,23 +151,23 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
             case "in_arena":
                 return String.valueOf(arena != null && (arena.isPlayerInArena(player) || arena.getSpectators().contains(player)));
             case "team_colored": {
-                Team team = arena == null ? null : arena.getTeam(player);
+                Team team = teamOf(player, arena);
                 return team != null ? team.colored(team.getDisplayName()) : "";
             }
             case "team_short": {
-                Team team = arena == null ? null : arena.getTeam(player);
+                Team team = teamOf(player, arena);
                 return team == null ? "" : TeamStyles.of(team).shortOf(team.getDisplayName());
             }
             case "team_name": {
-                Team team = arena == null ? null : arena.getTeam(player);
+                Team team = teamOf(player, arena);
                 return team != null ? team.getDisplayName() : "";
             }
             case "team_hex": {
-                Team team = arena == null ? null : arena.getTeam(player);
+                Team team = teamOf(player, arena);
                 return team != null ? TeamStyles.of(team).hex() : "";
             }
             case "team_global_name": {
-                Team team = arena == null ? null : arena.getTeam(player);
+                Team team = teamOf(player, arena);
                 if (team == null) return "";
                 return TextOut.legacy(TextRenderer.render(TeamStyles.of(team).nameTemplate(),
                         RenderContext.of(player).arena(arena).team(team)));
@@ -202,6 +229,11 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
         }
     }
 
+    private Team teamOf(Player player, IArena arena) {
+        if (arena == null) return null;
+        return PlaceholderSupport.teamOf(RenderContext.of(player).arena(arena));
+    }
+
     private @Nullable String fromRegistry(Player player, String name) {
         PlaceholderRegistry registry = PlaceholderRegistry.get();
         if (!registry.isRegistered(name)) return null;
@@ -210,7 +242,15 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
             IArena arena = ArenaRegistry.byWorld(player.getWorld());
             if (arena != null) ctx = ctx.arena(arena);
         }
-        return registry.resolve(name, ctx).map(TextOut::legacy).orElse(null);
+        return registry.resolveValue(name, ctx).map(this::legacyOf).orElse(null);
+    }
+
+    private String legacyOf(Object value) {
+        if (value instanceof TextColor color) {
+            String probe = TextOut.legacy(Component.text("x", color));
+            return probe.substring(0, probe.length() - 1);
+        }
+        return TextOut.legacy(value instanceof Component c ? c : Component.text(String.valueOf(value)));
     }
 
     private String tablistPart(Player player, int index) {
@@ -280,8 +320,12 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
     }
 
     private @Nullable String resolveStatParam(Player player, String field) {
-        PlayerStats stats = plugin.getPlayerManager().getStats(player.getName());
+        PlayerStats stats = plugin.getPlayerManager().getStats(player.getUniqueId());
         if (stats == null) stats = PlayerStats.empty();
+        return statValue(stats, field);
+    }
+
+    private @Nullable String statValue(PlayerStats stats, String field) {
         return switch (field) {
             case "wins"        -> String.valueOf(stats.wins());
             case "losses"      -> String.valueOf(stats.losses());
@@ -292,12 +336,13 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
             case "games"       -> String.valueOf(stats.gamesPlayed());
             case "kd"          -> ratio(stats.kills(), stats.deaths());
             case "wl"          -> ratio(stats.wins(), stats.losses());
+            case "fkdr"        -> ratio(stats.finalKills(), stats.deaths());
             default            -> null;
         };
     }
 
     private String ratio(int a, int b) {
         if (b == 0) return a == 0 ? "0.0" : String.valueOf((double) a);
-        return String.format("%.1f", (double) a / b);
+        return String.format(Locale.ROOT, "%.1f", (double) a / b);
     }
 }

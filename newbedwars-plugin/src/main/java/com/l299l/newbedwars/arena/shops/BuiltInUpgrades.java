@@ -2,7 +2,6 @@ package com.l299l.newbedwars.arena.shops;
 
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
-import com.l299l.newbedwars.text.TextParser;
 import net.kyori.adventure.title.Title;
 import org.bukkit.enchantments.Enchantment;
 import com.l299l.newbedwars.NewBedwars;
@@ -110,7 +109,7 @@ final class BuiltInUpgrades {
                 String enemyName = enemy.getName();
                 for (Player ally : team.getPlayers()) {
                     ally.showTitle(Title.title(
-                            TextParser.parse(NewBedwars.plugin.getMessages().getMsg(ally, Msg.ALARM_TRAP_TITLE)),
+                            NewBedwars.plugin.getMessages().component(ally, Msg.ALARM_TRAP_TITLE, RenderContext.of(ally)),
                             NewBedwars.plugin.getMessages().render(ally, Msg.ALARM_TRAP_SUBTITLE,
                                     RenderContext.about(ally, enemy).withText("player", enemyName)),
                             Title.Times.times(Duration.ofMillis(500),

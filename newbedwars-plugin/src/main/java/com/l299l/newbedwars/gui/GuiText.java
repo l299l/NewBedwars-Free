@@ -119,7 +119,7 @@ public final class GuiText {
     }
 
     public static Component yes(Player viewer, boolean value) {
-        return TextParser.item(NewBedwars.plugin.getMessages().getYes(viewer, value));
+        return NewBedwars.plugin.getMessages().yes(viewer, value).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);
     }
 
     public static List<Component> loreFromKey(Player viewer, MessageKey key, String splitRegex, RenderContext ctx) {

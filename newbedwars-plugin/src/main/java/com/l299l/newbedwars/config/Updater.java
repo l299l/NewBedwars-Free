@@ -156,23 +156,23 @@ public class Updater extends PluginFiles {
     }
 
     public void reloadBossBars() {
-        bossBarsConf = refresh("bossBars.yml", bossBarsFile, bossBarsConf, "BossBars");
+        bossBarsConf = refresh("bossBars.yml", bossBarsFile, bossBarsConf);
     }
 
     public void reloadScoreboards() {
-        scoreboardsConf = refresh("scoreboards.yml", scoreboardFile, scoreboardsConf, "Scoreboards");
+        scoreboardsConf = refresh("scoreboards.yml", scoreboardFile, scoreboardsConf);
     }
 
     public void reloadTablists() {
-        tablistsConf = refresh("tablists.yml", tablistFile, tablistsConf, "Layouts");
+        tablistsConf = refresh("tablists.yml", tablistFile, tablistsConf);
     }
 
     public void reloadAnimations() {
-        animationsConf = refresh("animations.yml", animationsFile, animationsConf, "Animations");
+        animationsConf = refresh("animations.yml", animationsFile, animationsConf);
     }
 
     public void reloadTeams() {
-        teamsConf = refresh("teams.yml", teamsFile, teamsConf, "Teams");
+        teamsConf = refresh("teams.yml", teamsFile, teamsConf);
     }
 
     public void reloadGeneratorsConfigurations() {
@@ -226,68 +226,35 @@ public class Updater extends PluginFiles {
         return generatorsConfigurations;
     }
 
-    private FileConfiguration refresh(String resource, File file, FileConfiguration current, String container) {
+    private FileConfiguration refresh(String resource, File file, FileConfiguration current) {
         if (!usable(file)) return current;
         FileConfiguration conf = loadOrDefault(file, resource);
         if (conf == null) conf = current;
         save(conf, file);
-        Map<String, Object> custom = customEntries(conf, resource, container);
         update(resource, file, Collections.emptyList());
-        restoreCustomEntries(file, container, custom);
+        restoreDroppedKeys(file, conf);
         FileConfiguration updated = loadOrDefault(file, resource);
         return updated != null ? updated : conf;
     }
 
-    private Map<String, Object> customEntries(FileConfiguration conf, String resource, String container) {
-        Map<String, Object> custom = new LinkedHashMap<>();
-        if (conf == null) return custom;
-        ConfigurationSection user = conf.getConfigurationSection(container);
-        if (user == null) return custom;
-        InputStream stream = getFilesResource(resource, getMessagesClassLoader());
-        if (stream == null) return custom;
-        FileConfiguration defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
-        ConfigurationSection builtIn = defaults.getConfigurationSection(container);
-        for (String key : user.getKeys(false)) {
-            if (builtIn != null && builtIn.contains(key)) continue;
-            custom.put(key, user.get(key));
-        }
-        return custom;
-    }
-
-    private void restoreCustomEntries(File file, String container, Map<String, Object> custom) {
-        if (custom.isEmpty()) return;
+    private void restoreDroppedKeys(File file, FileConfiguration before) {
+        if (before == null) return;
         try {
             FileConfiguration after = YamlConfiguration.loadConfiguration(file);
-            YamlConfiguration only = new YamlConfiguration();
-            for (Map.Entry<String, Object> e : custom.entrySet()) {
-                if (!after.contains(container + "." + e.getKey())) only.set(e.getKey(), e.getValue());
+            boolean changed = false;
+            for (String path : before.getKeys(true)) {
+                if (after.contains(path)) continue;
+                Object value = before.get(path);
+                if (value instanceof ConfigurationSection section && !section.getKeys(false).isEmpty()) continue;
+                after.set(path, value instanceof ConfigurationSection ? new LinkedHashMap<String, Object>() : value);
+                after.setComments(path, before.getComments(path));
+                after.setInlineComments(path, before.getInlineComments(path));
+                changed = true;
             }
-            if (only.getKeys(false).isEmpty()) return;
-            String text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
-            if (!lastTopLevelKeyIs(text, container)) {
-                NewBedwars.plugin.getLogger().warning("Could not keep your custom entries in " + file.getName()
-                        + ": the section '" + container + "' is not the last section of the file");
-                return;
-            }
-            StringBuilder out = new StringBuilder(text);
-            if (!text.endsWith("\n")) out.append('\n');
-            for (String line : only.saveToString().split("\n")) {
-                if (!line.isEmpty()) out.append("  ").append(line).append('\n');
-            }
-            Files.writeString(file.toPath(), out.toString(), StandardCharsets.UTF_8);
+            if (changed) after.save(file);
         } catch (IOException | RuntimeException e) {
-            NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not keep your custom entries in " + file.getName(), e);
+            NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not keep your own options in " + file.getName(), e);
         }
-    }
-
-    private static boolean lastTopLevelKeyIs(String text, String container) {
-        String last = null;
-        for (String line : text.split("\n")) {
-            if (line.isEmpty() || line.charAt(0) == '#' || line.charAt(0) == ' ' || line.charAt(0) == '\t') continue;
-            int colon = line.indexOf(':');
-            if (colon > 0) last = line.substring(0, colon).trim();
-        }
-        return container.equals(last);
     }
 
     private boolean usable(File file) {

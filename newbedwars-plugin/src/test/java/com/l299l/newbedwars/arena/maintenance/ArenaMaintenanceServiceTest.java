@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.arena.maintenance;
 
+import com.l299l.newbedwars.text.RenderContext;
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.maintenance.MaintenanceResult.Code;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -25,7 +27,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -254,7 +255,9 @@ class ArenaMaintenanceServiceTest {
     @Test
     void outcomeReplacementsAreNeverNull() {
         Outcome o = new Outcome(Code.OK, "X", null, null);
-        assertEquals(Map.of("/arenaname/", "", "/info/", ""), o.replacements());
+        var values = o.context(RenderContext.server()).values();
+        assertEquals(Component.empty(), values.get("arenaname"));
+        assertEquals(Component.empty(), values.get("info"));
         assertTrue(o.success());
         assertFalse(new Outcome(Code.PARTIAL, "X", "a", "b").success());
     }

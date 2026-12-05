@@ -2,9 +2,9 @@ package com.l299l.newbedwars.text;
 
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
-import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.placeholder.PapiText;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public record RenderContext(Player viewer, boolean aboutViewer, Player subject, Map<String, Player> targets, IArena arena,
-                            Team team, Map<String, Component> values, String language) {
+                            Team team, Map<String, Object> values, String language) {
     public RenderContext {
         targets = targets == null ? Map.of() : Map.copyOf(targets);
         values = values == null ? Map.of() : Map.copyOf(values);
@@ -42,10 +42,6 @@ public record RenderContext(Player viewer, boolean aboutViewer, Player subject, 
         return new RenderContext(null, false, null, Map.of(), null, null, Map.of(), null);
     }
 
-    public static RenderContext from(MessageContext ctx, Player viewer) {
-        return new RenderContext(viewer, ctx.aboutViewer(), ctx.subject(), ctx.targets(), null, null, Map.of(), null);
-    }
-
     public Player subjectPlayer() {
         return aboutViewer ? viewer : subject;
     }
@@ -66,8 +62,14 @@ public record RenderContext(Player viewer, boolean aboutViewer, Player subject, 
         return new RenderContext(viewer, aboutViewer, subject, targets, arena, team, values, language);
     }
 
+    public RenderContext with(String name, TextColor color) {
+        Map<String, Object> copy = new HashMap<>(values);
+        copy.put(Tokens.canonical(name), color);
+        return new RenderContext(viewer, aboutViewer, subject, targets, arena, team, copy, language);
+    }
+
     public RenderContext with(String name, Component value) {
-        Map<String, Component> copy = new HashMap<>(values);
+        Map<String, Object> copy = new HashMap<>(values);
         copy.put(Tokens.canonical(name), value == null ? Component.empty() : value);
         return new RenderContext(viewer, aboutViewer, subject, targets, arena, team, copy, language);
     }
@@ -82,18 +84,5 @@ public record RenderContext(Player viewer, boolean aboutViewer, Player subject, 
 
     public RenderContext with(String name, Number value) {
         return with(name, Component.text(String.valueOf(value)));
-    }
-
-    public RenderContext withReplacements(Map<String, String> replacements) {
-        Map<String, Component> copy = new HashMap<>(values);
-        for (Map.Entry<String, String> e : replacements.entrySet()) {
-            String key = e.getKey();
-            if (key.length() > 2 && (key.charAt(0) == '/' && key.charAt(key.length() - 1) == '/'
-                    || key.charAt(0) == '{' && key.charAt(key.length() - 1) == '}')) {
-                key = key.substring(1, key.length() - 1);
-            }
-            copy.put(Tokens.canonical(key), TextParser.parse(e.getValue()));
-        }
-        return new RenderContext(viewer, aboutViewer, subject, targets, arena, team, copy, language);
     }
 }

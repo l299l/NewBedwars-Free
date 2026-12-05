@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -58,7 +59,7 @@ public class ManageGameCommand extends BwCommand {
         }
         String key = outcome.key();
         if (!outcome.success() || key.equals(Msg.PHASE_ADVANCED.name()) || key.equals(Msg.PHASE_ADVANCED_TO.name())) {
-            msg.send(player, key, outcome.replacements());
+            msg.sendTemplate(player, key, outcome.context(RenderContext.of(player)));
         }
     }
 

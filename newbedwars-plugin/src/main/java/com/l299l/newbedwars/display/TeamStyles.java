@@ -1,12 +1,15 @@
 package com.l299l.newbedwars.display;
 
 import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.utils.TeamColor;
 import com.l299l.newbedwars.utils.TeamColorId;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.DyeColor;
 import org.bukkit.configuration.ConfigurationSection;
 
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -36,19 +39,34 @@ public final class TeamStyles {
         styles = defaults();
     }
 
+    private static Map<String, DyeColor> woolColours() {
+        Map<String, DyeColor> map = new LinkedHashMap<>();
+        for (TeamColorId id : TeamColorId.values()) {
+            DyeColor dye = TeamColor.dye(id);
+            map.putIfAbsent(dye.name(), dye);
+        }
+        return map;
+    }
+
     public static void load(ConfigurationSection root, Logger log) {
-        Map<TeamColorId, TeamStyle> loaded = defaults();
+        Map<DyeColor, ConfigurationSection> entries = new EnumMap<>(DyeColor.class);
         ConfigurationSection section = root == null ? null : root.getConfigurationSection("Teams");
         if (section != null) {
+            Map<String, DyeColor> wool = woolColours();
             for (String key : section.getKeys(false)) {
-                TeamColorId id = TeamColorId.byName(key);
+                DyeColor dye = wool.get(key.trim().toUpperCase(Locale.ROOT));
                 ConfigurationSection entry = section.getConfigurationSection(key);
-                if (id == null || entry == null) {
-                    if (log != null) log.warning("teams.yml: '" + key + "' is not a team colour and was skipped");
+                if (dye == null || entry == null) {
+                    if (log != null) log.warning("teams.yml: '" + key + "' is not a wool colour and was skipped");
                     continue;
                 }
-                loaded.put(id, read(id, entry, log));
+                entries.put(dye, entry);
             }
+        }
+        Map<TeamColorId, TeamStyle> loaded = defaults();
+        for (TeamColorId id : TeamColorId.values()) {
+            ConfigurationSection entry = entries.get(TeamColor.dye(id));
+            if (entry != null) loaded.put(id, read(id, entry, log));
         }
         styles = loaded;
     }

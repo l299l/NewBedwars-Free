@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.arena.game;
 
+import net.kyori.adventure.text.Component;
+import com.l299l.newbedwars.text.TextOut;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.shops.Upgrade;
 import com.l299l.newbedwars.arena.team.Team;
@@ -105,7 +107,7 @@ class GameControlServiceTest {
         Outcome resetting = run(GameStatus.restarting, Action.FORCE_STOP);
         assertEquals(Code.BUSY, resetting.code());
         assertEquals("ArenaBusy", resetting.key());
-        assertEquals("Castle", resetting.replacements().get("/arenaname/"));
+        assertEquals("Castle", TextOut.plain(resetting.values().get("arenaname")));
         when(arena.isEnabled()).thenReturn(false);
         assertEquals(Code.BUSY, run(GameStatus.waiting, Action.FORCE_STOP).code());
         verify(arena, never()).stop();
@@ -118,7 +120,7 @@ class GameControlServiceTest {
         when(arena.getNextGamePhase()).thenReturn("Diamond II");
         Outcome o = run(GameStatus.playing, Action.NEXT_PHASE);
         assertEquals("PhaseAdvancedTo", o.key());
-        assertEquals("Diamond II", o.replacements().get("/phase/"));
+        assertEquals("Diamond II", TextOut.plain(o.values().get("phase")));
         when(arena.getNextGamePhase()).thenReturn("");
         Outcome last = run(GameStatus.playing, Action.NEXT_PHASE);
         assertEquals(Code.ALREADY_DONE, last.code());
@@ -146,7 +148,7 @@ class GameControlServiceTest {
         Team team = mock(Team.class);
         when(team.getName()).thenReturn(name);
         when(team.getDisplayName()).thenReturn(name);
-        when(team.colored(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        when(team.coloredName()).thenReturn(Component.text(name));
         when(arena.getTeam(name)).thenReturn(team);
         when(arena.getTeams()).thenReturn(Map.of(name, team));
         return team;
@@ -173,7 +175,7 @@ class GameControlServiceTest {
         Outcome ok = GameControlService.destroyBed("castle", "red", "Panel: Alex");
         assertTrue(ok.success());
         assertEquals("AdminDestroyedBed", ok.key());
-        assertEquals("Red", ok.replacements().get("/team/"));
+        assertEquals("Red", TextOut.plain(ok.values().get("team")));
 
         when(red.isBedDestroyed()).thenReturn(true);
         assertEquals(Code.ALREADY_DONE, GameControlService.destroyBed("Castle", "Red", "x").code());
@@ -211,7 +213,7 @@ class GameControlServiceTest {
 
         Outcome ok = GameControlService.setUpgradeLevel("Castle", "Red", "sharpness", 2, "x");
         assertTrue(ok.success());
-        assertEquals("SHARPNESS", ok.replacements().get("/upgrade/"));
+        assertEquals("SHARPNESS", TextOut.plain(ok.values().get("upgrade")));
         verify(upgrades).setLevel(sharpness, 2);
 
         assertEquals("AdminUpgradeNotFound", GameControlService.setUpgradeLevel("Castle", "Red", "NOPE", 1, "x").key());

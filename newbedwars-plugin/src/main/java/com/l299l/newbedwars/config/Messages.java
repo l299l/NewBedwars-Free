@@ -7,11 +7,9 @@ import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.setup.Setup;
 import com.l299l.newbedwars.config.properties.LangMessages;
 import com.l299l.newbedwars.config.properties.Properties;
-import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.config.lang.MessageKey;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.text.TextOut;
-import com.l299l.newbedwars.text.TextParser;
 import com.l299l.newbedwars.text.TextRenderer;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.title.Title;
@@ -26,7 +24,6 @@ import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
 import com.l299l.newbedwars.player.PlayerProfile;
@@ -41,27 +38,11 @@ public class Messages {
     }
 
     public void send(Player p, String text) {
-        send(p, text, Map.of(), MessageContext.viewer());
-    }
-
-    public void send(Player p, String text, Map<String, String> replace) {
-        send(p, text, replace, MessageContext.viewer());
-    }
-
-    public void send(Player p, String text, Map<String, String> replace, MessageContext context) {
-        sendRaw(p, rawText(p, null, text), context(p, p, context, replace));
+        sendRaw(p, rawText(p, null, text), RenderContext.of(p));
     }
 
     public void send(Player p, MessageKey key) {
         send(p, key.name());
-    }
-
-    public void send(Player p, MessageKey key, Map<String, String> replace) {
-        send(p, key.name(), replace);
-    }
-
-    public void send(Player p, MessageKey key, Map<String, String> replace, MessageContext context) {
-        send(p, key.name(), replace, context);
     }
 
     public void sendToConsole(MessageKey key) {
@@ -70,14 +51,6 @@ public class Messages {
 
     public String getMsg(Player p, MessageKey key) {
         return getMsg(p, key.name());
-    }
-
-    public String getMsg(Player p, MessageKey key, MessageContext context) {
-        return getMsg(p, key.name(), context);
-    }
-
-    public String getMsg(Player viewer, Player languageOwner, MessageKey key, MessageContext context) {
-        return getMsg(viewer, languageOwner, key.name(), context);
     }
 
     public String getMsg(String languageCode, MessageKey key) {
@@ -98,10 +71,6 @@ public class Messages {
 
     public Component render(Player viewer, MessageKey key, RenderContext ctx, TagResolver... extra) {
         return render(viewer, key.name(), ctx, extra);
-    }
-
-    public Component render(Player viewer, MessageKey key, MessageContext context, Map<String, String> replace) {
-        return render(viewer, key.name(), context, replace);
     }
 
     public void sendValue(Player p, MessageKey key, Object value) {
@@ -125,20 +94,12 @@ public class Messages {
     }
 
     public void sendToConsole(String text) {
-        Bukkit.getConsoleSender().sendMessage(TextParser.parse(getMsgToConsole(text)));
+        Bukkit.getConsoleSender().sendMessage(render(null, text, RenderContext.server()));
     }
 
     public String getMsg(Player p, String text) {
-        return getMsg(p, text, MessageContext.viewer());
-    }
-
-    public String getMsg(Player p, String text, MessageContext context) {
-        return getMsg(p, p, text, context);
-    }
-
-    public String getMsg(Player viewer, Player languageOwner, String text, MessageContext context) {
-        String body = MessageChannel.parse(rawText(languageOwner, null, text)).body();
-        return TextOut.legacy(TextRenderer.render(body, context(viewer, languageOwner, context, Map.of())));
+        String body = MessageChannel.parse(rawText(p, null, text)).body();
+        return TextOut.legacy(TextRenderer.render(body, RenderContext.of(p)));
     }
 
     public String getMsg(String languageCode, String text) {
@@ -184,10 +145,6 @@ public class Messages {
         p.sendMessage(render(p, Msg.CORRECT_USAGE, RenderContext.of(p)).append(Component.text(syntax)));
     }
 
-    public Component render(Player viewer, String key, MessageContext context, Map<String, String> replace) {
-        return render(viewer, key, context(viewer, viewer, context, replace));
-    }
-
     public void sendTemplate(Player p, String key, RenderContext ctx) {
         sendRaw(p, rawText(p, ctx.language(), key), ctx);
     }
@@ -200,15 +157,8 @@ public class Messages {
         return langMessages.getMsg(Languages.defaultCode(), text);
     }
 
-    public String getYes(Player p, Boolean yes) {
-        return TextOut.legacy(TextRenderer.render(rawText(p, null, yes ? Msg.ANSWER_YES : Msg.ANSWER_NO), RenderContext.of(p)));
-    }
-
-    private RenderContext context(Player viewer, Player languageOwner, MessageContext context, Map<String, String> replace) {
-        RenderContext ctx = RenderContext.from(context, viewer);
-        if (languageOwner != null && languageOwner != viewer) ctx = ctx.language(languageCode(languageOwner));
-        if (replace != null && !replace.isEmpty()) ctx = ctx.withReplacements(replace);
-        return ctx;
+    public Component yes(Player p, Boolean yes) {
+        return TextRenderer.render(rawText(p, null, yes ? Msg.ANSWER_YES : Msg.ANSWER_NO), RenderContext.of(p));
     }
 
     public void sendConf(Player player, Setup setup) {

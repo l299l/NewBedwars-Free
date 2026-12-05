@@ -15,7 +15,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.title.Title;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.arena.dragon.DragonController;
 import com.l299l.newbedwars.api.events.LeaveReason;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
@@ -142,6 +141,7 @@ public class Arena implements IArena {
     private BukkitTask tntParticleTask;
     private Integer quickVoidY;
     private long gameStartMillis = 0;
+    private long gameEndMillis = 0;
     private String shopGuiId;
     private String upgradeGuiId;
     private String tablistId;
@@ -181,6 +181,7 @@ public class Arena implements IArena {
         DecoUtils.removeAllArmorStands(this);
         setStatus(GameStatus.playing);
         gameStartMillis = System.currentTimeMillis();
+        gameEndMillis = 0;
         finishedPlayers.clear();
         forfeited.clear();
         if (ArenaMaps.isEnabled() && ArenaMaps.hasTemplate(arenaName)) {
@@ -287,6 +288,7 @@ public class Arena implements IArena {
         }
         spectatorsList.clear();
         nextPhaseTime = 0;
+        gameEndMillis = 0;
 
         for (Generator generator : generators) {
             generator.stop();
@@ -424,7 +426,9 @@ public class Arena implements IArena {
 
     @Override
     public int getGameTime() {
-        if (gameStatus != GameStatus.playing || gameStartMillis == 0) return 0;
+        if (gameStartMillis == 0) return 0;
+        if (gameStatus == GameStatus.ending && gameEndMillis > 0) return (int) ((gameEndMillis - gameStartMillis) / 1000);
+        if (gameStatus != GameStatus.playing) return 0;
         return (int) ((System.currentTimeMillis() - gameStartMillis) / 1000);
     }
 
@@ -746,6 +750,7 @@ public class Arena implements IArena {
     public void cancelStart() {
         if (countdownTimer != null) countdownTimer.cancel();
         setStatus(GameStatus.waiting);
+        nextPhaseTime = 0;
         broadcast(Msg.START_CANCELED);
         broadcast(Msg.NOT_ENOUGH_PLAYERS, viewer -> RenderContext.of(viewer).withText("arenaname", arenaName).withText("minplayers", Integer.toString(minPlayers)).withText("players", Integer.toString(players.size())));
     }
@@ -773,26 +778,6 @@ public class Arena implements IArena {
     public void broadcast(MessageKey key, Function<Player, RenderContext> context) {
         for (Player player : audience()) {
             NewBedwars.plugin.getMessages().send(player, key, context.apply(player));
-        }
-    }
-
-    @Override
-    public void broadcast(String message, Map<String, String> replace) {
-        broadcast(message, replace, MessageContext.viewer());
-    }
-
-    @Override
-    public void broadcast(String message, Map<String, String> replace, MessageContext context) {
-        for (Player player : audience()) {
-            NewBedwars.plugin.getMessages().send(player, message, replace, context);
-        }
-    }
-
-    @Override
-    public void broadcastEach(String message, Function<Player, Map<String, String>> replace,
-                              MessageContext context) {
-        for (Player player : audience()) {
-            NewBedwars.plugin.getMessages().send(player, message, replace.apply(player), context);
         }
     }
 
@@ -1901,6 +1886,7 @@ public class Arena implements IArena {
     void startEnding(Team winner) {
         if (gameStatus != GameStatus.playing) return;
         persistStats(winner);
+        gameEndMillis = System.currentTimeMillis();
         setStatus(GameStatus.ending);
         GamePermissions.revokeArena(arenaName);
         ApiEvents.gameEnd(this, winner);

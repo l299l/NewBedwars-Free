@@ -68,6 +68,13 @@ class GroupPlaceholdersTest {
     }
 
     @Test
+    void arenaCountsByStatus() {
+        assertEquals("1", GroupPlaceholders.resolve("solo_4_arenas_playing"));
+        assertEquals("2", GroupPlaceholders.resolve("solo_4_arenas_waiting"));
+        assertEquals("", GroupPlaceholders.resolve("duo_arenas_playing"));
+    }
+
+    @Test
     void unknownGroupIsEmptyAndUnknownFieldIsNull() {
         assertEquals("", GroupPlaceholders.resolve("duo_players"));
         assertNull(GroupPlaceholders.resolve("solo_4_colour"));

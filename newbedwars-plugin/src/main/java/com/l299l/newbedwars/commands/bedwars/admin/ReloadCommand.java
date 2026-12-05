@@ -11,7 +11,6 @@ import com.l299l.newbedwars.player.LobbyService;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
-import com.l299l.newbedwars.text.TextParser;
 import com.l299l.newbedwars.world.template.ArenaResetPipeline;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -64,7 +63,7 @@ public class ReloadCommand extends BwCommand {
                     Player pl = Bukkit.getPlayer(plu);
                     if (pl == null) continue;
                     LobbyService.sendToLobby(pl, PlayerSendToLobbyEvent.Reason.RELOAD);
-                    pl.kick(TextParser.parse(msg.getMsg(pl, Msg.RELOAD_KICK)));
+                    pl.kick(msg.component(pl, Msg.RELOAD_KICK, RenderContext.of(pl)));
                 }
             }
         }

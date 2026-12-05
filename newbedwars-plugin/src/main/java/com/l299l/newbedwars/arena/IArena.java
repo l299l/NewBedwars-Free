@@ -14,7 +14,6 @@ import com.l299l.newbedwars.arena.setup.Setup;
 import com.l299l.newbedwars.arena.shops.TeamShop;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.team.Team;
-import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Location;
@@ -61,20 +60,6 @@ public interface IArena {
     void broadcast(MessageKey key, Function<Player, RenderContext> context);
     default void broadcast(MessageKey key) {
         broadcast(key.name());
-    }
-    default void broadcast(MessageKey key, Map<String, String> replace) {
-        broadcast(key.name(), replace);
-    }
-    default void broadcast(MessageKey key, Map<String, String> replace, MessageContext context) {
-        broadcast(key.name(), replace, context);
-    }
-    void broadcast(String message, Map<String, String> replace);
-    void broadcast(String message, Map<String, String> replace, MessageContext context);
-    void broadcastEach(String message, Function<Player, Map<String, String>> replace,
-                       MessageContext context);
-    default void broadcastEach(MessageKey key, Function<Player, Map<String, String>> replace,
-                               MessageContext context) {
-        broadcastEach(key.name(), replace, context);
     }
     void broadcastTitle(String title, String subtitle, Integer fadeIn, Integer stay, Integer fadeOut);
     World getArenaWorld();

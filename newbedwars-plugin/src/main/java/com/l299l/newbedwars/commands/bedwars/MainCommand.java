@@ -182,7 +182,7 @@ public class MainCommand implements TabExecutor {
             }
         }
         if (consoleCommands.isEmpty()) {
-            sender.sendMessage(msg.getMsgToConsole(Msg.ONLY_PLAYER));
+            sender.sendMessage(msg.render(null, Msg.ONLY_PLAYER, RenderContext.server()));
             return;
         }
         String names = consoleCommands.stream().map(SubCommand::getName).sorted(String.CASE_INSENSITIVE_ORDER)

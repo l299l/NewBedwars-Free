@@ -18,7 +18,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -74,9 +78,11 @@ class TeamStylesTest {
     @Test
     void bundledTeamsYmlLoadsToTheSameAsTheDefaults() throws Exception {
         YamlConfiguration conf = bundled();
-        TeamStyles.load(conf, Logger.getLogger("test"));
+        List<String> warnings = new ArrayList<>();
+        TeamStyles.load(conf, capture(warnings));
+        assertTrue(warnings.isEmpty(), warnings.toString());
         for (TeamColorId id : TeamColorId.values()) {
-            assertTrue(conf.contains("Teams." + id.name()), id.name());
+            assertTrue(conf.contains("Teams." + TeamColor.dye(id).name()), id.name());
             TeamStyle loaded = TeamStyles.of(id);
             TeamStyle vanilla = TeamStyle.vanilla(id);
             assertEquals(vanilla.text(), loaded.text(), id.name());
@@ -86,6 +92,119 @@ class TeamStylesTest {
             assertFalse(loaded.hasGradient(), id.name());
             assertEquals(LEGACY_HEX.get(id), loaded.hex(), id.name());
         }
+        assertEquals(14, conf.getConfigurationSection("Teams").getKeys(false).size());
+    }
+
+    private static Logger capture(List<String> warnings) {
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                warnings.add(record.getMessage());
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        return logger;
+    }
+
+    @Test
+    void blueEntryAppliesToBlueAndDarkBlue() {
+        TeamStyles.load(yaml("""
+                Teams:
+                  BLUE:
+                    Name: "Ocean"
+                    Short: "OC"
+                    Color: "#00CCFF"
+                """), Logger.getLogger("test"));
+        for (TeamColorId id : new TeamColorId[]{TeamColorId.BLUE, TeamColorId.DARK_BLUE}) {
+            assertEquals("Ocean", TeamStyles.of(id).nameTemplate(), id.name());
+            assertEquals("OC", TeamStyles.of(id).shortOf("x"), id.name());
+            assertEquals("#00CCFF", TeamStyles.of(id).hex(), id.name());
+            assertEquals(id, TeamStyles.of(id).id(), id.name());
+        }
+        assertEquals(TeamStyle.vanilla(TeamColorId.BLUE).nameColor(), TeamStyles.of(TeamColorId.BLUE).nameColor());
+        assertEquals(TeamStyle.vanilla(TeamColorId.DARK_BLUE).nameColor(), TeamStyles.of(TeamColorId.DARK_BLUE).nameColor());
+    }
+
+    @Test
+    void redEntryAppliesToRedAndDarkRed() {
+        TeamStyles.load(yaml("""
+                Teams:
+                  RED:
+                    Gradient: "<gradient:#ff0000:#ffaa00>"
+                """), Logger.getLogger("test"));
+        assertTrue(TeamStyles.of(TeamColorId.RED).hasGradient());
+        assertTrue(TeamStyles.of(TeamColorId.DARK_RED).hasGradient());
+        assertFalse(TeamStyles.of(TeamColorId.GOLD).hasGradient());
+    }
+
+    @Test
+    void chatOnlyAndUnknownKeysAreSkippedWithAWarning() {
+        List<String> warnings = new ArrayList<>();
+        TeamStyles.load(yaml("""
+                Teams:
+                  DARK_BLUE:
+                    Color: "#123456"
+                  GOLD:
+                    Color: "#123456"
+                  AQUA:
+                    Color: "#123456"
+                  typo:
+                    Color: "#123456"
+                """), capture(warnings));
+        assertEquals(4, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("DARK_BLUE") && warnings.get(0).contains("not a wool colour"));
+        for (TeamColorId id : TeamColorId.values()) {
+            assertEquals(TeamStyle.vanilla(id).text(), TeamStyles.of(id).text(), id.name());
+        }
+    }
+
+    @Test
+    void woolKeysAreCaseInsensitive() {
+        TeamStyles.load(yaml("""
+                Teams:
+                  light_blue:
+                    Short: "LB"
+                """), Logger.getLogger("test"));
+        assertEquals("LB", TeamStyles.of(TeamColorId.AQUA).shortOf("x"));
+    }
+
+    @Test
+    void emptyValuesKeepEachColoursOwnVanillaLook() {
+        TeamStyles.load(yaml("""
+                Teams:
+                  BLUE:
+                    Short: "B"
+                    Color: ""
+                    NameColor: ""
+                    Name: ""
+                """), Logger.getLogger("test"));
+        assertEquals("#5555FF", TeamStyles.of(TeamColorId.BLUE).hex());
+        assertEquals("#0000AA", TeamStyles.of(TeamColorId.DARK_BLUE).hex());
+        assertEquals("{lang:TeamName-DARK_BLUE}", TeamStyles.of(TeamColorId.DARK_BLUE).nameTemplate());
+        assertEquals("{lang:TeamName-BLUE}", TeamStyles.of(TeamColorId.BLUE).nameTemplate());
+    }
+
+    @Test
+    void aTeamCreatedFromTheCreateTeamColourUsesTheWoolEntry() {
+        TeamStyles.load(yaml("""
+                Teams:
+                  BLUE:
+                    Short: "OC"
+                  LIME:
+                    Short: "LM"
+                """), Logger.getLogger("test"));
+        assertEquals("OC", team(TeamColor.parse("BLUE"), "x").style().shortOf("x"));
+        assertEquals("LM", team(TeamColor.parse("LIME"), "x").style().shortOf("x"));
+        assertNull(TeamStyles.of(TeamColor.parse("GREEN")).shortName());
     }
 
     @Test
@@ -107,7 +226,7 @@ class TeamStylesTest {
     void customColorGradientNameColorAndShortAreRead() {
         TeamStyles.load(yaml("""
                 Teams:
-                  DARK_BLUE:
+                  BLUE:
                     Name: "Ocean"
                     Short: "O"
                     Color: "#1E3A8A"
@@ -137,7 +256,7 @@ class TeamStylesTest {
                   RED:
                     Color: "nonsense"
                     NameColor: "#FF0000"
-                  PINK:
+                  DARK_RED:
                     Color: "#FFFFFF"
                 """), Logger.getLogger("test"));
         assertEquals(NamedTextColor.RED, TeamStyles.of(TeamColorId.RED).text());

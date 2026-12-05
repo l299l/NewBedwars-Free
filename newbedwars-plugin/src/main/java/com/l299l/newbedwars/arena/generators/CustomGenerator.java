@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.generators;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -11,8 +12,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.HashMap;
-import java.util.Map;
 
 public class CustomGenerator implements Generator {
     private final Location location;
@@ -48,9 +47,8 @@ public class CustomGenerator implements Generator {
         }
         String title = GeneratorHologramText.of(NewBedwars.plugin.getMessages().rawText(null, null, Msg.CUSTOM_GENERATOR),
                 settings.showNextSpawnTime());
-        Map<String, String> values = new HashMap<>(Map.of("/name/", settings.name(),
-                "/delay/", String.valueOf(settings.spawnDelay())));
-        hologram = new Hologram(title, location.clone(), new HashMap<>(values));
+        RenderContext named = RenderContext.server().with("name", settings.name());
+        hologram = new Hologram(title, location.clone(), named.withText("delay", String.valueOf(settings.spawnDelay())));
         stand = new GeneratorStand(location, settings.display());
         final int[] remaining = {settings.spawnDelay()};
         task = new BukkitRunnable() {
@@ -61,8 +59,7 @@ public class CustomGenerator implements Generator {
                     remaining[0] = settings.spawnDelay();
                     location.getWorld().dropItem(location.clone().add(0, 0.5, 0), new ItemStack(settings.item(), settings.amount()));
                 }
-                values.put("/delay/", String.valueOf(remaining[0]));
-                hologram.reload(new HashMap<>(values));
+                hologram.reload(named.withText("delay", String.valueOf(remaining[0])));
             }
         }.runTaskTimer(NewBedwars.plugin, 20, 20);
         rotatingTask = new BukkitRunnable() {

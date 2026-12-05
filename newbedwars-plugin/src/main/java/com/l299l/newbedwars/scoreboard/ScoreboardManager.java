@@ -8,12 +8,13 @@ import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.display.DisplayText;
 import com.l299l.newbedwars.display.PlayerBoard;
 import com.l299l.newbedwars.display.PlayerBoards;
+import com.l299l.newbedwars.display.TeamStyle;
 import com.l299l.newbedwars.display.TeamStyles;
 import com.l299l.newbedwars.network.NetworkManager;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.text.TextEffect;
 import com.l299l.newbedwars.text.TextOut;
-import com.l299l.newbedwars.text.Tokens;
+import com.l299l.newbedwars.text.TextRenderer;
 import com.l299l.newbedwars.text.animation.Animations;
 import net.kyori.adventure.text.Component;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -22,7 +23,6 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -204,8 +204,7 @@ public class ScoreboardManager {
                 for (String key : arena.getTeams().keySet()) {
                     Team team = arena.getTeam(key);
                     if (team == null) continue;
-                    String expanded = Tokens.apply(line, teamTokens(player, arena, team));
-                    add(rows, row(expanded, base.team(team), optional));
+                    add(rows, row(line, teamContext(base, player, arena, team), optional));
                 }
             } else if ((line.contains("/server/") || line.contains("{server}")) && NetworkManager.get() == null) {
                 continue;
@@ -247,43 +246,40 @@ public class ScoreboardManager {
         return out;
     }
 
-    private Map<String, String> teamTokens(Player player, IArena arena, Team team) {
-        String yourTeam = "";
+    private RenderContext teamContext(RenderContext base, Player player, IArena arena, Team team) {
+        RenderContext ctx = base.team(team);
+        Component yourTeam = Component.empty();
         Team own = player == null ? null : arena.getTeam(player);
-        if (own != null && own.equals(team)) yourTeam = yourTeamText(player);
-        Map<String, String> tokens = new LinkedHashMap<>();
-        tokens.put("teams", teamId(player, team));
-        tokens.put("bed", teamBedInfo(player, team));
-        tokens.put("yourteam", yourTeam);
-        return tokens;
+        if (own != null && own.equals(team)) {
+            yourTeam = sub(player, Msg.SCOREBOARD_YOU_FORMAT, ctx.with("you", sub(player, Msg.SCOREBOARD_YOU, ctx)));
+        }
+        return ctx.with("teams", teamId(player, team, ctx))
+                .with("bed", teamBedInfo(player, team, ctx))
+                .with("yourteam", yourTeam);
     }
 
-    private static String text(Player player, MessageKey key) {
+    private static Component sub(Player player, MessageKey key, RenderContext ctx) {
         NewBedwars plugin = NewBedwars.plugin;
-        String value = plugin == null || plugin.getMessages() == null ? null : plugin.getMessages().rawText(player, null, key.name());
-        return value == null ? "" : value;
+        String raw = plugin == null || plugin.getMessages() == null ? null : plugin.getMessages().rawText(player, ctx.language(), key.name());
+        return raw == null ? Component.empty() : TextRenderer.render(raw, ctx);
     }
 
-    private String yourTeamText(Player player) {
-        return Tokens.apply(text(player, Msg.SCOREBOARD_YOU_FORMAT), Map.of("you", text(player, Msg.SCOREBOARD_YOU)));
-    }
-
-    private String teamId(Player player, Team team) {
+    private Component teamId(Player player, Team team, RenderContext ctx) {
         String name = team.getDisplayName();
-        String initial = TeamStyles.of(team).shortOf(name);
-        return Tokens.apply(text(player, Msg.SCOREBOARD_TEAM_FORMAT), Map.of(
-                "color", TeamStyles.of(team).miniTag(),
-                "initial", initial,
-                "name", name));
+        TeamStyle style = TeamStyles.of(team);
+        return sub(player, Msg.SCOREBOARD_TEAM_FORMAT, ctx
+                .with("color", style.text())
+                .withText("initial", style.shortOf(name))
+                .withText("name", name));
     }
 
-    private String teamBedInfo(Player player, Team team) {
+    private Component teamBedInfo(Player player, Team team, RenderContext ctx) {
         if (team.isBedDestroyed()) {
             if (team.getPlayers().isEmpty()) {
-                return text(player, Msg.SCOREBOARD_TEAM_OUT);
+                return sub(player, Msg.SCOREBOARD_TEAM_OUT, ctx);
             }
-            return Tokens.apply(text(player, Msg.SCOREBOARD_BED_GONE), Map.of("count", String.valueOf(team.getPlayers().size())));
+            return sub(player, Msg.SCOREBOARD_BED_GONE, ctx.with("count", team.getPlayers().size()));
         }
-        return text(player, Msg.SCOREBOARD_BED_ALIVE);
+        return sub(player, Msg.SCOREBOARD_BED_ALIVE, ctx);
     }
 }

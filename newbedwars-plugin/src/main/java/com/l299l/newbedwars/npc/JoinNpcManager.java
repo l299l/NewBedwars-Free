@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.npc;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.config.data.IOExecutor;
@@ -251,7 +252,7 @@ public final class JoinNpcManager implements Listener {
             if (loc == null || loc.getWorld() == null || template == null) continue;
             seen.add(npc.key());
             Location base = loc.clone().add(0, npc.height() - BASE_BELOW_TOP + Properties.JoinNpcHologramOffset, 0);
-            HashMap<String, String> replacements = useRemote
+            RenderContext replacements = useRemote
                     ? NpcHologramText.remoteReplacements(npc.action(), network.getRemoteArenas())
                     : NpcHologramText.replacements(npc.action(), ArenaRegistry.all());
             ShownHologram shown = holograms.get(npc.key());

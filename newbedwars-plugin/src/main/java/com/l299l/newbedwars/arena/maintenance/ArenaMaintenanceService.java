@@ -36,11 +36,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.l299l.newbedwars.text.RenderContext;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
@@ -64,10 +65,8 @@ public final class ArenaMaintenanceService {
             return code == Code.OK;
         }
 
-        public Map<String, String> replacements() {
-            return Map.of(
-                    "/arenaname/", arena == null ? "" : arena,
-                    "/info/", detail == null ? "" : detail);
+        public RenderContext context(RenderContext base) {
+            return base.withText("arenaname", arena).withText("info", detail);
         }
     }
 

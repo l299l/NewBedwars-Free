@@ -122,7 +122,7 @@ class SetModeCommandTest {
             order.verify(json.constructed().get(0)).save();
             order.verify(messages).send(player, Msg.MODE_SET, RenderContext.of(player).withText("mode", "Squads"));
         }
-        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(Map.class));
+        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(RenderContext.class));
     }
 
     @Test
@@ -150,7 +150,7 @@ class SetModeCommandTest {
         verify(arena, never()).setUpgradeGuiId(anyString());
         verify(arena, never()).setMaxInTeam(anyInt());
         verify(messages).send(player, Msg.MODE_MISSING_PARTS, RenderContext.of(player).withText("mode", "Broken2").withText("missing", "NoGen, NoPhases, noShop, noUpgrade"));
-        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_SET), any(Map.class));
+        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_SET), any(RenderContext.class));
     }
 
     @Test
@@ -199,7 +199,7 @@ class SetModeCommandTest {
     void matchingTeamCountDoesNotWarn() {
         mode(new GameMode("Squads", null, null, null, null, 4, 4));
         run("setMode", "Squads");
-        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(Map.class));
+        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(RenderContext.class));
     }
 
     @Test
@@ -207,7 +207,7 @@ class SetModeCommandTest {
         mode(new GameMode("Free", null, null, null, null, 0, 0));
         run("setMode", "Free");
         verify(messages).send(player, Msg.MODE_SET, RenderContext.of(player).withText("mode", "Free"));
-        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(Map.class));
+        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(RenderContext.class));
     }
 
     @Test

@@ -42,7 +42,7 @@ public class GameruleCommand extends BwCommand {
         }
         boolean nameValid = GAMERULE_NAMES.stream().anyMatch(g -> g.equalsIgnoreCase(name));
         if (!nameValid) {
-            player.sendMessage(msg.getMsg(player, Msg.GAMERULE_INVALID));
+            msg.send(player, Msg.GAMERULE_INVALID);
             return;
         }
         String canonicalName = GAMERULE_NAMES.stream().filter(g -> g.equalsIgnoreCase(name)).findFirst().get();

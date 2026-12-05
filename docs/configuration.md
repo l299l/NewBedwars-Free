@@ -166,7 +166,7 @@ New installs default to Squads. Existing servers keep their own values (`Default
 
 ### Chat
 
-The look of chat is set by texts in the language files (a hover or click can be added with MiniMessage, e.g. `<hover:show_text:'{lang:ChatHoverStats}'>/player/</hover>`):
+The look of chat is set by texts in the language files (a hover or click can be added with MiniMessage, e.g. `<hover:show_text:'<gray>Ping: %player_ping%'>/player/</hover>`):
 
 | Text | Used for |
 |---|---|
@@ -260,7 +260,7 @@ With PlaceholderAPI installed, boss bar texts can use its placeholders (`%...%`)
 | `/status/` | Arena status |
 | `/servername/` | Server name from `config.yml` |
 | `/server/` | Network mode: this server's id in the proxy (`Network.ServerId`); a line with it is left out on a single server |
-| `/phase/`, `/phaseTime/` | Next game phase and the time until it |
+| `/phase/`, `/phaseTime/` | Next game phase (also `/nextPhase/`) and the time until it. `/currentPhase/` is the phase running now |
 | `/gameTime/` | Time since the game started |
 | `/player/` | Name of the player looking at the scoreboard |
 | `/teams/` | Repeats the line once per team, together with `/bed/` (bed status icon) and `/yourteam/` (marks the viewer's own team) |
@@ -275,7 +275,7 @@ The sidebar shows at most 15 lines; with many teams, blank lines are dropped fir
 Special line features:
 
 - `{right}` splits a line: the text before it stays on the left and the text after it is shown on the right edge, where the number would be. Example: `'&7Kills{right}&e/player.stats.kills/'`.
-- A line starting with `?` is left out while one of its placeholders is empty. Example: `'?&7Party: %party_name%'`.
+- A line starting with `?` is left out while one of its placeholders is empty. Example: `'?&7Party: /party_leader/'`. A PlaceholderAPI placeholder that PlaceholderAPI doesn't know counts as empty too, so the line doesn't show the raw `%...%` text.
 - `{anim:Name}` shows the current frame of an animation from `animations.yml` (see [Animations](#animations)), in the title and in lines.
 
 Lines can be any length. Which scoreboards an arena shows can be set per mode with `Scoreboards` (`Waiting`, `InGame`, `Ending`) in `modes.yml`, see [Game modes](game-modes.md).
@@ -317,15 +317,17 @@ Scoreboards and tab lists refresh as often as their fastest animation (at least 
 
 ## Team names and colors
 
-`teams.yml` has one entry per team colour (`BLACK`, `DARK_BLUE`, `DARK_GREEN`, `DARK_AQUA`, `DARK_RED`, `DARK_PURPLE`, `GOLD`, `GRAY`, `DARK_GRAY`, `BLUE`, `GREEN`, `AQUA`, `RED`, `LIGHT_PURPLE`, `YELLOW`, `WHITE`). A team made with `/bw createTeam <COLOR>` uses the entry of its colour everywhere the team is shown: scoreboard, tab list, name tags, chat, boss bars, NPC names and menus. Blocks, wool, armour and beds keep the normal dye colour.
+`teams.yml` has one entry per wool colour: `WHITE`, `LIGHT_GRAY`, `GRAY`, `BLACK`, `RED`, `ORANGE`, `YELLOW`, `LIME`, `GREEN`, `CYAN`, `LIGHT_BLUE`, `BLUE`, `PURPLE`, `PINK`. These are the colours you type in `/bw createTeam <name> <COLOR>`, so a team made with `BLUE` uses the `BLUE:` entry. The entry is used everywhere the team is shown: scoreboard, tab list, name tags, chat, boss bars, NPC names and menus. Blocks, wool, armour and beds keep the normal dye colour.
+
+An empty value means the standard look of the team: its normal text colour and the name from the language files (`TeamName-<COLOR>`). The shipped file leaves everything empty. Teams with the same wool share one entry, so `RED:` also styles a dark red team and `BLUE:` also a dark blue team (each keeps its own standard colour where a value is empty). Other keys (such as `DARK_BLUE` or `GOLD`) are skipped with a warning in the console.
 
 | Key | Meaning |
 |---|---|
-| `Name` | The global name of the colour, shown by `{teamGlobalName}` / `%newbedwars_team_global_name%`. `{lang:TeamName-<COLOR>}` is translated for every player |
+| `Name` | The global name of the colour, shown by `{teamGlobalName}` / `%newbedwars_team_global_name%`. `{lang:TeamName-<COLOR>}` is translated for every player; empty = the name from the language files |
 | `Short` | The short tag (`{teamShort}`); empty = the first letter of the team's name |
-| `Color` | The text colour: a name such as `red` or `dark_blue`, or `#RRGGBB` |
+| `Color` | The text colour: a name such as `red` or `dark_blue`, or `#RRGGBB`; empty = the standard colour |
 | `Gradient` | Optional gradient for the team's name, e.g. `"<gradient:#1E3A8A:#3B82F6>"`; empty = a solid `Color` |
-| `NameColor` | One of the 16 named colours, used where the game allows only those (glowing outline, the name above the head) |
+| `NameColor` | One of the 16 named colours, used where the game allows only those (glowing outline, the name above the head); empty = the standard colour |
 
 ```yaml
 Teams:

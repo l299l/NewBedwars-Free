@@ -48,7 +48,7 @@ public class SetTeamBedCommand extends BwCommand {
             }
         }
         if (!isBedPlaced(location)) {
-            player.sendMessage(msg.getMsg(player, Msg.PLACE_BED_FIRST));
+            msg.send(player, Msg.PLACE_BED_FIRST);
             return;
         }
         if (team.isBedSet()) DecoUtils.removeArmorStandAt(team.getTeamBed().getLocation(), DecoUtils.tag(team.textColor(), "Bed"));

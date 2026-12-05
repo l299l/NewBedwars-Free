@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.text.TextRenderer;
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.maintenance.ArenaBackup;
 import com.l299l.newbedwars.api.maintenance.MaintenanceResult;
@@ -53,7 +55,8 @@ class ApiMaintenanceTest {
         when(plugin.isEnabled()).thenReturn(true);
         when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
         when(plugin.getMessages()).thenReturn(messages);
-        when(messages.getMsgToConsole(ArgumentMatchers.anyString())).thenAnswer(i -> "§b[NewBedwars] §8> §a" + i.getArgument(0) + " §e/arenaname/§7 /info/");
+        when(messages.render(ArgumentMatchers.isNull(), ArgumentMatchers.anyString(), any(RenderContext.class)))
+                .thenAnswer(i -> TextRenderer.render("§b[NewBedwars] §8> §a" + i.getArgument(1) + " §e/arenaname/§7 /info/", i.getArgument(2)));
         NewBedwars.plugin = plugin;
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);

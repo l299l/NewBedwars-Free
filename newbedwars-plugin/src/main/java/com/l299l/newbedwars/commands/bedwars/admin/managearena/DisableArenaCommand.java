@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.arena.Arena;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -32,7 +33,7 @@ public class DisableArenaCommand extends BwCommand {
             return;
         }
         ArenaMaintenanceService.disable(args[2])
-                .thenAccept(outcome -> msg.send(player, outcome.key(), outcome.replacements()));
+                .thenAccept(outcome -> msg.sendTemplate(player, outcome.key(), outcome.context(RenderContext.of(player))));
     }
 
     @Override

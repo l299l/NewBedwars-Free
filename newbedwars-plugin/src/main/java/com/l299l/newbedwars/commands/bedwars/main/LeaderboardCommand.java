@@ -3,14 +3,12 @@ package com.l299l.newbedwars.commands.bedwars.main;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.MessageKey;
 import com.l299l.newbedwars.config.lang.Msg;
-import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import com.l299l.newbedwars.player.PlayerStats;
 import org.bukkit.entity.Player;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ToIntFunction;
@@ -58,7 +56,7 @@ public class LeaderboardCommand extends BwCommand {
             }
         }
 
-        msg.send(player, Msg.LEADERBOARD_HEADER, RenderContext.of(player).with("category", msg.getMsg(player, title)));
+        msg.send(player, Msg.LEADERBOARD_HEADER, RenderContext.of(player).with("category", msg.component(player, title, RenderContext.of(player))));
         if (top.isEmpty()) {
             msg.send(player, Msg.LEADERBOARD_EMPTY);
             return;

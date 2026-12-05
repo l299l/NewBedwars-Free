@@ -23,7 +23,7 @@ public final class NetworkArenaCommands {
         if ("list".equalsIgnoreCase(sub)) {
             list(p);
         } else if ("info".equalsIgnoreCase(sub)) {
-            for (String line : msg.getMsg(p, Msg.NETWORK_ARENA_INFO).split("\n")) p.sendMessage(line);
+            msg.send(p, Msg.NETWORK_ARENA_INFO);
         } else if (sub == null) {
             msg.send(p, Msg.NETWORK_ARENA_USAGE);
         } else {

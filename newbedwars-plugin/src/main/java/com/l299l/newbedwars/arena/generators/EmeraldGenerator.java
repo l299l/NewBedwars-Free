@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.generators;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.arena.generators.leveling.GeneratorSettings;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -14,8 +15,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.HashMap;
-import java.util.Map;
 
 public class EmeraldGenerator implements Generator {
 
@@ -69,7 +68,7 @@ public class EmeraldGenerator implements Generator {
         boolean showTime = current == null || current.isShowNextSpawnTime();
         hologram = new Hologram(GeneratorHologramText.of(
                 NewBedwars.plugin.getMessages().rawText(null, null, Msg.EMERALD_GENERATOR), showTime), location.clone(),
-                new HashMap<>(Map.of("/tier/", String.valueOf(level), "/delay/", String.valueOf(delayInSeconds()))));
+                RenderContext.server().withText("tier", String.valueOf(level)).withText("delay", String.valueOf(delayInSeconds())));
         stand = new GeneratorStand(location, Material.EMERALD_BLOCK);
         final int[] remaining = {delayInSeconds()};
 
@@ -81,7 +80,7 @@ public class EmeraldGenerator implements Generator {
                     remaining[0] = delayInSeconds();
                     location.getWorld().dropItem(location.clone().add(0, 0.5, 0), new ItemStack(Material.EMERALD, Math.max(1, emeraldSpawnAmount)));
                 }
-                hologram.reload(new HashMap<>(Map.of("/tier/", String.valueOf(level), "/delay/", String.valueOf(remaining[0]))));
+                hologram.reload(RenderContext.server().withText("tier", String.valueOf(level)).withText("delay", String.valueOf(remaining[0])));
             }
         }.runTaskTimer(NewBedwars.plugin, 20, 20);
         rotatingTask = new BukkitRunnable() {

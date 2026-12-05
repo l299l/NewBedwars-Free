@@ -24,7 +24,9 @@ import org.mockito.MockedStatic;
 
 import java.io.StringReader;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -182,5 +184,48 @@ class BuiltInPlaceholdersTest {
     void teamNamePlaceholdersAreTheSameWithAndWithoutUnderscores() {
         assertEquals("blue", TextOut.plain(TextRenderer.render("/team_name/", ctx())));
         assertEquals("\u00a79blue", TextRenderer.renderLegacy("/teamColored/", ctx()).replace("\u00a7r", ""));
+    }
+
+    @Test
+    void nextAndCurrentPhaseHaveClearNames() {
+        assertEquals("Bed Gone Diamond II Bed Gone", TextOut.plain(TextRenderer.render("/phase/ /current_phase/ /next_phase/", ctx())));
+    }
+
+    @Test
+    void startInShowsOnlyWhileStarting() {
+        assertEquals("75 1m 15s", TextOut.plain(TextRenderer.render("/start_in/ /start_in_formatted/", ctx())));
+        when(arena.status()).thenReturn(GameStatus.playing);
+        assertEquals("", TextOut.plain(TextRenderer.render("/start_in/", ctx())));
+        assertEquals("", TextOut.plain(TextRenderer.render("/start_in_formatted/", ctx())));
+        assertEquals("", TextOut.plain(TextRenderer.render("/start_in/", RenderContext.of(viewer))));
+    }
+
+    @Test
+    void bedsAliveCountsTeamsWithABed() {
+        Team gone = mock(Team.class);
+        when(gone.isAlive()).thenReturn(true);
+        when(gone.isBedDestroyed()).thenReturn(true);
+        Team out = mock(Team.class);
+        when(out.isAlive()).thenReturn(false);
+        Team fine = mock(Team.class);
+        when(fine.isAlive()).thenReturn(true);
+        Map<String, Team> teams = new LinkedHashMap<>();
+        teams.put("a", gone);
+        teams.put("b", out);
+        teams.put("c", fine);
+        teams.put("d", team);
+        when(team.isAlive()).thenReturn(true);
+        when(arena.getTeams()).thenReturn(teams);
+        assertEquals("", TextOut.plain(TextRenderer.render("/beds_alive/", ctx())));
+        when(arena.status()).thenReturn(GameStatus.playing);
+        assertEquals("2", TextOut.plain(TextRenderer.render("/beds_alive/", ctx())));
+        assertEquals("", TextOut.plain(TextRenderer.render("/beds_alive/", RenderContext.of(viewer))));
+    }
+
+    @Test
+    void teamPlayersAliveSkipsSpectators() {
+        when(arena.getSpectators()).thenReturn(new ArrayList<>(List.of(viewer)));
+        assertEquals("2 1", TextOut.plain(TextRenderer.render("/team_players/ /team_players_alive/", ctx())));
+        assertEquals("", TextOut.plain(TextRenderer.render("/team_players_alive/", RenderContext.of(viewer).arena(arena))));
     }
 }

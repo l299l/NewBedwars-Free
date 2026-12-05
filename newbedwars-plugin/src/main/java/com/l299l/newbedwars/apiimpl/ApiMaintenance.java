@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.text.RenderContext;
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.maintenance.ArenaBackup;
 import com.l299l.newbedwars.api.maintenance.ArenaMaintenance;
@@ -9,13 +11,11 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService.Outcome;
 import com.l299l.newbedwars.text.TextOut;
-import com.l299l.newbedwars.text.TextParser;
 import org.bukkit.Bukkit;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
@@ -90,9 +90,8 @@ public final class ApiMaintenance implements ArenaMaintenance {
     }
 
     static MaintenanceResult toResult(Outcome outcome) {
-        String text = NewBedwars.plugin.getMessages().getMsgToConsole(outcome.key());
-        for (Map.Entry<String, String> e : outcome.replacements().entrySet()) text = text.replace(e.getKey(), e.getValue());
-        return new MaintenanceResult(outcome.code(), outcome.arena(), TextOut.plain(TextParser.parse(text)), outcome.detail());
+        Component text = NewBedwars.plugin.getMessages().render(null, outcome.key(), outcome.context(RenderContext.server()));
+        return new MaintenanceResult(outcome.code(), outcome.arena(), TextOut.plain(text), outcome.detail());
     }
 
     private static CompletableFuture<MaintenanceResult> run(Supplier<CompletableFuture<Outcome>> action) {

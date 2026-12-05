@@ -434,7 +434,7 @@ class ApiScoreboardsTest {
         when(arena.getTeam("red")).thenReturn(alive);
         when(arena.getTeam("blue")).thenReturn(gone);
         when(arena.getTeam(player)).thenReturn(alive);
-        assertEquals(List.of("§cR §fRed: §a✔ §7YOU", "§9B §fBlue: §e2 "), legacy(manager.render("Teams", arena, player)));
+        assertEquals(List.of("§cR §fRed§r: §a✔§r §7YOU", "§9B §fBlue§r: §e2§r "), legacy(manager.render("Teams", arena, player)));
     }
 
     @Test
@@ -455,6 +455,16 @@ class ApiScoreboardsTest {
     @Test
     void optionalLineIsHiddenWhenAPlaceholderResolvesEmpty() {
         PapiText.use((p, text) -> text.replace("%party_name%", ""));
+        try {
+            assertEquals(List.of("Kills|§e0", "Shown castle"), legacy(manager.render("Right", arena, player)));
+        } finally {
+            PapiText.disable();
+        }
+    }
+
+    @Test
+    void optionalLineIsHiddenWhenAPlaceholderIsNotRecognised() {
+        PapiText.use((p, text) -> text);
         try {
             assertEquals(List.of("Kills|§e0", "Shown castle"), legacy(manager.render("Right", arena, player)));
         } finally {

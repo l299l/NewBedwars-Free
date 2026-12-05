@@ -1,119 +1,108 @@
 # =====================================================
 #  NewBedwars - Team names and colours
 #
-#  One entry per team colour. A team created with /bw createTeam <COLOR> uses the entry of its colour.
-#  The shipped values reproduce the default look; blocks, wool, armour and beds always keep the vanilla dye colour.
+#  One entry per wool colour: the colour you type in /bw createTeam <name> <COLOR>.
+#  An empty value keeps the standard look of the team (its text colour and the name from the language files).
+#  Teams with the same wool share one entry (for example red and dark red text both use RED).
+#  Blocks, wool, armour and beds always keep the vanilla dye colour.
 #
 #  Name       - the global name of the colour, used by the {teamGlobalName} placeholder (%newbedwars_team_global_name%).
 #               {lang:Key} is translated per viewer (keys TeamName-<COLOR> in the language files).
+#               Empty = the name from the language files.
 #               The name shown for a team is still its display name (/bw setTeamDisplayName) or the name chosen at /bw createTeam.
 #  Short      - the short tag ({teamShort}); empty = the first letter of the team's name.
-#  Color      - the text colour of the team: a named colour (red, dark_blue, ...) or #RRGGBB.
+#  Color      - the text colour of the team: a named colour (red, dark_blue, ...) or #RRGGBB. Empty = the standard colour.
 #               Used for scoreboard, tab list, name tags, chat, boss bars, NPC names and menus.
 #  Gradient   - optional MiniMessage gradient applied to the team's name text, e.g. "<gradient:#1E3A8A:#3B82F6>".
 #               Leave empty for a solid Color.
 #  NameColor  - a named colour (no hex) used for the scoreboard team colour (glowing outline, name tag name).
+#               Empty = the standard colour.
 #
-#  Keys are the colour ids: BLACK, DARK_BLUE, DARK_GREEN, DARK_AQUA, DARK_RED, DARK_PURPLE, GOLD, GRAY, DARK_GRAY,
-#  BLUE, GREEN, AQUA, RED, LIGHT_PURPLE, YELLOW, WHITE. Aliases of /bw createTeam: PINK=LIGHT_PURPLE, ORANGE=GOLD,
-#  LIME=GREEN, LIGHT_GRAY=GRAY, GRAY=DARK_GRAY, CYAN=DARK_AQUA, LIGHT_BLUE=AQUA, BLUE=DARK_BLUE, PURPLE=DARK_PURPLE,
-#  GREEN=DARK_GREEN.
+#  Keys: WHITE, LIGHT_GRAY, GRAY, BLACK, RED, ORANGE, YELLOW, LIME, GREEN, CYAN, LIGHT_BLUE, BLUE, PURPLE, PINK.
 # =====================================================
 
 Teams:
-  BLACK:
-    Name: "{lang:TeamName-BLACK}"
-    Short: ""
-    Color: "#000000"
-    Gradient: ""
-    NameColor: black
-  DARK_BLUE:
-    Name: "{lang:TeamName-DARK_BLUE}"
-    Short: ""
-    Color: "#0000AA"
-    Gradient: ""
-    NameColor: dark_blue
-  DARK_GREEN:
-    Name: "{lang:TeamName-DARK_GREEN}"
-    Short: ""
-    Color: "#00AA00"
-    Gradient: ""
-    NameColor: dark_green
-  DARK_AQUA:
-    Name: "{lang:TeamName-DARK_AQUA}"
-    Short: ""
-    Color: "#00AAAA"
-    Gradient: ""
-    NameColor: dark_aqua
-  DARK_RED:
-    Name: "{lang:TeamName-DARK_RED}"
-    Short: ""
-    Color: "#AA0000"
-    Gradient: ""
-    NameColor: dark_red
-  DARK_PURPLE:
-    Name: "{lang:TeamName-DARK_PURPLE}"
-    Short: ""
-    Color: "#AA00AA"
-    Gradient: ""
-    NameColor: dark_purple
-  GOLD:
-    Name: "{lang:TeamName-GOLD}"
-    Short: ""
-    Color: "#FFAA00"
-    Gradient: ""
-    NameColor: gold
-  GRAY:
-    Name: "{lang:TeamName-GRAY}"
-    Short: ""
-    Color: "#AAAAAA"
-    Gradient: ""
-    NameColor: gray
-  DARK_GRAY:
-    Name: "{lang:TeamName-DARK_GRAY}"
-    Short: ""
-    Color: "#555555"
-    Gradient: ""
-    NameColor: dark_gray
-  BLUE:
-    Name: "{lang:TeamName-BLUE}"
-    Short: ""
-    Color: "#5555FF"
-    Gradient: ""
-    NameColor: blue
-  GREEN:
-    Name: "{lang:TeamName-GREEN}"
-    Short: ""
-    Color: "#55FF55"
-    Gradient: ""
-    NameColor: green
-  AQUA:
-    Name: "{lang:TeamName-AQUA}"
-    Short: ""
-    Color: "#55FFFF"
-    Gradient: ""
-    NameColor: aqua
-  RED:
-    Name: "{lang:TeamName-RED}"
-    Short: ""
-    Color: "#FF5555"
-    Gradient: ""
-    NameColor: red
-  LIGHT_PURPLE:
-    Name: "{lang:TeamName-LIGHT_PURPLE}"
-    Short: ""
-    Color: "#FF55FF"
-    Gradient: ""
-    NameColor: light_purple
-  YELLOW:
-    Name: "{lang:TeamName-YELLOW}"
-    Short: ""
-    Color: "#FFFF55"
-    Gradient: ""
-    NameColor: yellow
   WHITE:
-    Name: "{lang:TeamName-WHITE}"
+    Name: ""
     Short: ""
-    Color: "#FFFFFF"
+    Color: ""
     Gradient: ""
-    NameColor: white
+    NameColor: ""
+  LIGHT_GRAY:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  GRAY:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  BLACK:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  RED:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  ORANGE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  YELLOW:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  LIME:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  GREEN:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  CYAN:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  LIGHT_BLUE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  BLUE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  PURPLE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+  PINK:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""

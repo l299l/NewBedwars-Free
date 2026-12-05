@@ -10,7 +10,7 @@ import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService;
 import com.l299l.newbedwars.arena.team.Team;
-import com.l299l.newbedwars.text.TextOut;
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.text.TextParser;
 import com.l299l.newbedwars.world.template.ArenaResetPipeline;
 
@@ -23,25 +23,31 @@ public final class GameControlService {
 
     public enum Action { START, FORCE_START, STOP, FORCE_STOP, NEXT_PHASE }
 
-    public record Outcome(Code code, String key, String arena, Map<String, String> replacements) {
-        public Outcome(Code code, MessageKey key, String arena, Map<String, String> replacements) {
-            this(code, key.name(), arena, replacements);
+    public record Outcome(Code code, String key, String arena, Map<String, Component> values) {
+        public Outcome(Code code, MessageKey key, String arena, Map<String, Component> values) {
+            this(code, key.name(), arena, values);
         }
 
         public boolean success() {
             return code == Code.OK;
         }
+
+        public RenderContext context(RenderContext base) {
+            RenderContext ctx = base;
+            for (Map.Entry<String, Component> e : values.entrySet()) ctx = ctx.with(e.getKey(), e.getValue());
+            return ctx;
+        }
     }
 
     private GameControlService() {}
 
-    private static Outcome outcome(Code code, MessageKey key, String arena, Map<String, String> replacements) {
-        return new Outcome(code, key.name(), arena, replacements);
+    private static Outcome outcome(Code code, MessageKey key, String arena, Map<String, Component> values) {
+        return new Outcome(code, key.name(), arena, values);
     }
 
     public static Outcome run(String arenaName, Action action, String actor) {
         IArena arena = arenaName == null ? null : ArenaRegistry.find(arenaName);
-        if (arena == null) return outcome(Code.NOT_FOUND, Msg.ARENA_NOT_EXISTS, arenaName, Map.of("/arenaname/", String.valueOf(arenaName)));
+        if (arena == null) return outcome(Code.NOT_FOUND, Msg.ARENA_NOT_EXISTS, arenaName, Map.of("arenaname", Component.text(String.valueOf(arenaName))));
         return run(arena, action, actor);
     }
 
@@ -54,13 +60,13 @@ public final class GameControlService {
                 if (status != GameStatus.starting && status != GameStatus.waiting) return outcome(Code.NOT_READY, Msg.GAME_NOT_WAITING, name, Map.of());
                 arena.broadcast(Msg.ADMIN_FORCED_START, viewer -> RenderContext.named(viewer, actor).withText("admin", adminName));
                 arena.start();
-                return outcome(Code.OK, Msg.ADMIN_FORCED_START, name, Map.of("/admin/", adminName));
+                return outcome(Code.OK, Msg.ADMIN_FORCED_START, name, Map.of("admin", Component.text(adminName)));
             }
             case START -> {
                 if (status != GameStatus.waiting) return outcome(Code.NOT_READY, Msg.GAME_NOT_WAITING, name, Map.of());
                 arena.broadcast(Msg.ADMIN_FORCED_START, viewer -> RenderContext.named(viewer, actor).withText("admin", adminName));
                 arena.setArenaStarting();
-                return outcome(Code.OK, Msg.ADMIN_FORCED_START, name, Map.of("/admin/", adminName));
+                return outcome(Code.OK, Msg.ADMIN_FORCED_START, name, Map.of("admin", Component.text(adminName)));
             }
             case STOP -> {
                 if (status != GameStatus.playing) return outcome(Code.NOT_READY, Msg.GAME_NOT_IN_PROGRESS, name, Map.of());
@@ -68,17 +74,17 @@ public final class GameControlService {
                 return outcome(Code.OK, Msg.GAME_DRAW, name, Map.of());
             }
             case FORCE_STOP -> {
-                if (!canForceStop(arena, status)) return outcome(Code.BUSY, Msg.ARENA_BUSY, name, Map.of("/arenaname/", name));
+                if (!canForceStop(arena, status)) return outcome(Code.BUSY, Msg.ARENA_BUSY, name, Map.of("arenaname", Component.text(name)));
                 arena.broadcast(Msg.ADMIN_STOPPED_GAME, viewer -> RenderContext.named(viewer, actor).withText("admin", adminName));
                 arena.stop();
-                return outcome(Code.OK, Msg.ADMIN_STOPPED_GAME, name, Map.of("/admin/", adminName));
+                return outcome(Code.OK, Msg.ADMIN_STOPPED_GAME, name, Map.of("admin", Component.text(adminName)));
             }
             default -> {
                 if (status != GameStatus.playing) return outcome(Code.NOT_READY, Msg.GAME_NOT_IN_PROGRESS, name, Map.of());
                 String next = arena.getNextGamePhase();
                 if (next == null || next.isEmpty()) return outcome(Code.ALREADY_DONE, Msg.ALREADY_LAST_PHASE, name, Map.of());
                 arena.advancePhase();
-                return outcome(Code.OK, Msg.PHASE_ADVANCED_TO, name, Map.of("/phase/", next));
+                return outcome(Code.OK, Msg.PHASE_ADVANCED_TO, name, Map.of("phase", Component.text(next)));
             }
         }
     }
@@ -91,7 +97,7 @@ public final class GameControlService {
 
     private static Outcome teamAction(String arenaName, String teamName, BiFunction<IArena, Team, Outcome> action) {
         IArena arena = arenaName == null ? null : ArenaRegistry.find(arenaName);
-        if (arena == null) return outcome(Code.NOT_FOUND, Msg.ARENA_NOT_EXISTS, arenaName, Map.of("/arenaname/", String.valueOf(arenaName)));
+        if (arena == null) return outcome(Code.NOT_FOUND, Msg.ARENA_NOT_EXISTS, arenaName, Map.of("arenaname", Component.text(String.valueOf(arenaName))));
         if (arena.status() != GameStatus.playing) return outcome(Code.NOT_READY, Msg.GAME_NOT_IN_PROGRESS, arena.getArenaName(), Map.of());
         Team team = teamName == null ? null : arena.getTeam(teamName);
         if (team == null) {
@@ -103,10 +109,10 @@ public final class GameControlService {
         return action.apply(arena, team);
     }
 
-    private static Map<String, String> teamValues(Team team, String actor) {
-        Map<String, String> values = new LinkedHashMap<>();
-        values.put("/admin/", actor == null ? "" : actor);
-        values.put("/team/", team.colored(team.getDisplayName()));
+    private static Map<String, Component> teamValues(Team team, String actor) {
+        Map<String, Component> values = new LinkedHashMap<>();
+        values.put("admin", Component.text(actor == null ? "" : actor));
+        values.put("team", team.coloredName());
         return values;
     }
 
@@ -130,9 +136,9 @@ public final class GameControlService {
 
     public static Outcome setUpgradeLevel(String arenaName, String teamName, String upgradeName, int level, String actor) {
         return teamAction(arenaName, teamName, (arena, team) -> {
-            Map<String, String> values = teamValues(team, actor);
-            values.put("/upgrade/", String.valueOf(upgradeName));
-            values.put("/level/", String.valueOf(level));
+            Map<String, Component> values = teamValues(team, actor);
+            values.put("upgrade", Component.text(String.valueOf(upgradeName)));
+            values.put("level", Component.text(String.valueOf(level)));
             Upgrade upgrade = null;
             try {
                 if (upgradeName != null) upgrade = Upgrade.valueOf(upgradeName);
@@ -141,9 +147,9 @@ public final class GameControlService {
             if (upgrade == null || team.getTeamUpgrades() == null) {
                 return outcome(Code.NOT_FOUND, Msg.ADMIN_UPGRADE_NOT_FOUND, arena.getArenaName(), values);
             }
-            values.put("/upgrade/", upgrade.name());
+            values.put("upgrade", Component.text(upgrade.name()));
             int max = upgrade.maxLevel;
-            values.put("/max/", String.valueOf(max));
+            values.put("max", Component.text(String.valueOf(max)));
             if (level < 0 || level > max) return outcome(Code.INVALID_NAME, Msg.ADMIN_UPGRADE_LEVEL_INVALID, arena.getArenaName(), values);
             if (!team.getTeamUpgrades().setLevel(upgrade, level)) {
                 return outcome(Code.INVALID_NAME, Msg.ADMIN_UPGRADE_CANNOT_LOWER, arena.getArenaName(), values);
@@ -154,7 +160,7 @@ public final class GameControlService {
 
     public static Outcome broadcast(String arenaName, String actor, String message) {
         IArena arena = arenaName == null ? null : ArenaRegistry.find(arenaName);
-        if (arena == null) return outcome(Code.NOT_FOUND, Msg.ARENA_NOT_EXISTS, arenaName, Map.of("/arenaname/", String.valueOf(arenaName)));
+        if (arena == null) return outcome(Code.NOT_FOUND, Msg.ARENA_NOT_EXISTS, arenaName, Map.of("arenaname", Component.text(String.valueOf(arenaName))));
         return broadcast(arena, actor, message);
     }
 
@@ -162,11 +168,11 @@ public final class GameControlService {
         String text = message == null ? "" : message.trim();
         if (text.isEmpty() || text.length() > MAX_BROADCAST_LENGTH) {
             return outcome(Code.INVALID_NAME, Msg.ADMIN_BROADCAST_INVALID, arena.getArenaName(),
-                    Map.of("/max/", String.valueOf(MAX_BROADCAST_LENGTH)));
+                    Map.of("max", Component.text(String.valueOf(MAX_BROADCAST_LENGTH))));
         }
-        Map<String, String> replacements = new LinkedHashMap<>();
-        replacements.put("/admin/", actor == null ? "" : actor);
-        replacements.put("/message/", TextOut.legacy(TextParser.parse(text)));
+        Map<String, Component> replacements = new LinkedHashMap<>();
+        replacements.put("admin", Component.text(actor == null ? "" : actor));
+        replacements.put("message", TextParser.parse(text));
         arena.broadcast(Msg.ADMIN_BROADCAST, viewer -> RenderContext.named(viewer, actor).withText("admin", actor == null ? "" : actor).with("message", text));
         return outcome(Code.OK, Msg.ADMIN_BROADCAST, arena.getArenaName(), replacements);
     }

@@ -1,7 +1,8 @@
 # =====================================================
 #  NewBedwars — Language File (English)
 #  Use & for color codes. Use ; for line breaks in lore.
-#  Placeholders: /arenaname/, /player/, /team/, /admin/, etc.
+#  Placeholders: each message has its own (such as /arenaname/, /player/, /team/, /admin/); the built-in ones
+#  (/arena/, /phase/, /teamColor/ ...) work in every message. See docs/placeholders.md
 #  With PlaceholderAPI: %placeholder%, %viewer:placeholder%, and in death messages %killer:...% / %victim:...%
 #  Hex colors: &#RRGGBB
 # =====================================================

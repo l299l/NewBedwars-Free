@@ -2,7 +2,6 @@ package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
-import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
@@ -18,7 +17,6 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 public class SetupArenaCommand extends BwCommand {
     @Override

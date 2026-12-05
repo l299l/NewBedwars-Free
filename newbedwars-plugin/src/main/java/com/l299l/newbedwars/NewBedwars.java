@@ -1,5 +1,6 @@
 package com.l299l.newbedwars;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.api.NewBedwarsAPI;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
 import com.l299l.newbedwars.apiimpl.NewBedwarsApiImpl;
@@ -34,7 +35,6 @@ import com.l299l.newbedwars.placeholder.PapiText;
 import com.l299l.newbedwars.placeholder.registry.RegistryDefaults;
 import com.l299l.newbedwars.player.LobbyService;
 import com.l299l.newbedwars.tablist.TablistManager;
-import com.l299l.newbedwars.text.TextParser;
 import com.l299l.newbedwars.text.animation.Animations;
 import com.l299l.newbedwars.update.UpdateNotifier;
 import com.l299l.newbedwars.update.UpdateService;
@@ -178,7 +178,7 @@ public final class NewBedwars extends JavaPlugin {
                         Player pl = Bukkit.getPlayer(p);
                         if (pl == null) continue;
                         LobbyService.sendToLobby(pl, PlayerSendToLobbyEvent.Reason.SERVER_SHUTDOWN);
-                        pl.kick(TextParser.parse(messages.getMsg(pl, Msg.SHUTDOWN_KICK)));
+                        pl.kick(messages.component(pl, Msg.SHUTDOWN_KICK, RenderContext.of(pl)));
                     }
                 });
             }

@@ -276,6 +276,38 @@ class ArenaTest {
     }
 
     @Test
+    void gameTimeKeepsTheFinalLengthWhileEnding() throws Exception {
+        Field start = Arena.class.getDeclaredField("gameStartMillis");
+        start.setAccessible(true);
+        Field end = Arena.class.getDeclaredField("gameEndMillis");
+        end.setAccessible(true);
+        long now = System.currentTimeMillis();
+        start.setLong(arena, now - 500_000L);
+        end.setLong(arena, now - 200_000L);
+
+        arena.setStatus(GameStatus.ending);
+        assertEquals(300, arena.getGameTime());
+
+        arena.setStatus(GameStatus.waiting);
+        assertEquals(0, arena.getGameTime());
+
+        end.setLong(arena, 0);
+        arena.setStatus(GameStatus.playing);
+        assertTrue(arena.getGameTime() >= 500);
+    }
+
+    @Test
+    void cancellingTheStartClearsTheCountdown() {
+        arena.setStatus(GameStatus.starting);
+        arena.setPhaseTime(25);
+
+        arena.cancelStart();
+
+        assertEquals(GameStatus.waiting, arena.status());
+        assertEquals(0, arena.getPhaseTime());
+    }
+
+    @Test
     void endGameIsIgnoredWhenTheGameIsNotRunning() {
         arena.setStatus(GameStatus.ending);
 

@@ -14,7 +14,6 @@ import org.bukkit.entity.Player;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
@@ -84,7 +83,7 @@ public class ArenaMaintenanceCommand extends BwCommand {
     }
 
     private void reply(Player player, Outcome outcome) {
-        msg.send(player, outcome.key(), outcome.replacements());
+        msg.sendTemplate(player, outcome.key(), outcome.context(RenderContext.of(player)));
     }
 
     private void list(Player player, String arenaName) {

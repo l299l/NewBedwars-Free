@@ -1,7 +1,7 @@
 package com.l299l.newbedwars.commands.party;
 
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.config.lang.Msg;
-import com.l299l.newbedwars.placeholder.MessageContext;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.parties.Party;
@@ -17,7 +17,6 @@ import com.l299l.newbedwars.text.RenderContext;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -33,7 +32,7 @@ public class PartyCommand implements TabExecutor {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command cmd, @NotNull String label, String[] args) {
         if (!(sender instanceof Player p)) {
-            sender.sendMessage(msg.getMsgToConsole(Msg.ONLY_PLAYER));
+            sender.sendMessage(msg.render(null, Msg.ONLY_PLAYER, RenderContext.server()));
             return true;
         }
 
@@ -203,7 +202,7 @@ public class PartyCommand implements TabExecutor {
             Player member = Bukkit.getPlayer(memberId);
             String name = member != null ? member.getName() : memberId.toString().substring(0, 8) + "..";
             boolean isAdmin = party.isAdmin(memberId);
-            msg.send(p, Msg.PARTY_LIST_MEMBER, RenderContext.about(p, member).withText("player", name).with("admin", isAdmin ? msg.getMsg(p, Msg.PARTY_LIST_ADMIN_TAG) : ""));
+            msg.send(p, Msg.PARTY_LIST_MEMBER, RenderContext.about(p, member).withText("player", name).with("admin", isAdmin ? msg.component(p, Msg.PARTY_LIST_ADMIN_TAG, RenderContext.of(p)) : Component.empty()));
         }
     }
 

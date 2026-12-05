@@ -1,7 +1,6 @@
 package com.l299l.newbedwars.arena.setup;
 
 import com.l299l.newbedwars.config.lang.Msg;
-import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.arena.generators.Generator;
@@ -27,10 +26,6 @@ public final class ArenaInfo {
     }
 
     public record TeamSetting(MessageKey labelKey, Material icon, boolean area, boolean set, Location pos1, Location pos2) {
-        public String label(Player viewer) {
-            return NewBedwars.plugin.getMessages().getMsg(viewer, labelKey);
-        }
-
         public Component labelText(Player viewer) {
             return text(viewer, labelKey);
         }

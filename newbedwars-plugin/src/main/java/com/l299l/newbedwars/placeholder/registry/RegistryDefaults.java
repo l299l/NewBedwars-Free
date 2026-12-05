@@ -11,6 +11,7 @@ public final class RegistryDefaults {
         PlaceholderRegistry r = PlaceholderRegistry.get();
         ServerPlaceholders.registerAll(r);
         PlayerPlaceholders.registerAll(r);
+        PartyPlaceholders.registerAll(r);
         ArenaPlaceholders.registerAll(r);
         TeamPlaceholders.registerAll(r);
         r.reserve("teams", "bed", "yourteam", "lang");

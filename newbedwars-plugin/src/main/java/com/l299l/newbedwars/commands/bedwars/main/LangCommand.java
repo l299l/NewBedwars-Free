@@ -1,12 +1,13 @@
 package com.l299l.newbedwars.commands.bedwars.main;
 
+import net.kyori.adventure.text.JoinConfiguration;
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import com.l299l.newbedwars.config.Languages;
 import com.l299l.newbedwars.text.RenderContext;
-import com.l299l.newbedwars.text.TextOut;
 import com.l299l.newbedwars.text.TextRenderer;
 import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.player.PlayerProfile;
@@ -45,12 +46,12 @@ public class LangCommand extends BwCommand {
             return;
         }
         if (args.length < 2) {
-            msg.send(player, Msg.LANGUAGE_LIST, RenderContext.of(player).withText("languages", available(player)));
+            msg.send(player, Msg.LANGUAGE_LIST, RenderContext.of(player).with("languages", available(player)));
             return;
         }
         String lang = Languages.resolve(args[1]);
         if (lang == null) {
-            msg.send(player, Msg.LANGUAGE_INVALID, RenderContext.of(player).withText("languages", available(player)));
+            msg.send(player, Msg.LANGUAGE_INVALID, RenderContext.of(player).with("languages", available(player)));
             return;
         }
         PlayerManager players = NewBedwars.plugin.getPlayerManager();
@@ -66,13 +67,13 @@ public class LangCommand extends BwCommand {
         msg.send(player, Msg.LANGUAGE_CHANGED, RenderContext.of(player).withText("lang", Languages.name(lang)));
     }
 
-    private String available(Player player) {
-        List<String> entries = new ArrayList<>();
+    private Component available(Player player) {
+        List<Component> entries = new ArrayList<>();
         for (String code : Languages.codes()) {
             RenderContext ctx = RenderContext.of(player).withText("code", code).withText("name", Languages.name(code));
-            entries.add(TextOut.legacy(TextRenderer.render(msg.getRaw(player, Msg.LANGUAGE_ENTRY), ctx)));
+            entries.add(TextRenderer.render(msg.getRaw(player, Msg.LANGUAGE_ENTRY), ctx));
         }
-        return String.join(msg.getMsg(player, Msg.LANGUAGE_SEPARATOR), entries);
+        return Component.join(JoinConfiguration.separator(msg.component(player, Msg.LANGUAGE_SEPARATOR, RenderContext.of(player))), entries);
     }
 
     @Override

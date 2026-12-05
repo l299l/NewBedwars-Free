@@ -106,7 +106,7 @@ public final class DisplayText {
                 Player subject = ctx.subjectPlayer();
                 String token = matcher.group();
                 String resolved = PapiText.applyRaw(subject, token);
-                if (resolved != null && !resolved.equals(token) && resolved.isBlank()) return true;
+                if (resolved != null && (resolved.equals(token) || resolved.isBlank())) return true;
             }
         }
         return false;

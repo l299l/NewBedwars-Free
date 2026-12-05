@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.commands.bedwars.main.LangCommand;
@@ -18,7 +19,7 @@ public class LangStandaloneCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage(NewBedwars.plugin.getMessages().getMsgToConsole(Msg.ONLY_PLAYER));
+            sender.sendMessage(NewBedwars.plugin.getMessages().render(null, Msg.ONLY_PLAYER, RenderContext.server()));
             return true;
         }
         String[] shifted = new String[args.length + 1];

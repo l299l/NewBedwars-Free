@@ -33,7 +33,7 @@ public class SaveSettingsCommand extends BwCommand {
             ArenaDataJson arenaDataJson = new ArenaDataJson(arena);
             arenaDataJson.save();
             arena.getArenaWorld().save();
-            player.sendMessage(msg.getMsg(player, Msg.SAVE_SUCCESS));
+            msg.send(player, Msg.SAVE_SUCCESS);
             if (ArenaMaps.isEnabled()) {
 
                 boolean started = ArenaMaintenanceService.saveTemplate(arena, error -> {

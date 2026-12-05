@@ -108,7 +108,7 @@ public final class TextRenderer {
     private static String ownPlaceholders(String text, RenderContext ctx, List<TagResolver> resolvers) {
         if (text.indexOf('/') < 0 && text.indexOf('{') < 0) return text;
         PlaceholderRegistry registry = PlaceholderRegistry.get();
-        Map<String, Component> values = ctx.values();
+        Map<String, Object> values = ctx.values();
         int n = text.length();
         StringBuilder out = new StringBuilder(n + 16);
         int i = 0;

@@ -10,7 +10,6 @@ import org.bukkit.entity.TextDisplay;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 public class Hologram {
     public static final double ARMOR_STAND_NAME_CENTER = 2.375;
@@ -24,11 +23,11 @@ public class Hologram {
     private final List<String> lines;
     private Component shown;
 
-    public Hologram(String text, Location location, Map<String, String> replacements) {
+    public Hologram(String text, Location location, RenderContext replacements) {
         this(text, location, replacements, ARMOR_STAND_NAME_CENTER);
     }
 
-    public Hologram(String text, Location location, Map<String, String> replacements, double nameCenter) {
+    public Hologram(String text, Location location, RenderContext replacements, double nameCenter) {
         this.text = text == null ? "" : text;
         this.lines = splitLines(this.text);
         Location at = location.clone().add(0, BASE_STEP + LINE_STEP * Math.max(0, lines.size() - 1) + nameCenter, 0);
@@ -55,9 +54,8 @@ public class Hologram {
         return Collections.unmodifiableList(lines);
     }
 
-    private Component render(Map<String, String> replacements) {
-        RenderContext ctx = RenderContext.server();
-        if (replacements != null && !replacements.isEmpty()) ctx = ctx.withReplacements(replacements);
+    private Component render(RenderContext replacements) {
+        RenderContext ctx = replacements == null ? RenderContext.server() : replacements;
         Component out = Component.empty();
         boolean first = true;
         for (String line : lines) {
@@ -76,7 +74,7 @@ public class Hologram {
         reload(null);
     }
 
-    public void reload(Map<String, String> replacements) {
+    public void reload(RenderContext replacements) {
         Component next = render(replacements);
         if (next.equals(shown)) return;
         shown = next;

@@ -33,13 +33,13 @@ public class SetResourcePackCommand extends BwCommand {
         if (urlArg.equalsIgnoreCase("clear")) {
             arena.setResourcePackUrl(null);
             arena.setResourcePackHash(null);
-            player.sendMessage(msg.getMsg(player, Msg.RESOURCE_PACK_CLEARED));
+            msg.send(player, Msg.RESOURCE_PACK_CLEARED);
             return;
         }
         if (args.length >= 3) {
             String hash = args[2];
             if (!isValidSha1Hex(hash)) {
-                player.sendMessage(msg.getMsg(player, Msg.RESOURCE_PACK_HASH_INVALID));
+                msg.send(player, Msg.RESOURCE_PACK_HASH_INVALID);
                 return;
             }
             arena.setResourcePackUrl(urlArg);
@@ -48,7 +48,7 @@ public class SetResourcePackCommand extends BwCommand {
             arena.setResourcePackUrl(urlArg);
             arena.setResourcePackHash(null);
         }
-        player.sendMessage(msg.getMsg(player, Msg.RESOURCE_PACK_SET));
+        msg.send(player, Msg.RESOURCE_PACK_SET);
     }
 
     private boolean isValidSha1Hex(String hash) {

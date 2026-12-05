@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.google.gson.JsonParser;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
@@ -103,7 +104,7 @@ class ArenaMaintenanceCommandTest {
     }
 
     private void assertReply(String key) {
-        verify(messages).send(eq(player), eq(key), ArgumentMatchers.<Map<String, String>>any());
+        verify(messages).sendTemplate(eq(player), eq(key), any(RenderContext.class));
     }
 
     private boolean importTempLeft() throws IOException {

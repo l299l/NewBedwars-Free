@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.arena.player.inventory.ArmorContents;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
@@ -228,9 +230,10 @@ public class CombatListener implements Listener {
                 || p.getInventory().getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING;
     }
 
-    private static String causeText(Player viewer, String key) {
-        String text = NewBedwars.plugin.getMessages().getMsg(viewer, key);
-        return text.isEmpty() ? NewBedwars.plugin.getMessages().getMsg(viewer, Msg.DEATH_CAUSE_OTHER) : text;
+    private static Component causeText(Player viewer, String key) {
+        Messages messages = NewBedwars.plugin.getMessages();
+        Component text = messages.render(viewer, key, RenderContext.of(viewer));
+        return TextOut.plain(text).isEmpty() ? messages.component(viewer, Msg.DEATH_CAUSE_OTHER, RenderContext.of(viewer)) : text;
     }
 
     @EventHandler

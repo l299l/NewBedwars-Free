@@ -8,11 +8,11 @@ import com.l299l.newbedwars.arena.team.TeamSelectorManager;
 import com.l299l.newbedwars.text.RenderContext;
 import org.bukkit.entity.Player;
 
-final class PlaceholderSupport {
+public final class PlaceholderSupport {
     private PlaceholderSupport() {
     }
 
-    static Team teamOf(RenderContext ctx) {
+    public static Team teamOf(RenderContext ctx) {
         if (ctx.team() != null) return ctx.team();
         IArena arena = ctx.arena();
         Player subject = ctx.subjectPlayer();
