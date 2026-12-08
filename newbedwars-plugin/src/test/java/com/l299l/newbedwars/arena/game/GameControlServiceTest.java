@@ -1,6 +1,8 @@
 package com.l299l.newbedwars.arena.game;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.text.format.NamedTextColor;
 import com.l299l.newbedwars.text.TextOut;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.shops.Upgrade;
@@ -142,6 +144,38 @@ class GameControlServiceTest {
         assertEquals(Code.INVALID_NAME, GameControlService.broadcast("Castle", "Alex", "   ").code());
         assertEquals(Code.INVALID_NAME, GameControlService.broadcast("Castle", "Alex", "x".repeat(257)).code());
         verify(arena, times(1)).broadcast(eq(Msg.ADMIN_BROADCAST), any(Function.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void broadcastAllowsColoursButNeverInteractiveTags() {
+        Outcome o = GameControlService.broadcast("Castle", "Alex", "&aGo <click:run_command:/op Alex>x</click> <hover:show_text:'x'>h</hover> <red>RED</red>");
+        ArgumentCaptor<Function<Player, RenderContext>> captor = ArgumentCaptor.forClass(Function.class);
+        verify(arena).broadcast(eq(Msg.ADMIN_BROADCAST), captor.capture());
+        Component fromContext = (Component) captor.getValue().apply(Mockito.mock(Player.class)).values().get("message");
+        for (Component message : new Component[]{fromContext, o.values().get("message")}) {
+            assertFalse(interactive(message));
+            String plain = TextOut.plain(message);
+            assertTrue(plain.contains("<click:run_command:/op Alex>"));
+            assertTrue(plain.contains("<hover:show_text:'x'>"));
+            assertEquals(NamedTextColor.RED, colorOf(message, "RED"));
+            assertEquals(NamedTextColor.GREEN, colorOf(message, "Go"));
+        }
+    }
+
+    private static boolean interactive(Component c) {
+        if (c.clickEvent() != null || c.hoverEvent() != null || c.insertion() != null) return true;
+        for (Component child : c.children()) if (interactive(child)) return true;
+        return false;
+    }
+
+    private static NamedTextColor colorOf(Component c, String text) {
+        if (c instanceof TextComponent t && t.content().contains(text) && c.color() instanceof NamedTextColor n) return n;
+        for (Component child : c.children()) {
+            NamedTextColor found = colorOf(child, text);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private Team team(String name) {

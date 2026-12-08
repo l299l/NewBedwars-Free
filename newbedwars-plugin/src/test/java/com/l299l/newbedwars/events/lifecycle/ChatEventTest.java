@@ -9,6 +9,7 @@ import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.arena.team.TeamSelectorManager;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.placeholder.PapiText;
@@ -36,15 +37,25 @@ import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeoutException;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -77,7 +88,7 @@ class ChatEventTest {
         rules.TeamChatByDefault = false;
         when(arena.getGamerules()).thenReturn(rules);
         when(arena.status()).thenReturn(GameStatus.playing);
-        when(arena.coloredName(sender)).thenReturn("Name");
+        when(arena.coloredName(sender)).thenReturn(Component.text("Name"));
         when(arena.getPlayers()).thenReturn(Set.of());
         when(arena.getSpectators()).thenReturn(new ArrayList<>());
         ArenaRegistry.bindWorld(world, arena);
@@ -408,7 +419,8 @@ class ChatEventTest {
     private Team teamChat(String text, boolean teamByDefault, Player teammate, Player other) {
         rules.TeamChatByDefault = teamByDefault;
         Team team = mock(Team.class);
-        when(team.colored(any())).thenAnswer(i -> i.getArgument(0));
+        when(team.coloredName(any())).thenAnswer(i -> Component.text((String) i.getArgument(0)));
+        when(team.coloredName()).thenReturn(Component.text("Red"));
         when(team.getDisplayName()).thenReturn("Red");
         when(team.getPlayers()).thenReturn(new ArrayList<>(List.of(sender, teammate)));
         when(arena.getTeam(sender)).thenReturn(team);
@@ -423,13 +435,43 @@ class ChatEventTest {
 
     private AsyncChatEvent lastEvent;
 
+    private static List<String> sent(Player to) {
+        ArgumentCaptor<Component> captor = ArgumentCaptor.forClass(Component.class);
+        verify(to, atLeast(0)).sendMessage(captor.capture());
+        return captor.getAllValues().stream().map(TextOut::plain).toList();
+    }
+
     @Test
-    void teamDefaultSendsPlainMessagesToTheTeamOnly() {
+    void teamChatIsCancelledAndSentDirectlyToTheTeamOnly() {
         Player teammate = reader("Mate");
         Player other = reader("Other");
         teamChat("hi", true, teammate, other);
-        assertEquals(Set.of(sender, teammate), lastEvent.viewers());
-        assertEquals("T:hi", line(lastEvent, sender, teammate));
+        assertTrue(lastEvent.isCancelled());
+        assertEquals(List.of("T:hi"), sent(teammate));
+        assertEquals(List.of("T:hi"), sent(sender));
+        assertEquals(List.of(), sent(other));
+    }
+
+    @Test
+    void teamChatStillFiresTheApiEventsOnce() {
+        Player teammate = reader("Mate");
+        Player other = reader("Other");
+        teamChat("hi", true, teammate, other);
+        ArgumentCaptor<Event> fired = ArgumentCaptor.forClass(Event.class);
+        verify(pluginManager, atLeastOnce()).callEvent(fired.capture());
+        assertEquals(1, fired.getAllValues().stream().filter(ArenaChatEvent.class::isInstance).count());
+        assertEquals(2, fired.getAllValues().stream().filter(ChatFormatEvent.class::isInstance).count());
+        assertTrue(fired.getAllValues().stream().filter(ArenaChatEvent.class::isInstance)
+                .map(ArenaChatEvent.class::cast).allMatch(ArenaChatEvent::isTeamChat));
+    }
+
+    @Test
+    void arenaChatIsNotCancelledEvenWhenTeamChatIsEnabled() {
+        Player teammate = reader("Mate");
+        Player other = reader("Other");
+        teamChat("!hi", true, teammate, other);
+        assertFalse(lastEvent.isCancelled());
+        assertEquals(List.of(), sent(teammate));
     }
 
     @Test
@@ -446,8 +488,8 @@ class ChatEventTest {
         Player teammate = reader("Mate");
         Player other = reader("Other");
         teamChat("!hi", false, teammate, other);
-        assertEquals(Set.of(sender, teammate), lastEvent.viewers());
-        assertEquals("T:hi", line(lastEvent, sender, teammate));
+        assertTrue(lastEvent.isCancelled());
+        assertEquals(List.of("T:hi"), sent(teammate));
     }
 
     @Test
@@ -462,7 +504,7 @@ class ChatEventTest {
     void teamPlaceholderIsTheColoredTeamNameAndEmptyWithoutATeam() {
         Player spectator = reader("Spec");
         Team team = mock(Team.class);
-        when(team.colored(any())).thenAnswer(i -> "[" + i.getArgument(0) + "]");
+        when(team.coloredName()).thenReturn(Component.text("[Red]"));
         when(team.getDisplayName()).thenReturn("Red");
         when(arena.getTeam(sender)).thenReturn(team);
         when(arena.getSpectators()).thenReturn(new ArrayList<>(List.of(spectator)));
@@ -476,6 +518,69 @@ class ChatEventTest {
         AsyncChatEvent second = event(sender, "hi", new HashSet<>());
         fire(second, true);
         assertEquals("[]Name: hi", line(second, sender, spectator));
+    }
+
+    private void setSelector(TeamSelectorManager value) throws Exception {
+        Field f = TeamSelectorManager.class.getDeclaredField("instance");
+        f.setAccessible(true);
+        f.set(null, value);
+    }
+
+    private String pickedLine(GameStatus status, String pick) throws Exception {
+        TeamSelectorManager previous = TeamSelectorManager.get();
+        TeamSelectorManager selector = mock(TeamSelectorManager.class);
+        try {
+            setSelector(selector);
+            Player spectator = reader("Spec");
+            Team red = mock(Team.class);
+            when(red.coloredName()).thenReturn(Component.text("[Red]"));
+            when(red.coloredName("Steve")).thenReturn(Component.text("RedSteve"));
+            Map<String, Team> teams = new LinkedHashMap<>();
+            teams.put("red", red);
+            when(arena.getTeams()).thenReturn(teams);
+            when(arena.status()).thenReturn(status);
+            when(arena.getTeam(sender)).thenReturn(null);
+            when(selector.enabled(arena)).thenReturn(true);
+            when(selector.pickedTeam(sender, arena)).thenReturn(pick);
+            when(arena.getSpectators()).thenReturn(new ArrayList<>(List.of(spectator)));
+            format("ArenaChatFormat", "/team/ /player/: /message/");
+            format("WaitingChatFormat", "/team/ /player/: /message/");
+            AsyncChatEvent event = event(sender, "hi", new HashSet<>());
+            fire(event, true);
+            return line(event, sender, spectator);
+        } finally {
+            setSelector(previous);
+        }
+    }
+
+    @Test
+    void waitingChatUsesThePickedTeamForNameAndTeam() throws Exception {
+        assertEquals("[Red] RedSteve: hi", pickedLine(GameStatus.waiting, "red"));
+        assertEquals("[Red] RedSteve: hi", pickedLine(GameStatus.starting, "red"));
+    }
+
+    @Test
+    void waitingChatWithoutPickStaysPlain() throws Exception {
+        assertEquals(" Name: hi", pickedLine(GameStatus.waiting, null));
+    }
+
+    @Test
+    void playingChatIgnoresThePick() throws Exception {
+        assertEquals(" Name: hi", pickedLine(GameStatus.playing, "red"));
+    }
+
+    @Test
+    void senderNameStaysLiteralAndKeepsTheTeamColor() {
+        Player spectator = reader("Spec");
+        when(arena.coloredName(sender)).thenReturn(Component.text("<red>x", NamedTextColor.RED));
+        when(arena.getSpectators()).thenReturn(new ArrayList<>(List.of(spectator)));
+        format("ArenaChatFormat", "/player/: /message/");
+        AsyncChatEvent event = event(sender, "hi", new HashSet<>());
+        fire(event, true);
+        Component rendered = event.renderer().render(sender, Component.text("Steve"), event.message(), spectator);
+        assertEquals("<red>x: hi", TextOut.plain(rendered));
+        assertEquals(NamedTextColor.RED, colorOf(rendered, "<red>x"));
+        assertFalse(TextOut.plain(rendered).contains("\u00a7"));
     }
 
     @Test
@@ -501,6 +606,70 @@ class ChatEventTest {
         AsyncChatEvent empty = event(sender, "hi", new HashSet<>());
         fire(empty, true);
         assertEquals("A:hi", line(empty, sender, spectator));
+    }
+
+    private record Dropped(Future<?> future, Callable<?>[] task) {
+    }
+
+    @SuppressWarnings("unchecked")
+    private Dropped fireTimedOut(AsyncChatEvent event) throws Exception {
+        BukkitScheduler scheduler = mock(BukkitScheduler.class);
+        Future<Object> future = mock(Future.class);
+        when(future.get(anyLong(), any())).thenThrow(new TimeoutException());
+        Callable<?>[] captured = new Callable<?>[1];
+        when(scheduler.callSyncMethod(eq(plugin), any(Callable.class))).thenAnswer(inv -> {
+            captured[0] = inv.getArgument(1);
+            return future;
+        });
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::isPrimaryThread).thenReturn(false);
+            bukkit.when(Bukkit::getPluginManager).thenReturn(pluginManager);
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            new ChatEvent(plugin).onChat(event);
+        }
+        return new Dropped(future, captured);
+    }
+
+    @Test
+    void timedOutChatIsCancelledTheSenderIsToldAndALateTaskDoesNothing() throws Exception {
+        format("ArenaChatFormat", "A:/message/");
+        when(plugin.getLogger()).thenReturn(Logger.getLogger("ChatEventTest-timeout"));
+        ChatEvent.resetWarnings();
+        AsyncChatEvent event = event(sender, "hi", new HashSet<>());
+        Dropped dropped = fireTimedOut(event);
+        assertTrue(event.isCancelled());
+        verify(messages).send(sender, Msg.CHAT_FAILED);
+        verify(dropped.future()).cancel(false);
+        Object late = dropped.task()[0].call();
+        assertTrue(((ChatEvent.Plan) late).cancel());
+        verify(pluginManager, never()).callEvent(any());
+        verify(arena, never()).getGamerules();
+    }
+
+    @Test
+    void droppedChatWarningsAreRateLimited() throws Exception {
+        List<LogRecord> records = new ArrayList<>();
+        Logger logger = Logger.getLogger("ChatEventTest-ratelimit");
+        logger.setUseParentHandlers(false);
+        logger.addHandler(new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                records.add(record);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        });
+        when(plugin.getLogger()).thenReturn(logger);
+        ChatEvent.resetWarnings();
+        for (int i = 0; i < 3; i++) fireTimedOut(event(sender, "hi", new HashSet<>()));
+        assertEquals(1, records.stream().filter(r -> r.getLevel() == Level.WARNING).count());
+        verify(messages, times(3)).send(sender, Msg.CHAT_FAILED);
     }
 
     @Test

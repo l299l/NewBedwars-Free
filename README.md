@@ -29,31 +29,36 @@ Arena files are saved atomically with rotating backups, every game starts from a
 - Several arenas at once, each in its own world, with configurable teams, generators, upgrades, traps and custom shop items (golems, silverfish, bridge eggs and more)
 - Game modes (Solo, Doubles, Squads, Rush and Duels, or your own) with tuned generators, phases and upgrade prices, set up with `/bw setMode`
 - A team selector for the waiting lobby (`/bw team`), with balanced teams and party leader picks
-- Custom tab lists per arena or mode, and leaderboard placeholders (`%newbedwars_top_wins_1_name%`)
+- Custom tab lists per arena or mode, with sorting by team, kills or any value, and leaderboard placeholders (`%newbedwars_top_wins_1_name%`)
 - Shop items that run commands, open other menus or give a permission for the game, prices in any item, and custom generators that drop any item
 - Rejoin after a disconnect, spectator mode with a player compass, quick void, build protection zones
 - Arena groups with map voting at the end of a game, and `/bw arena copy` to run one map in several games
 - Parties (`/party`) with clickable invites
-- Per-arena chat, team chat with `!message`, tab list isolation
-- YAML boss bars and scoreboards with placeholders
-- English, Polish, German, Spanish, French and Russian; missing keys fall back to English
+- Per-arena chat, team chat with `!message`, tab list isolation, and an optional chat format for the lobby (2.9-beta)
+- Chat is shown in the language each player reads, and players with `newbedwars.chat.color` can use colors in chat (2.9-beta)
+- YAML boss bars and scoreboards with placeholders, a scoreboard without numbers, per-mode scoreboards, animated texts and boss bar progress modes (2.9-beta)
+- MiniMessage, hex colors and gradients in every text you can edit, mixed with `&` codes (2.9-beta)
+- Name tags above heads in the team color, and holograms as text displays (2.9-beta)
+- `teams.yml` for team names, colors, gradients and armor trims (2.9-beta)
+- Block or allow commands in games with `ArenaCommands`, and the `PreventVoidDrops` gamerule (2.9-beta)
+- English, Polish, German, Spanish, French and Russian, plus your own languages (copy a file in `language/`), with the language of the player's Minecraft client as an option; missing keys fall back to English
 - Arena backup, restore, export, import and map reset commands
 - JSON storage by default, or MySQL/MariaDB shared between servers
 - Velocity network mode with lobby and game servers
-- An addon API with events, arena and mode editing, game control, shop and display registration (tab list, scoreboards, boss bars)
+- An addon API with events, arena and mode editing, game control, shop and display registration (tab list, scoreboards, boss bars), and from 2.9-beta Adventure components, name tags, chat formats and tab sorting (API 2)
 - A web admin panel as an optional addon (from 2.7-beta)
 
 Optional integrations:
 
 | Plugin | Used for |
 |---|---|
-| PlaceholderAPI | 35 `%newbedwars_*%` placeholders for players, stats, arenas and groups, plus leaderboard placeholders (top 1 to 10 by wins, kills, final kills or beds) |
+| PlaceholderAPI | Many `%newbedwars_*%` placeholders for players, stats, arenas and groups, plus leaderboard placeholders (top 1 to 10 by wins, kills, final kills or beds) |
 | WorldEdit / FastAsyncWorldEdit | Creating an arena from a `.schem` file |
 | Citizens | Lobby join NPCs with a live hologram (without it, `/bw npc create` spawns a simple NPC) |
 
 ## Requirements
 
-- Paper 1.21.4 to 26.x (Spigot is untested)
+- Paper 1.21.4 to 26.x, or a Paper fork such as Purpur. Spigot is not supported from 2.9-beta
 - Java 21 or newer
 - NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - For network mode: Velocity 4.x running on Java 25, and the same NewBedwars version on every server
@@ -75,6 +80,8 @@ Commands and permissions are listed in [docs/commands.md](https://l299l.github.i
 
 > [!NOTE]
 > **Available from 2.7-beta.** Versions up to 2.6-beta do not check for updates, so update to 2.7-beta once by hand; after that NewBedwars tells you about new versions itself.
+
+Upgrading from 2.8-beta? See [Upgrading from 2.8-beta](https://l299l.github.io/NewBedwars-Free/installation/#upgrading-from-28-beta) for the changed defaults and how to switch them back.
 
 NewBedwars looks for new versions on Modrinth (GitHub as a fallback) every 12 hours. When one exists, it writes one line to the console and admins with `newbedwars.update.notify` get one chat line when they join. `/bw update download` downloads it (checksum verified) into `plugins/update/`, and the server installs it on the next restart; `Updates.AutoDownload: true` does that automatically. `Updates.Notify: false` turns off the messages, and `Updates.Check: false` turns off checking completely. The proxy plugin only writes a console line and shows it in `/nbwproxy` (settings under `updates:` in its `config.yml`).
 
@@ -326,12 +333,11 @@ The modules are `newbedwars-api`, `newbedwars-common`, `newbedwars-plugin` (Pape
 
 ## Roadmap
 
-**2.8-beta is the last beta.** All planned features are done: parties, PlaceholderAPI, schematics, stats, the addon API, Citizens NPCs, map voting, network mode, automatic arena setup, update notifications and the web panel.
+**2.9-beta, the Display Update, is the last beta.** All planned features are done: parties, PlaceholderAPI, schematics, stats, the addon API, Citizens NPCs, map voting, network mode, automatic arena setup, update notifications, the web panel, and the new text, chat, scoreboard and tab list features.
 
 What comes next:
 
-1. **Bug-fix releases** after 2.8-beta only if serious bugs are reported. They fix problems and don't add big features.
-2. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.21.4 – 26.x), on a single server and on a network.
+1. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.21.4 – 26.x), on a single server and on a network. 3.0.0 also removes the deprecated API methods.
 
 The full list of planned and finished features is in the [roadmap issue](https://github.com/l299l/NewBedwars-Free/issues/7).
 

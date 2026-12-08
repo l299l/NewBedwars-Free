@@ -193,11 +193,11 @@ public class CombatListener implements Listener {
         boolean isVoid = cause == EntityDamageEvent.DamageCause.VOID;
         ApiEvents.playerKill(arena, p, killer != null && arena.isPlayerInArena(killer) ? killer : null,
                 dyingTeam != null && dyingTeam.isBedDestroyed(), cause, dragonTeam);
-        final String victimName = arena.coloredName(p);
+        final Component victimName = arena.coloredName(p);
         arena.killPlayer(p);
         final Player killerPlayer = killer != null && arena.isPlayerInArena(killer) ? killer : null;
         if (killer != null && arena.isPlayerInArena(killer)) {
-            final String killerName = arena.coloredName(killer);
+            final Component killerName = arena.coloredName(killer);
             arena.broadcast(Msg.PLAYER_DEATH, viewer -> RenderContext.kill(viewer, p, killerPlayer)
                     .with("player", victimName)
                     .with("killer", killerName));
@@ -211,7 +211,7 @@ public class CombatListener implements Listener {
         } else if (dragonTeam != null) {
             arena.broadcast(Msg.PLAYER_DEATH_BY_DRAGON, viewer -> RenderContext.kill(viewer, p, killerPlayer)
                     .with("player", victimName)
-                    .with("team", dragonTeam.colored(dragonTeam.getDisplayName())));
+                    .with("team", dragonTeam.coloredName()));
         } else {
             String causeKey = "DeathCause-" + cause.name();
             arena.broadcast(Msg.PLAYER_DEATH, viewer -> RenderContext.kill(viewer, p, killerPlayer)

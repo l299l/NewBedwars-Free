@@ -134,7 +134,7 @@ public class BlockListener implements Listener {
                                 if (breakerGp != null) {
                                     breakerGp.addBedBroken();
                                 }
-                                arena.broadcast(Msg.BED_DESTROYED, viewer -> RenderContext.about(viewer, p).with("team", team.colored(team.getDisplayName())).with("destroyer", arena.coloredName(p)));
+                                arena.broadcast(Msg.BED_DESTROYED, viewer -> RenderContext.about(viewer, p).with("team", team.coloredName()).with("destroyer", arena.coloredName(p)));
                                 for (Player member : team.getPlayers()) {
                                     RenderContext titleCtx = RenderContext.of(member);
                                     member.showTitle(Title.title(

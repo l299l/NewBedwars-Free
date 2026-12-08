@@ -29,6 +29,7 @@ import com.l299l.newbedwars.commands.bedwars.MainCommand;
 import com.l299l.newbedwars.commands.party.PartyCommand;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.config.Updater;
+import com.l299l.newbedwars.utils.ErrorOnce;
 import com.l299l.newbedwars.config.data.DataManager;
 import com.l299l.newbedwars.config.data.IOExecutor;
 import com.l299l.newbedwars.placeholder.PapiText;
@@ -38,7 +39,7 @@ import com.l299l.newbedwars.tablist.TablistManager;
 import com.l299l.newbedwars.text.animation.Animations;
 import com.l299l.newbedwars.update.UpdateNotifier;
 import com.l299l.newbedwars.update.UpdateService;
-import com.l299l.newbedwars.version.GameVersion;
+import com.l299l.newbedwars.version.ServerSoftware;
 import com.l299l.newbedwars.world.template.ArenaMaps;
 import com.l299l.newbedwars.config.data.LobbyData;
 import com.l299l.newbedwars.config.properties.LangMessages;
@@ -82,11 +83,11 @@ public final class NewBedwars extends JavaPlugin {
     private NewBedwarsApiImpl apiImpl;
     public static NewBedwars plugin;
     private Location lobbyLocation;
-    private final Updater updater;
-    private final GUIManager guiManager;
-    private final CustomItemManager customItemManager;
-    private final PlayerManager playerManager;
-    private final HashMap<String, GeneratorLeveling> generatorLeveling;
+    private Updater updater;
+    private GUIManager guiManager;
+    private CustomItemManager customItemManager;
+    private PlayerManager playerManager;
+    private HashMap<String, GeneratorLeveling> generatorLeveling;
     private Messages messages;
     private Properties properties;
     private LangMessages langMessages;
@@ -96,15 +97,32 @@ public final class NewBedwars extends JavaPlugin {
     private ScoreboardManager scoreboardManager;
     private TablistManager tablistManager;
     private AddonBossBars addonBossBars;
-    private final JoinNpcManager joinNpcManager;
-    private final ArenaGroupManager arenaGroupManager;
-    private final MapVoteManager mapVoteManager;
-    private final TeamSelectorManager teamSelectorManager;
+    private JoinNpcManager joinNpcManager;
+    private ArenaGroupManager arenaGroupManager;
+    private MapVoteManager mapVoteManager;
+    private TeamSelectorManager teamSelectorManager;
     private UpdateService updateService;
     private BukkitTask safetyTask;
 
     public NewBedwars() {
         plugin = this;
+    }
+
+    private boolean started;
+
+    @Override
+    public void onEnable() {
+        ServerSoftware.Check check = ServerSoftware.check(ServerSoftware.isPaper(getClassLoader()), Bukkit.getBukkitVersion());
+        if (check != ServerSoftware.Check.OK) {
+            if (check == ServerSoftware.Check.NOT_PAPER) {
+                getLogger().severe("This NewBedwars version needs Paper 1.21.4 or newer (or a Paper fork). Spigot is not supported.");
+            } else {
+                getLogger().severe("This NewBedwars version needs Paper 1.21.4 or newer (this server runs "
+                        + Bukkit.getBukkitVersion() + "). NewBedwars 2.8-beta is the last build for 1.17-1.21.3.");
+            }
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
         guiManager = new GUIManager();
         customItemManager = new CustomItemManager();
         updater = new Updater();
@@ -114,18 +132,6 @@ public final class NewBedwars extends JavaPlugin {
         arenaGroupManager = new ArenaGroupManager();
         mapVoteManager = new MapVoteManager();
         teamSelectorManager = new TeamSelectorManager();
-    }
-
-    private boolean started;
-
-    @Override
-    public void onEnable() {
-        if (!GameVersion.isAtLeast(Bukkit.getBukkitVersion(), 1, 21, 4)) {
-            getLogger().severe("NewBedwars " + getPluginMeta().getVersion() + " needs Paper 1.21.4 or newer (this server runs "
-                    + Bukkit.getBukkitVersion() + "). NewBedwars 2.8-beta is the last build for older servers.");
-            getServer().getPluginManager().disablePlugin(this);
-            return;
-        }
         started = true;
         updateService = new UpdateService(this);
         reloadAll();
@@ -231,6 +237,7 @@ public final class NewBedwars extends JavaPlugin {
     }
 
     public void reloadAll() {
+        ErrorOnce.reset();
         RegistryDefaults.install();
         NetworkManager.shutdown();
         HandlerList.unregisterAll(this);
@@ -379,7 +386,7 @@ public final class NewBedwars extends JavaPlugin {
         CombatTracker combat = new CombatTracker();
         CombatListener deaths = new CombatListener(combat);
         for (Listener listener : List.of(new ConnectionListener(this), new SpectatorListener(this), new SetupListener(),
-                new InventoryListener(), deaths, new MobListener(),
+                new InventoryListener(), new ArenaCommandListener(this), deaths, new MobListener(),
                 new BlockListener(this), new MovementListener(combat, deaths), new CustomItemListener(this))) {
             getServer().getPluginManager().registerEvents(listener, this);
         }

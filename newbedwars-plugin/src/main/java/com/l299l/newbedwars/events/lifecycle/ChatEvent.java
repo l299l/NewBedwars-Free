@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.events.lifecycle;
 
+import com.l299l.newbedwars.commands.CommandLabels;
 import com.l299l.newbedwars.config.MessageChannel;
 import com.l299l.newbedwars.config.lang.MessageKey;
 import com.l299l.newbedwars.config.lang.Msg;
@@ -13,6 +14,7 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.network.NetworkManager;
+import com.l299l.newbedwars.tablist.TablistRenderer;
 import com.l299l.newbedwars.text.ChatTags;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.text.TextOut;
@@ -34,11 +36,14 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 
 public class ChatEvent implements Listener {
@@ -48,15 +53,21 @@ public class ChatEvent implements Listener {
             "emsg", "epm", "etell", "ewhisper", "r", "reply", "er", "ereply");
     static final Set<String> REPLY_COMMANDS = Set.of("r", "reply", "er", "ereply");
     private static final long MAIN_THREAD_WAIT_SECONDS = 5;
+    private static final long WARN_INTERVAL_MILLIS = 30_000L;
+    private static final AtomicLong LAST_WARNING = new AtomicLong();
     private final NewBedwars plugin;
 
     public ChatEvent(NewBedwars plugin) {
         this.plugin = plugin;
     }
 
-    record Plan(boolean cancel, Set<Audience> recipients, Map<Audience, Component> rendered) {
+    record Plan(boolean cancel, Set<Audience> recipients, Map<Audience, Component> rendered, boolean direct) {
+        Plan(boolean cancel, Set<Audience> recipients, Map<Audience, Component> rendered) {
+            this(cancel, recipients, rendered, false);
+        }
+
         static Plan cancelled() {
-            return new Plan(true, Set.of(), Map.of());
+            return new Plan(true, Set.of(), Map.of(), false);
         }
     }
 
@@ -77,6 +88,13 @@ public class ChatEvent implements Listener {
             event.setCancelled(true);
             return;
         }
+        if (plan.direct()) {
+            event.setCancelled(true);
+            for (Map.Entry<Audience, Component> entry : plan.rendered().entrySet()) {
+                if (plan.recipients().contains(entry.getKey())) entry.getKey().sendMessage(entry.getValue());
+            }
+            return;
+        }
         Set<Audience> viewers = event.viewers();
         viewers.clear();
         viewers.addAll(plan.recipients());
@@ -89,16 +107,56 @@ public class ChatEvent implements Listener {
 
     private Plan planOnMainThread(Player sender, String message, Set<Audience> lobbyViewers) {
         if (Bukkit.isPrimaryThread()) return plan(sender, message, lobbyViewers);
+        AtomicInteger state = new AtomicInteger();
+        Future<Plan> future = null;
         try {
-            return Bukkit.getScheduler().callSyncMethod(plugin, () -> plan(sender, message, lobbyViewers))
-                    .get(MAIN_THREAD_WAIT_SECONDS, TimeUnit.SECONDS);
+            future = Bukkit.getScheduler().callSyncMethod(plugin, () -> {
+                if (!state.compareAndSet(0, 1)) return Plan.cancelled();
+                return plan(sender, message, lobbyViewers);
+            });
+            return future.get(MAIN_THREAD_WAIT_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            state.set(2);
+            cancel(future);
             return Plan.cancelled();
+        } catch (TimeoutException e) {
+            if (state.compareAndSet(0, 2)) {
+                cancel(future);
+                return dropped(sender, e);
+            }
+            try {
+                return future.get(MAIN_THREAD_WAIT_SECONDS, TimeUnit.SECONDS);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                return Plan.cancelled();
+            } catch (Exception again) {
+                cancel(future);
+                return dropped(sender, again);
+            }
         } catch (Exception e) {
-            plugin.getLogger().log(Level.FINE, "Arena chat dropped", e);
-            return Plan.cancelled();
+            state.set(2);
+            cancel(future);
+            return dropped(sender, e);
         }
+    }
+
+    private static void cancel(Future<Plan> future) {
+        if (future != null) future.cancel(false);
+    }
+
+    static void resetWarnings() {
+        LAST_WARNING.set(0);
+    }
+
+    private Plan dropped(Player sender, Exception cause) {
+        long now = System.currentTimeMillis();
+        long last = LAST_WARNING.get();
+        if (now - last >= WARN_INTERVAL_MILLIS && LAST_WARNING.compareAndSet(last, now)) {
+            plugin.getLogger().log(Level.WARNING, "Chat message dropped: the main thread did not handle it in time or failed", cause);
+        }
+        plugin.getMessages().send(sender, Msg.CHAT_FAILED);
+        return Plan.cancelled();
     }
 
     Plan plan(Player sender, String message, Set<Audience> lobbyViewers) {
@@ -138,6 +196,7 @@ public class ChatEvent implements Listener {
         boolean prefixed = message.startsWith("!");
         boolean teamAllowed = Boolean.TRUE.equals(arena.getGamerules().AllowTeamChat);
         Team team = arena.getTeam(sender);
+        Team shownTeam = TablistRenderer.teamOf(arena, sender);
         boolean teamByDefault = Boolean.TRUE.equals(arena.getGamerules().TeamChatByDefault);
         boolean toTeam = teamByDefault ? !prefixed && teamAllowed && team != null : prefixed && teamAllowed;
         String body = prefixed ? message.substring(1).trim() : message;
@@ -146,14 +205,14 @@ public class ChatEvent implements Listener {
 
         Component bodyComponent = body(sender, body);
         Set<Audience> recipients = new LinkedHashSet<>();
-        String playerValue;
-        String teamValue;
+        Component playerValue;
+        Component teamValue;
         MessageKey formatKey;
         if (toTeam) {
             if (team == null) return Plan.cancelled();
             recipients.addAll(team.getPlayers());
-            playerValue = team.colored(sender.getName());
-            teamValue = team.colored(team.getDisplayName());
+            playerValue = team.coloredName(sender.getName());
+            teamValue = team.coloredName();
             formatKey = Msg.TEAM_CHAT_FORMAT;
         } else if (Boolean.TRUE.equals(arena.getGamerules().AllowGlobalChat)) {
             for (UUID uuid : arena.getPlayers()) {
@@ -161,8 +220,8 @@ public class ChatEvent implements Listener {
                 if (p != null) recipients.add(p);
             }
             recipients.addAll(arena.getSpectators());
-            playerValue = arena.coloredName(sender);
-            teamValue = team == null ? "" : team.colored(team.getDisplayName());
+            playerValue = team == null && shownTeam != null ? shownTeam.coloredName(sender.getName()) : arena.coloredName(sender);
+            teamValue = shownTeam == null ? Component.empty() : shownTeam.coloredName();
             formatKey = globalFormatKey(arena, sender);
         } else {
             plugin.getMessages().send(sender, Msg.ARENA_CHAT_DISABLED);
@@ -173,7 +232,7 @@ public class ChatEvent implements Listener {
         for (Audience recipient : recipients) {
             Player reader = (Player) recipient;
             String template = formatFor(reader, formatKey, Msg.ARENA_CHAT_FORMAT);
-            RenderContext ctx = RenderContext.about(reader, sender).arena(arena).team(team)
+            RenderContext ctx = RenderContext.about(reader, sender).arena(arena).team(shownTeam)
                     .with("player", playerValue).with("team", teamValue).with("message", bodyComponent);
             Component line = ApiEvents.chatFormat(arena, sender, reader, team, toTeam, TextRenderer.render(template, ctx));
             if (line == null) {
@@ -184,7 +243,7 @@ public class ChatEvent implements Listener {
         }
         recipients.removeAll(cancelled);
         ApiEvents.arenaChat(arena, sender, plain(body), bodyComponent, toTeam, team);
-        return new Plan(false, recipients, rendered);
+        return new Plan(false, recipients, rendered, toTeam);
     }
 
     private MessageKey globalFormatKey(IArena arena, Player sender) {
@@ -204,14 +263,14 @@ public class ChatEvent implements Listener {
 
     static Component body(Player sender, String message) {
         if (!sender.hasPermission(COLOR_PERMISSION)) return Component.text(message);
-        return TextParser.parseRestricted(message, ChatTags.resolver(Properties.ChatAllowedTags));
+        return ChatTags.parseBody(message);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onPrivateMessage(PlayerCommandPreprocessEvent event) {
-        String[] parts = event.getMessage().trim().split("\\s+");
-        if (parts.length == 0 || parts[0].length() < 2) return;
-        String command = commandName(parts[0].substring(1));
+        String[] parts = CommandLabels.parts(event.getMessage());
+        String command = CommandLabels.root(event.getMessage());
+        if (command == null) return;
         if (!PRIVATE_COMMANDS.contains(command)) return;
         Player sender = event.getPlayer();
         if (sender.hasPermission(PRIVATE_CHAT_BYPASS)) return;
@@ -226,9 +285,7 @@ public class ChatEvent implements Listener {
     }
 
     static String commandName(String label) {
-        String name = label.toLowerCase(Locale.ROOT);
-        int colon = name.indexOf(':');
-        return colon >= 0 ? name.substring(colon + 1) : name;
+        return CommandLabels.name(label);
     }
 
     static boolean privateChatBlocked(Player player) {

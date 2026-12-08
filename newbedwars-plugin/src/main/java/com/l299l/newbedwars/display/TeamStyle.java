@@ -8,12 +8,13 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.DyeColor;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 
 import java.util.Locale;
 
-public record TeamStyle(TeamColorId id, TextColor text, String gradient, NamedTextColor nameColor, String shortName, String nameTemplate) {
+public record TeamStyle(TeamColorId id, TextColor text, String gradient, NamedTextColor nameColor, String shortName, String nameTemplate, ArmorTrim trim) {
     public static TeamStyle vanilla(TeamColorId id) {
-        return new TeamStyle(id, id.vanilla(), null, id.vanilla(), null, defaultNameTemplate(id));
+        return new TeamStyle(id, id.vanilla(), null, id.vanilla(), null, defaultNameTemplate(id), null);
     }
 
     public static String defaultNameTemplate(TeamColorId id) {

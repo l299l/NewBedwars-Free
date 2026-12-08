@@ -34,6 +34,15 @@ class GamerulesTest {
     }
 
     @Test
+    void preventVoidDropsDefaultsToFalseAndCanBeSet() {
+        Gamerules g = new Gamerules();
+        assertFalse(g.PreventVoidDrops);
+        g.setGamerule("PreventVoidDrops", true);
+        assertTrue(g.PreventVoidDrops);
+        assertTrue(g.toJson().contains("\"PreventVoidDrops\":true"));
+    }
+
+    @Test
     void teamSelectionReadsConfiguredDefaults() {
         Properties.DefaultGamerules.put("TeamSelection", true);
         Properties.DefaultGamerules.put("TeamSelectionBalanced", false);

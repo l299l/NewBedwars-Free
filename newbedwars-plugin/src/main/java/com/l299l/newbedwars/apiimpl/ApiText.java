@@ -72,7 +72,7 @@ public final class ApiText implements TextService {
     static String languageOf(Player player) {
         PlayerManager pm = NewBedwars.plugin.getPlayerManager();
         PlayerProfile profile = player == null || pm == null ? null : pm.getPlayer(player.getUniqueId());
-        return profile == null || profile.language() == null ? Languages.ENGLISH : profile.language();
+        return profile == null || profile.language() == null ? Languages.defaultCode() : profile.language();
     }
 
     private static String strip(String name) {

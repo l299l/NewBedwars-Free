@@ -9,6 +9,8 @@ import com.l299l.newbedwars.arena.game.GameControlService;
 import com.l299l.newbedwars.arena.game.GameControlService.Action;
 import com.l299l.newbedwars.text.TextOut;
 
+import org.bukkit.inventory.meta.trim.ArmorTrim;
+
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
@@ -66,5 +68,15 @@ public final class ApiGameControl implements GameControl {
     @Override
     public CompletableFuture<MaintenanceResult> setUpgradeLevel(String arena, String team, String upgrade, int level, String actor) {
         return run(() -> GameControlService.setUpgradeLevel(arena, team, upgrade, level, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> setArmorTrim(String arena, String team, ArmorTrim trim, String actor) {
+        return run(() -> GameControlService.setArmorTrim(arena, team, trim, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> clearArmorTrim(String arena, String team, String actor) {
+        return run(() -> GameControlService.clearArmorTrim(arena, team, actor));
     }
 }

@@ -7,6 +7,8 @@ import com.l299l.newbedwars.arena.phases.GamePhases;
 import com.l299l.newbedwars.arena.phases.Phase;
 import com.l299l.newbedwars.arena.phases.PhaseAction;
 import com.l299l.newbedwars.common.sql.JdbcConnector;
+import com.l299l.newbedwars.api.game.ArenaCommandMode;
+import com.l299l.newbedwars.commands.CommandLabels;
 import com.l299l.newbedwars.config.ModesFile;
 import com.l299l.newbedwars.config.StorageType;
 import com.l299l.newbedwars.text.ChatTags;
@@ -21,6 +23,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -56,6 +59,8 @@ public class Properties{
     public static String DefaultLanguage;
     public static StorageType StorageType;
     public static Boolean ArenaChatEnabled;
+    public static ArenaCommandMode ArenaCommandsMode = ArenaCommandMode.OFF;
+    public static List<String> ArenaCommands = new ArrayList<>();
     public static Boolean LobbyJoinMessages = true;
     public static boolean UseClientLocale = false;
     public static boolean BareHexColors = false;
@@ -122,6 +127,7 @@ public class Properties{
         MySQLAllowPublicKeyRetrieval = get("MySQL.AllowPublicKeyRetrieval") instanceof Boolean b && b;
         Object ace = get("ArenaChatEnabled");
         ArenaChatEnabled = ace instanceof Boolean b ? b : true;
+        loadArenaCommands();
         LobbyJoinMessages = get("LobbyJoinMessages") instanceof Boolean b ? b : true;
         UseClientLocale = get("Language.UseClientLocale") instanceof Boolean b && b;
         BareHexColors = get("Text.BareHexColors") instanceof Boolean b && b;
@@ -172,6 +178,8 @@ public class Properties{
         DefaultGamerules.put("AllowSpectatingOtherTeams", dsot instanceof Boolean b ? b : true);
         Object dtcd = get("DefaultGamerules.TeamChatByDefault");
         DefaultGamerules.put("TeamChatByDefault", dtcd instanceof Boolean b ? b : false);
+        Object dpvd = get("DefaultGamerules.PreventVoidDrops");
+        DefaultGamerules.put("PreventVoidDrops", dpvd instanceof Boolean b ? b : false);
         DefaultLanguage = text("DefaultLanguage");
 
         RejoinTimeEnabled = typed("RejoinTimeLimitEnabled", Boolean.class);
@@ -350,6 +358,26 @@ public class Properties{
                 phaseList.add(new Phase(name, duration, phaseActions));
             }
             GamePhases.put(ID, new GamePhases(ID, phaseList));
+        }
+    }
+
+    private void loadArenaCommands() {
+        ArenaCommandsMode = ArenaCommandMode.OFF;
+        Object mode = get("ArenaCommands.Mode");
+        if (mode instanceof String str) {
+            try {
+                ArenaCommandsMode = ArenaCommandMode.valueOf(str.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                NewBedwars.plugin.getLogger().warning("config.yml: ArenaCommands.Mode '" + str + "' should be OFF, BLACKLIST or WHITELIST, using OFF");
+            }
+        }
+        ArenaCommands = new ArrayList<>();
+        if (get("ArenaCommands.Commands") instanceof List<?> list) {
+            for (Object entry : list) {
+                String name = CommandLabels.name(String.valueOf(entry).trim());
+                if (name.startsWith("/")) name = name.substring(1);
+                if (!name.isEmpty()) ArenaCommands.add(name);
+            }
         }
     }
 

@@ -18,6 +18,11 @@
 #  NameColor  - a named colour (no hex) used for the scoreboard team colour (glowing outline, name tag name).
 #               Empty = the standard colour.
 #
+#  Trim       - optional armour trim for the team's armour in games (not in the waiting lobby). Both fields must be set.
+#                Pattern  - a trim pattern: silence, coast, eye, dune, wild, ... (or namespace:key). Empty = no trim.
+#                Material - a trim material: gold, diamond, amethyst, redstone, ... (or namespace:key).
+#               One field empty, or an unknown value, means no trim and a warning in the console.
+#
 #  Keys: WHITE, LIGHT_GRAY, GRAY, BLACK, RED, ORANGE, YELLOW, LIME, GREEN, CYAN, LIGHT_BLUE, BLUE, PURPLE, PINK.
 # =====================================================
 
@@ -28,81 +33,123 @@ Teams:
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   LIGHT_GRAY:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   GRAY:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   BLACK:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   RED:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   ORANGE:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   YELLOW:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   LIME:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   GREEN:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   CYAN:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   LIGHT_BLUE:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   BLUE:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   PURPLE:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
   PINK:
     Name: ""
     Short: ""
     Color: ""
     Gradient: ""
     NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""

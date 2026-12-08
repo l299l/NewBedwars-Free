@@ -202,7 +202,7 @@ public final class TeamSelectorManager implements Listener {
     private void sendPicked(List<Player> group, Team team) {
         for (Player member : group) {
             NewBedwars.plugin.getMessages().send(member, Msg.TEAM_SELECTOR_PICKED,
-                    RenderContext.of(member).with("team", team.colored(team.getDisplayName())));
+                    RenderContext.of(member).with("team", team.coloredName()));
             updateItem(member, team.getArena());
         }
     }

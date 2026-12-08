@@ -1,3 +1,9 @@
+# Upgrade and trap prices. Each entry is the list of levels a team can buy, in order:
+# the first entry is the price of level 1, the second of level 2 and so on.
+# currency: IRON, GOLD, DIAMOND or EMERALD (DefaultCurrency when left out).
+# A shorter list means fewer levels; an empty list means the upgrade can not be bought.
+# An upgrade GUI file in data/guis/ can override prices for arenas that use it with its own
+# "UpgradePrices:" section in the same format.
 DefaultCurrency: DIAMOND
 
 Upgrades:

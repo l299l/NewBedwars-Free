@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -129,5 +130,53 @@ class LobbyBossBarTest {
             PapiText.disable();
             Properties.ServerName = saved;
         }
+    }
+
+    @Test
+    void worldChangeSyncsTheSinglePlayerAtOnce() {
+        YamlConfiguration conf = new YamlConfiguration();
+        conf.set("BossBars.MainLobby.Enabled", true);
+        conf.set("BossBars.MainLobby.Texts", List.of("Hi"));
+        conf.set("BossBars.MainLobby.Action", "NONE");
+        World lobbyWorld = mock(World.class);
+        World arenaWorld = mock(World.class);
+        Player p = player("p", lobbyWorld);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
+             MockedStatic<ApiEvents> events = mockStatic(ApiEvents.class);
+             MockedStatic<ArenaRegistry> registry = mockStatic(ArenaRegistry.class)) {
+            BukkitScheduler scheduler = mock(BukkitScheduler.class);
+            when(scheduler.runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong())).thenReturn(mock(BukkitTask.class));
+            bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
+            PluginManager pm = mock(PluginManager.class);
+            bukkit.when(Bukkit::getPluginManager).thenReturn(pm);
+            bukkit.when(Bukkit::getOnlinePlayers).thenAnswer(inv -> List.of(p));
+            registry.when(() -> ArenaRegistry.byWorld(lobbyWorld)).thenReturn(null);
+            registry.when(() -> ArenaRegistry.byWorld(arenaWorld)).thenReturn(mock(IArena.class));
+            events.when(() -> ApiEvents.bossBarUpdate(any(), any(), any(), any(), any(), any())).thenReturn(null);
+
+            BossBarManager manager = new BossBarManager(conf);
+            manager.syncLobbyBossBar(p);
+            manager.loadBossBars();
+            manager.startLobbyBossBar();
+
+            manager.syncLobbyBossBar(p);
+            verify(p, times(1)).showBossBar(any(BossBar.class));
+
+            when(p.getWorld()).thenReturn(arenaWorld);
+            manager.syncLobbyBossBar(p);
+            verify(p).hideBossBar(any(BossBar.class));
+
+            when(p.getWorld()).thenReturn(lobbyWorld);
+            manager.syncLobbyBossBar(p);
+            verify(p, times(2)).showBossBar(any(BossBar.class));
+        }
+    }
+
+    @Test
+    void singlePlayerSyncIsSafeWithoutALobbyBar() {
+        Player p = player("p", mock(World.class));
+        BossBarManager manager = new BossBarManager(new YamlConfiguration());
+        manager.syncLobbyBossBar(p);
+        verify(p, never()).showBossBar(any(BossBar.class));
     }
 }

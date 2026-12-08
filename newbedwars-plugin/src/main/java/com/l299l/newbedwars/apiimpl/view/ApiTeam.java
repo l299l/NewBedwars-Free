@@ -10,10 +10,12 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public final class ApiTeam implements TeamView {
     private final Team team;
@@ -91,6 +93,11 @@ public final class ApiTeam implements TeamView {
         } catch (IllegalArgumentException e) {
             return 0;
         }
+    }
+
+    @Override
+    public Optional<ArmorTrim> getArmorTrim() {
+        return Optional.ofNullable(team.getArmorTrim());
     }
 
     @Override

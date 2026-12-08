@@ -574,6 +574,7 @@ public final class ArenaMaintenanceService {
             arenaWorld.setAutoSave(false);
             if (!Bukkit.unloadWorld(arenaWorld, false)) return done(Code.FAILED, Msg.ARENA_DELETE_FAILED, name, null);
         }
+        arena.discardDisplay();
         ArenaRegistry.unregister(name, arenaWorld);
         claim(name);
 

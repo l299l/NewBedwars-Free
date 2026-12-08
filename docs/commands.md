@@ -19,13 +19,13 @@ Commands depend on where you are: outside any arena (lobby), inside a game or sp
 | `/bw spectate <arena>` | lobby | Join a running arena as a spectator |
 | `/bw team [team\|random]` | game (waiting) | Open the team menu, pick a team (name, any case) or clear your pick with `random`. Needs the gamerule `TeamSelection`; only while the arena is waiting or starting, not for spectators |
 | `/bw lobby` | lobby, game | Leave the arena and return to the lobby |
-| `/bw lang <en\|pl\|de\|es\|fr\|ru>` | lobby, game | Change your language |
+| `/bw lang [language]` | lobby, game | Change your language, or list the installed languages (any file in `language/` is a language, 2.9-beta) |
 | `/bw help [page]` | lobby, game | Show the commands you can use |
 | `/bw stats [player]` | lobby | Show a player's stats |
 | `/bw profile [player]` | lobby | Open a player's profile GUI (also fast-buy customization) |
 | `/bw leaderboard [wins\|kills\|beds\|fk]` | lobby | Top 10 players by a stat |
 | `/lobby` | anywhere | Shortcut for `/bw lobby` |
-| `/lang <en\|pl\|de\|es\|fr\|ru>` | anywhere | Shortcut for `/bw lang` |
+| `/lang [language]` | anywhere | Shortcut for `/bw lang` |
 
 ## Party commands
 
@@ -91,7 +91,7 @@ Available outside arenas to players with the permission shown.
 | `/bw reload` | `newbedwars.bw.admin` | Save arenas, send everyone to the lobby and reload the configuration. Parties are disbanded. Refused while an arena map is being reset |
 | `/bw update [check\|download]` **(2.7-beta)** | `newbedwars.bw.update` | Look for a new NewBedwars version on Modrinth/GitHub; `download` saves it (checksum verified) to `plugins/update/`, installed on the next restart |
 | `/bw game <start\|forcestart\|stop\|forcestop\|nextPhase>` | `newbedwars.bw.managegame` | Manage the running game you are in or spectating (start, stop, skip a phase) |
-| `/bw game broadcast <message>` | `newbedwars.bw.managegame` | Send a highlighted message (`&` colours allowed) to everyone in your arena. **Available from 2.7-beta** |
+| `/bw game broadcast <message>` | `newbedwars.bw.managegame` | Send a highlighted message (colours and allowed formatting only; no clickable or hover text) to everyone in your arena. **Available from 2.7-beta** |
 
 `/bw join <group>` joins the fullest waiting arena of a group, so players gather in one lobby. When a game in a grouped arena ends, everyone still there gets a vote item (`MapVote.Item` in `config.yml`, slot 1 by default) and votes for the next map among the group's other waiting arenas with room for everyone. When `AfterGameWatchTime` is up, everyone joins the waiting lobby of the map with the most votes (ties and no votes pick randomly; parties stay together). If no map is free, everyone goes to the lobby. Turn voting off for one arena with the gamerule `MapVote`.
 
@@ -212,7 +212,8 @@ Parent permissions grant their children. Everything not marked `true` defaults t
 | `newbedwars.panel.manage` | op | `/nbwpanel` (web panel addon: status and panel accounts) |
 | `newbedwars.bw.group` | op | All `/bw group ...` commands (grants `group.create` / `.delete` / `.add` / `.remove` / `.list` / `.info` / `.setitem`; each one alone allows only that `/bw group <sub>`) |
 | `newbedwars.bw.bypass` | op | Bypass setup-mode restrictions (for example entering setup worlds) |
-| `newbedwars.chat.color` | op | Use `&` colour codes in arena and team chat messages (others have them stripped) |
+| `newbedwars.commands.bypass` **(2.9-beta)** | op | Use commands that the `ArenaCommands` setting blocks inside arenas |
+| `newbedwars.chat.color` | op | Use `&` colour codes and the allowed formatting tags (`ChatAllowedTags`) in arena and team chat messages (without it the text is shown literally) |
 
 ### Player
 

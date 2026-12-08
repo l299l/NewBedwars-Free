@@ -116,6 +116,7 @@ public class Updater extends PluginFiles {
                 List<String> ignored = conf != null && conf.contains("CustomItemsNames")
                         ? Collections.singletonList("CustomItemsNames") : Collections.emptyList();
                 update(resource, file, ignored);
+                restoreDroppedKeys(file, conf, bundledConf(resource));
             }
             if (!lang.equals(Languages.ENGLISH)) fillMissingTexts(lang, file, previous);
             conf = bundled ? loadOrDefault(file, resource) : YamlConfiguration.loadConfiguration(file);
@@ -238,12 +239,23 @@ public class Updater extends PluginFiles {
     }
 
     private void restoreDroppedKeys(File file, FileConfiguration before) {
+        restoreDroppedKeys(file, before, null);
+    }
+
+    private void restoreDroppedKeys(File file, FileConfiguration before, FileConfiguration bundled) {
         if (before == null) return;
         try {
             FileConfiguration after = YamlConfiguration.loadConfiguration(file);
             boolean changed = false;
+            if (bundled != null) {
+                for (Map.Entry<String, String> moved : RemovedLanguageKeys.migrations(before, bundled, after).entrySet()) {
+                    after.set(moved.getKey(), moved.getValue());
+                    changed = true;
+                }
+            }
             for (String path : before.getKeys(true)) {
                 if (after.contains(path)) continue;
+                if (bundled != null && RemovedLanguageKeys.isRemoved(path)) continue;
                 Object value = before.get(path);
                 if (value instanceof ConfigurationSection section && !section.getKeys(false).isEmpty()) continue;
                 after.set(path, value instanceof ConfigurationSection ? new LinkedHashMap<String, Object>() : value);

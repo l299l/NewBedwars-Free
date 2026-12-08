@@ -22,9 +22,7 @@ public final class ErrorOnce {
     }
 
     public static void report(Logger log, String what, Throwable e) {
-        StackTraceElement[] trace = e.getStackTrace();
-        String origin = trace.length == 0 ? "" : trace[0].toString();
-        String key = what + "|" + e.getClass().getName() + "|" + e.getMessage() + "|" + origin;
+        String key = what + "|" + e.getClass().getName();
         if (SEEN.add(key) && log != null) {
             log.log(Level.SEVERE, "Error in " + what + " (further identical errors are not logged)", e);
         }

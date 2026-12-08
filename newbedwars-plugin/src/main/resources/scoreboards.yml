@@ -1,47 +1,46 @@
 # =====================================================
-#  NewBedwars — Scoreboard Configuration
+#  NewBedwars - Scoreboards
+#
+#  Each entry under Scoreboards is one sidebar. The shipped ones are WaitingScoreboard, InGameScoreboard and
+#  EndingScoreboard. Which scoreboard an arena shows can be changed per mode: Scoreboards (Waiting, InGame, Ending)
+#  in modes.yml. In the lobby (Lobby.Scoreboard in tablists.yml) the arena placeholders are empty and the /teams/ line
+#  is left out.
+#
+#  Enabled      - true/false, turns the scoreboard on or off
+#  Title        - the title. Accepts {lang:Key} and {anim:name}.
+#  TitleEffect  - NONE | RAINBOW | GOING_CHANGING | PULSING | RAINBOW_PULSING
+#  HideNumbers  - true hides the red score numbers on the right (also when the key is missing); false shows them
+#  Lines        - the lines from top to bottom, at most 15 are shown
+#
+#  Texts accept & colours, &#RRGGBB, MiniMessage tags like <gradient:red:blue> and PlaceholderAPI (%...%).
+#
+#  Special line syntax:
+#    {lang:Key}   - (or /lang:Key/) replaced by that message key (ScoreboardLine* in en.yml, pl.yml, ...) in the
+#                   viewer's language, before the other placeholders and colours. Works in the title and the lines.
+#                   Existing files keep their own texts.
+#    {anim:name}  - a frame of the animation 'name' from animations.yml (title and lines)
+#    {right}      - splits a line: text on the left, the part after {right} on the right edge (shown in place of
+#                   the number), e.g. '&7Kills{right}&e/player.stats.kills/'
+#    ?            - a line that starts with ? is left out while one of its placeholders is empty,
+#                   e.g. '?&7Party: /party_leader/'
 #
 #  Placeholders:
-#    /datetime/                 — current date & time
-#    /map/                      — arena name
-#    /players/                  — player count
-#    /maxplayers/               — max players
-#    /status/                   — arena status
-#    /servername/               — server name (from config.yml)
-#    /server/                   — network mode: this server's name in the proxy (Network.ServerId);
+#    /datetime/                 - current date & time
+#    /map/                      - arena name
+#    /players/                  - player count
+#    /maxplayers/               - max players
+#    /status/                   - arena status
+#    /servername/               - server name (from config.yml)
+#    /server/                   - network mode: this server's name in the proxy (Network.ServerId);
 #                                 a line with /server/ is left out on a single server
-#    /phase/                    — NEXT game phase name (same as /nextPhase/); /currentPhase/ is the current one
-#    /phaseTime/                — time remaining in phase
-#    /teams/                    — team list (in-game)
-#    /bed/                      — bed status icon
-#    /yourteam/                 — player's own team indicator
-#    /player.stats.kills/       — player kill count
-#    /player.stats.final_kills/ — player final kill count
-#    /player.stats.beds_broken/ — player beds broken count
-#
-#  {lang:Key} (or /lang:Key/) in a line or the title is replaced by that message key (en.yml, pl.yml, ...)
-#  in the viewer's language, before the other placeholders and colours. The shipped lines use keys
-#  (ScoreboardLine*). Existing files keep their own texts.
-#
-#  TitleEffect: NONE | RAINBOW | GOING_CHANGING | PULSING | RAINBOW_PULSING
-#
-#  Texts accept & colours, &#RRGGBB, <gradient:red:blue> style MiniMessage tags and PlaceholderAPI (%...%).
-#
-#  Per scoreboard options:
-#    HideNumbers: true   - hides the red score numbers on the right (true when the key is missing);
-#                          false shows them like before
-#
-#  Line options:
-#    {right}             - splits a line: text on the left, the part after {right} on the right edge
-#                          (shown in place of the number), e.g. '&7Kills{right}&e/player.stats.kills/'
-#    ?                   - a line that starts with ? is left out while one of its placeholders is empty,
-#                          e.g. '?&7Party: /party_leader/'
-#    {anim:name}         - a frame of the animation 'name' from animations.yml (title and lines)
-#
-#  At most 15 lines are shown. In the lobby (Lobby.Scoreboard in tablists.yml) the arena placeholders are empty and
-#  the /teams/ line is left out.
-#
-#  Which scoreboard an arena shows can be changed per mode: Scoreboards (Waiting, InGame, Ending) in modes.yml.
+#    /phase/                    - NEXT game phase name (same as /nextPhase/); /currentPhase/ is the current one
+#    /phaseTime/                - time remaining in phase
+#    /teams/                    - team list (in-game)
+#    /bed/                      - bed status icon
+#    /yourteam/                 - player's own team indicator
+#    /player.stats.kills/       - player kill count
+#    /player.stats.final_kills/ - player final kill count
+#    /player.stats.beds_broken/ - player beds broken count
 # =====================================================
 
 Scoreboards:

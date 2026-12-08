@@ -16,6 +16,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +42,7 @@ public class Team {
     private TeamShop teamShop;
     private TeamUpgrades teamUpgrades;
     private boolean isAlive;
+    private ArmorTrim trimOverride;
 
     private Generator generator;
 
@@ -76,6 +79,7 @@ public class Team {
         new ArrayList<>(players).forEach(this::removePlayer);
         players.clear();
         isAlive = false;
+        trimOverride = null;
         if (teamBed != null) teamBed.destroy();
         if (teamShop != null) teamShop.stop();
         if (teamUpgrades != null) teamUpgrades.stop();
@@ -248,7 +252,35 @@ public class Team {
     }
 
     public Component coloredName() {
-        return style().name(getDisplayName());
+        return coloredName(getDisplayName());
+    }
+
+    public Component coloredName(String name) {
+        return style().name(name);
+    }
+
+    public ArmorTrim getArmorTrim() {
+        return trimOverride != null ? trimOverride : style().trim();
+    }
+
+    public void setArmorTrimOverride(ArmorTrim trim) {
+        trimOverride = trim;
+        refreshWornTrim();
+    }
+
+    public void clearArmorTrimOverride() {
+        trimOverride = null;
+        refreshWornTrim();
+    }
+
+    private void refreshWornTrim() {
+        ArmorTrim trim = getArmorTrim();
+        for (Player player : new ArrayList<>(players)) {
+            if (!player.isOnline() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) continue;
+            ItemStack[] worn = player.getInventory().getArmorContents();
+            ArmorContents.trim(worn, trim);
+            player.getInventory().setArmorContents(worn);
+        }
     }
 
     public TeamStyle style() {

@@ -131,6 +131,10 @@ public class BossBarManager {
         active.clear();
     }
 
+    public void forgetPlayer(Player player) {
+        if (lobbyBossBar != null) lobbyBossBar.removePlayer(player);
+    }
+
     public void startLobbyBossBar() {
         stopLobbyBossBar();
         if (Properties.NetworkMode == NetworkMode.GAME) return;
@@ -157,12 +161,19 @@ public class BossBarManager {
 
     private void syncLobbyBossBar() {
         List<Player> shown = lobbyBossBar.getPlayers();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            boolean inLobby = ArenaRegistry.byWorld(player.getWorld()) == null;
-            boolean has = shown.contains(player);
-            if (inLobby && !has) lobbyBossBar.addPlayer(player);
-            else if (!inLobby && has) lobbyBossBar.removePlayer(player);
-        }
+        for (Player player : Bukkit.getOnlinePlayers()) syncLobbyBossBar(player, shown);
+    }
+
+    public void syncLobbyBossBar(Player player) {
+        if (lobbyBossBar == null || player == null || Properties.NetworkMode == NetworkMode.GAME) return;
+        syncLobbyBossBar(player, lobbyBossBar.getPlayers());
+    }
+
+    private void syncLobbyBossBar(Player player, List<Player> shown) {
+        boolean inLobby = ArenaRegistry.byWorld(player.getWorld()) == null;
+        boolean has = shown.contains(player);
+        if (inLobby && !has) lobbyBossBar.addPlayer(player);
+        else if (!inLobby && has) lobbyBossBar.removePlayer(player);
     }
 
     static RenderContext context(IArena arena, Player viewer) {

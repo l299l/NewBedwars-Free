@@ -41,6 +41,9 @@ The [MiniMessage documentation](https://docs.advntr.dev/minimessage/format.html)
 | `Text.BareHexColors` | `false` | `true` = a plain `#RRGGBB` is a colour too. Off by default so texts like `#1` stay text |
 | `Text.MiniMessageInPlaceholders` | `true` | `false` = PlaceholderAPI results only understand `&` codes and hex colours, not MiniMessage tags |
 
+!!! warning "PlaceholderAPI results are read as MiniMessage"
+    With `Text.MiniMessageInPlaceholders: true`, the output of a placeholder is read as MiniMessage, including `<click>` and `<hover>`. Don't put placeholders whose value players control (nicknames, display names set by players) into texts, or set the option to `false`.
+
 Text that a player writes (chat messages, names of renamed items and so on) is never read as a format, except chat messages of players with `newbedwars.chat.color` (see [Chat](#chat)). Player names are shown as they are, so a name can't recolour a message.
 
 ### Message channels
@@ -138,6 +141,7 @@ New installs default to Squads. Existing servers keep their own values (`Default
 | `TeamSelection` | `false` | Players in the waiting lobby get an item and `/bw team` to pick their team; players who don't pick are placed automatically at the start ([Team selector](#team-selector)) |
 | `TeamSelectionBalanced` | `true` | A team can only be picked while it is one of the least picked teams (keeps teams even); `false` = any team with a free slot |
 | `AllowSpectatingOtherTeams` | `true` | `true` = players waiting to respawn (their bed is still alive) can watch every team with the spectator compass; `false` = only their own team. Eliminated players and `/bw spectate` spectators can always watch everyone |
+| `PreventVoidDrops` **(2.9-beta)** | `false` | `true` = items dropped by players in a running game are cancelled (silently) while there is no solid block below them down to the void level |
 | `TeamChatByDefault` | `false` | `true` = normal chat goes to your team only and `!message` to everyone in the arena (the opposite of the default). Players without a team (waiting lobby, spectators) always chat with everyone |
 | `TeamSelectionPartyLeader` | `true` | With `AllowParties`: only the party leader picks and the whole party joins that team; `false` = every member picks on their own |
 
@@ -161,8 +165,24 @@ New installs default to Squads. Existing servers keep their own values (`Default
 | Setting | Default | Meaning |
 |---|---|---|
 | `ArenaChatEnabled` | `true` | `false` = players in arenas can't chat at all. The gamerules `AllowTeamChat` and `AllowGlobalChat` also apply. Start a message with `!` to send it to your team only |
+| `ArenaCommands` **(2.9-beta)** | `Mode: OFF`, `Commands: []` | Command restriction for players in arenas (waiting, starting, playing, ending; players and spectators, not in setup mode). `Mode`: `OFF`, `BLACKLIST` (listed commands blocked) or `WHITELIST` (everything not listed blocked). `Commands` are names without `/`, e.g. `[spawn, home, tpa]`; aliases and `plugin:command` forms of a listed command match too. NewBedwars' own commands, `newbedwars.bw.admin` and `newbedwars.commands.bypass` are never blocked. `plugin:command` is resolved with its full label, so `otherplugin:party` is not treated as a NewBedwars command. Commands registered by NewBedwars addons under `/bw` are always allowed; commands of other plugins (e.g. `/nbwpanel`) are blocked in `WHITELIST` mode unless listed. Not covered: `/execute run ...` and commands run by other plugins' own listeners or the console. Vanilla aliases are separate commands: listing `msg` does not block `/tell` or `/w`, so list each of them (`[msg, tell, w]`). Message: `CommandBlockedInArena` |
 | `LobbyJoinMessages` | `true` | `false` = no "<player> joined/left the game" message for players outside arenas (the vanilla one is always hidden). The texts are `PlayerJoinedServer` / `PlayerLeftServer` in the language files; `/player/`, `{player}` and PlaceholderAPI placeholders work in them |
 | `TablistIsolationEnabled` | `true` | Every arena has its own tab list: players in an arena only see that arena's players, and lobby players don't see arena players |
+
+### Blocked commands and private messages
+
+`ArenaCommands` and the gamerule `AllowPrivateChat` are two separate checks. A command is blocked when either of them blocks it, and the player gets one message.
+
+| | `AllowPrivateChat: false` (gamerule) | `ArenaCommands` (`config.yml`) |
+|---|---|---|
+| Set for | each arena (`DefaultGamerules` for new arenas) | all arenas |
+| Commands | private messages only: `/msg`, `/tell`, `/w`, `/whisper`, `/m`, `/t`, `/pm`, `/r`, `/reply` and the EssentialsX variants (built in, nothing to list) | the commands you list (`BLACKLIST`) or all but those (`WHITELIST`) |
+| When | while the game is running | while the arena is waiting, counting down, running or ending |
+| Who | both ways: players and spectators of the game can't send private messages, and nobody can send one to them | players and spectators in the arena typing the command |
+| Exempt | `newbedwars.bw.admin` | `newbedwars.bw.admin`, `newbedwars.commands.bypass`, NewBedwars' own commands |
+| Message | `PrivateChatDisabled` | `CommandBlockedInArena` |
+
+To stop private messages during games, use `AllowPrivateChat: false`: it also covers messages from the lobby and needs no alias list. Use `ArenaCommands` for other commands such as `/spawn`, `/home` or `/tpa`.
 
 ### Chat
 
@@ -328,6 +348,7 @@ An empty value means the standard look of the team: its normal text colour and t
 | `Color` | The text colour: a name such as `red` or `dark_blue`, or `#RRGGBB`; empty = the standard colour |
 | `Gradient` | Optional gradient for the team's name, e.g. `"<gradient:#1E3A8A:#3B82F6>"`; empty = a solid `Color` |
 | `NameColor` | One of the 16 named colours, used where the game allows only those (glowing outline, the name above the head); empty = the standard colour |
+| `Trim` **(2.9-beta)** | Optional armour trim for the team's armour during games (not in the waiting lobby). `Pattern` (`silence`, `coast`, `eye`, ... or `namespace:key`) and `Material` (`gold`, `diamond`, `amethyst`, ...) must both be set; both empty = no trim. One empty or an unknown value = no trim and a console warning. Applies to every piece the team gets: start, respawn, rejoin and bought armour |
 
 ```yaml
 Teams:
@@ -336,6 +357,9 @@ Teams:
     Color: "#1E3A8A"
     Gradient: "<gradient:#1E3A8A:#3B82F6>"
     NameColor: blue
+    Trim:
+      Pattern: coast
+      Material: gold
 ```
 
 The name a team shows in the game is still its display name (`/bw setTeamDisplayName`) or the name given in `/bw createTeam`; `Name` is used by `{teamGlobalName}`. Team placeholders: [placeholders](placeholders.md).

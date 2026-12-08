@@ -82,6 +82,10 @@ public class NScoreboard {
 
     public void update() {
         if (killed) return;
+        if (!player.isOnline()) {
+            kill();
+            return;
+        }
         List<SidebarRow> rows = scoreboardManager.render(name, arena, player);
         if (rows == null) {
             kill();

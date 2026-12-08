@@ -76,6 +76,7 @@ public final class ArenaInfo {
         map.put("TeamSelectionPartyLeader", g.TeamSelectionPartyLeader);
         map.put("AllowSpectatingOtherTeams", g.AllowSpectatingOtherTeams);
         map.put("TeamChatByDefault", g.TeamChatByDefault);
+        map.put("PreventVoidDrops", g.PreventVoidDrops);
         return map;
     }
 

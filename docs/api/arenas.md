@@ -28,6 +28,8 @@ editor.removeTeam("Blue");
 
 > [!NOTE]
 > Since 2.9-beta a team color is one of the 16 vanilla colors, given by name (`"RED"`, `"LIGHT_PURPLE"`, ...): `TeamView.getColorId()` and `TeamEditor.setColorId`. What players actually see comes from `teams.yml` (any hex colour, a gradient, a short name): read it with `TeamView.getTextColor()`, `getDisplayNameComponent()` and `getShortName()`. `getColor()` (`ChatColor`) still returns the vanilla colour and is deprecated.
+>
+> Since 2.9-beta `TeamView.getArmorTrim()` returns the effective armor trim of the team (the `GameControl` override, else the `Trim` of its colour in `teams.yml`).
 
 A team keeps the name it was created with (`getName()`): the arena file, commands and upgrades use it. When your addon gives teams other colors, set a display name too, so players don't see a lime team called "Red". Chat, titles, the scoreboard, NPC names and `%newbedwars_team%` show the display name.
 
@@ -97,6 +99,8 @@ api.getMaintenance().backup("castle").thenAccept(result -> {
 | `broadcast(arena, actor, message)` | sends `message` (`&` colours, 1 to 256 characters, `INVALID_NAME` otherwise) to all players and spectators of the arena | |
 | `destroyBed(arena, team, actor)` **(2.8-beta)** | destroys the team's bed as if an enemy broke it (`BedBreakEvent` with a null breaker, can be cancelled: `FAILED`); `ALREADY_DONE` when the bed is gone | no game runs |
 | `eliminateTeam(arena, team, actor)` **(2.8-beta)** | destroys the bed, makes the team's players spectators and runs the win check (the game ends when one team is left); `ALREADY_DONE` when the team is out | no game runs |
+| `setArmorTrim(arena, team, trim, actor)` **(2.9-beta)** | gives the team an armor trim (`org.bukkit.inventory.meta.trim.ArmorTrim`) instead of the `Trim` of its colour in `teams.yml`; worn and later given armour of living players gets it at once. Lasts until `clearArmorTrim` or the arena resets (`teams.yml` is not changed); a `null` trim is `INVALID_NAME` | no game runs |
+| `clearArmorTrim(arena, team, actor)` **(2.9-beta)** | removes that override: back to the `teams.yml` trim (or none) | no game runs |
 | `setUpgradeLevel(arena, team, upgrade, level, actor)` **(2.8-beta)** | sets a team upgrade or the number of a trap for free; raising applies each level like a purchase, only traps can be lowered (`INVALID_NAME` otherwise and for a level above the upgrade's maximum, `NOT_FOUND` for an unknown upgrade). `TeamUpgradeEvent` is not fired | no game runs |
 
 Team names are matched without case; an unknown team is `NOT_FOUND`. All return `CompletableFuture<MaintenanceResult>` like [arena maintenance](#arena-maintenance) (`NOT_FOUND` for an unknown arena), can be called from any thread and run on the server thread.

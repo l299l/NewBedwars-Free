@@ -125,9 +125,9 @@ public final class Languages {
         if (locale == null) return null;
         String language = locale.getLanguage().toLowerCase(Locale.ROOT);
         if (language.isEmpty()) return null;
-        if (codes.contains(language)) return language;
         String tag = locale.toString().toLowerCase(Locale.ROOT);
-        return codes.contains(tag) ? tag : null;
+        if (codes.contains(tag)) return tag;
+        return codes.contains(language) ? language : null;
     }
 
     public static String initialFor(Locale locale) {

@@ -225,7 +225,7 @@ public class Messages {
 
     private String playerLanguage(Player p) {
         PlayerProfile profile = NewBedwars.plugin.getPlayerManager().getPlayer(p.getName());
-        if (profile == null || profile.language() == null) return Languages.ENGLISH;
+        if (profile == null || profile.language() == null) return Languages.defaultCode();
         String code = profile.language();
         return Languages.exists(code) ? code : Languages.defaultCode();
     }

@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.game;
 
 import com.l299l.newbedwars.api.maintenance.MaintenanceResult;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -67,4 +68,23 @@ public interface GameControl {
      * @since 2.8-beta
      */
     CompletableFuture<MaintenanceResult> setUpgradeLevel(String arena, String team, String upgrade, int level, String actor);
+
+    /**
+     * Gives a team an armor trim in a running game, replacing the {@code Trim} of its color in
+     * {@code teams.yml}. The armor the team's living players wear gets it at once, and so does every piece
+     * they receive later (respawn, purchase). The override lasts until {@link #clearArmorTrim} or until the
+     * arena resets; {@code teams.yml} is not changed.
+     *
+     * @param trim the trim to apply; {@code null} completes with {@link MaintenanceResult.Code#INVALID_NAME}
+     * @since 2.9-beta
+     */
+    CompletableFuture<MaintenanceResult> setArmorTrim(String arena, String team, ArmorTrim trim, String actor);
+
+    /**
+     * Removes the override of {@link #setArmorTrim}: the team goes back to the {@code Trim} of its color in
+     * {@code teams.yml} (or to no trim). The worn armor is updated at once.
+     *
+     * @since 2.9-beta
+     */
+    CompletableFuture<MaintenanceResult> clearArmorTrim(String arena, String team, String actor);
 }

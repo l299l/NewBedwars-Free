@@ -14,7 +14,7 @@ To build it, run `mvn package` in the example folder (the NewBedwars API comes f
 
 ## Project setup
 
-`pom.xml`: the JitPack repository and the API as a `provided` dependency, because NewBedwars supplies the classes at runtime. Never shade the API into your jar. The example compiles against Paper 1.17.1, the oldest supported version; see [Getting started](index.md#setup).
+`pom.xml`: the JitPack repository and the API as a `provided` dependency, because NewBedwars supplies the classes at runtime. Never shade the API into your jar. The example compiles against Paper 1.21.4 (the oldest supported version) and Java 21; see [Getting started](index.md#setup).
 
 ```xml
     <repositories>
@@ -44,7 +44,7 @@ To build it, run `mvn package` in the example folder (the NewBedwars API comes f
 name: NewBedwarsEventLogger
 version: 1.0
 main: com.example.nbwlogger.EventLoggerPlugin
-api-version: "1.17"
+api-version: "1.21"
 depend: [NewBedwars]
 description: Logs every NewBedwars API event for testing.
 commands:

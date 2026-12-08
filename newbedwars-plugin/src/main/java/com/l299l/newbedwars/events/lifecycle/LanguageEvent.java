@@ -19,9 +19,10 @@ public class LanguageEvent implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         plugin.getPlayerManager().identify(event.getPlayer().getUniqueId(), event.getPlayer().getName());
         PlayerProfile profile = plugin.getPlayerManager().getPlayer(event.getPlayer().getUniqueId());
-        String language = profile == null ? null : profile.language();
-        if (!event.getPlayer().hasPlayedBefore() || language == null) {
+        if (profile == null) {
             plugin.getPlayerManager().addPlayer(event.getPlayer(), Languages.initialFor(event.getPlayer().locale()));
+        } else if (profile.language() == null) {
+            plugin.getPlayerManager().updatePlayerLanguage(event.getPlayer().getName(), Languages.initialFor(event.getPlayer().locale()));
         }
     }
 }

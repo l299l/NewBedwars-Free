@@ -7,7 +7,9 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
+import com.l299l.newbedwars.bossbar.BossBarManager;
 import com.l299l.newbedwars.config.Messages;
+import com.l299l.newbedwars.scoreboard.ScoreboardManager;
 import com.l299l.newbedwars.player.LobbyService;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -124,6 +126,17 @@ class ConnectionListenerTest {
     void quitFindsTheArenaWhateverTheCurrentWorld() {
         listener.onLeave(quit());
         verify(arena).leave(player, LeaveReason.DISCONNECT);
+    }
+
+    @Test
+    void quitDropsTheLobbySidebarAndLobbyBossBarViewer() {
+        ScoreboardManager boards = mock(ScoreboardManager.class);
+        BossBarManager bars = mock(BossBarManager.class);
+        when(plugin.getScoreboardManager()).thenReturn(boards);
+        when(plugin.getBossBarManager()).thenReturn(bars);
+        listener.onLeave(quit());
+        verify(boards).dropLobby(player);
+        verify(bars).forgetPlayer(player);
     }
 
     @Test

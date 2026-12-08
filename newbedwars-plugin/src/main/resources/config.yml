@@ -10,7 +10,7 @@
 # Docs: https://l299l.github.io/NewBedwars-Free/
 
 
-# ----- General ------------------------------------
+# ----- General -------------------------------------------
 
 # Shown on scoreboards and boss bars (/servername/, /server_name/).
 ServerName: "&6&lExample&f&lServer.com"
@@ -19,43 +19,72 @@ ServerName: "&6&lExample&f&lServer.com"
 # Bundled: en, pl, de, es, fr, ru. A copy of en.yml with a new name (e.g. it.yml) and a LanguageName is a new language.
 DefaultLanguage: en
 
+# Language detection.
+Language:
+  # false = players keep the language they chose (or DefaultLanguage).
+  # true  = a player who has no stored language yet gets the language of their Minecraft client
+  #         (de_de -> de) when a file for it exists in the language folder, else DefaultLanguage.
+  UseClientLocale: false
+
+# Text formatting.
+Text:
+  # true = a bare #RRGGBB in any text is a colour too (off by default so "#1" and similar stay plain text).
+  BareHexColors: false
+  # true = placeholders from PlaceholderAPI may return MiniMessage tags (<gradient:...>, <hover:...>).
+  # false = their output only understands & codes and hex colours.
+  MiniMessageInPlaceholders: true
+
 # How times are shown on scoreboards, tab lists and placeholders:
 # DEFAULT = 5m 0s / 45s, CLOCK = 05:00 / 00:45.
 TimeFormat: DEFAULT
 
 
-# ----- Arena defaults -----------------------------
+# ----- Arena defaults and gamerules ----------------------
 # Used for new arenas. Every arena can change them in setup mode.
+# Game phases (GamePhases) and modes (Modes) are in modes.yml.
 
+# Minimum players to start the countdown, and maximum players per team.
 DefaultMinPlayers: 4
 DefaultMaxInTeam: 4
 # Seconds of countdown in the waiting lobby.
 DefaultWaitingTime: 20
 # Seconds a dead player waits before respawning.
 DefaultRespawnTime: 5
+# GUI IDs (file names in data/guis/) of the team shop and the team upgrades menu.
 DefaultTeamShopGui: exampleShop
 DefaultTeamUpgradeGui: exampleUpgrade
-# Built-in modes: Solo, Doubles, Squads, Rush, Duels (generators/<Mode>.yml and modes.yml).
-# DefaultGenerators and the Default phases are the old pre-2.8 values, kept for existing arenas (deprecated).
+# ID of a generator file in generators/ (Solo, Doubles, Squads, Rush, Duels or your own).
 DefaultGeneratorConfig: Squads
 # ID of a phase list from GamePhases in modes.yml.
 DefaultGamePhase: Squads
 
+# Starting sword every player receives (a shop item ID from data/items.yml).
+BasicSword: WoodenSword
 
-# ----- Default gamerules --------------------------
-# Apply to all arenas unless an arena overrides them (/bw gamerule).
+# Give players a full set of team-coloured armor at game start.
+FullArmor: false
 
+# Gamerules apply to all arenas unless an arena overrides them (/bw gamerule).
 DefaultGamerules:
+  # true = players are shuffled into teams; false = teams are filled in join order.
   RandomTeams: true
+  # Parties join together and are kept in one team.
   AllowParties: true
+  # Players can spectate running games.
   AllowSpectators: true
+  # Team chat (messages starting with !).
   AllowTeamChat: true
+  # Chat with everyone in the arena.
   AllowGlobalChat: true
+  # false = blocks /msg, /tell, /w, /r (and EssentialsX variants) from and to players and spectators of a running game.
   AllowPrivateChat: true
+  # true = team members can hurt each other.
   AllowTeamDamage: false
+  # true = bought swords are kept after death; false = back to the starting sword.
   MakeSwordsPermanent: false
   # true: pickaxe, axe and shears are kept after death; false: they are lost on respawn.
   MakeToolsPermanent: true
+  # true = a team can have more than one iron golem at a time.
   AllowMultipleGolems: false
   # When all players would end up in a single team (e.g. one big party), true splits the
   # party over other teams so the game can start; false keeps waiting for more players.
@@ -74,15 +103,12 @@ DefaultGamerules:
   # false: normal chat goes to the whole arena and a message starting with ! to your team only.
   # true: the other way round (normal chat to your team, ! to the whole arena). Players without a team always chat with everyone.
   TeamChatByDefault: false
+  # true: items dropped by players in a running game are cancelled while there is no solid block below them down to the void
+  # (stops players throwing items into the void).
+  PreventVoidDrops: false
 
 
-# ----- Gameplay -----------------------------------
-
-# Starting sword every player receives (a shop item ID from data/items.yml).
-BasicSword: WoodenSword
-
-# Give players a full set of team-coloured armor at game start.
-FullArmor: false
+# ----- Gameplay ------------------------------------------
 
 # Players who disconnect can come back with /bw rejoin.
 RejoinTimeLimitEnabled: true
@@ -117,39 +143,7 @@ TntParticlesEnabled: true
 # Seconds an iron golem bought in the shop stays alive.
 IronGolemLifetime: 120
 
-
-# ----- Chat and tab list --------------------------
-
-# false = players inside arenas can not send chat messages at all.
-# The arena gamerules AllowTeamChat and AllowGlobalChat are also respected.
-# Start a message with ! to send it to your team only (e.g. !hello team); the gamerule TeamChatByDefault reverses this.
-ArenaChatEnabled: true
-
-# Players outside arenas (the lobby) see "<player> joined/left the game" when someone joins or leaves the server.
-# The vanilla join/leave messages are always hidden. false = no such message at all.
-# The texts are PlayerJoinedServer and PlayerLeftServer in the language files: /player/ and {player} are the
-# player's name, and PlaceholderAPI placeholders (e.g. %vault_prefix%) are filled in for that player.
-LobbyJoinMessages: true
-
-
-# true = every arena has its own tab list: players in an arena only see the players of that arena,
-# and lobby players don't see arena players either.
-TablistIsolationEnabled: true
-
-# Custom tab list (header, footer and player names), layouts are in tablists.yml.
-# Enabled: false = the plugin never touches the tab list header, footer or player names.
-# Layout used by arenas that don't have their own (/bw setTablist or the Tablist key of a mode).
-Tablist:
-  Enabled: true
-DefaultTablist: Default
-
-
-# ----- Game phases and modes ----------------------
-# Game phases (GamePhases) and modes (Modes) are in modes.yml.
-
-
-# ----- Ender Dragons ------------------------------
-# Spawned by ENDER_DRAGON_START for every team with the Dragon Buff upgrade.
+# Ender dragons: spawned by the ENDER_DRAGON_START phase action for every team with the Dragon Buff upgrade.
 
 # Blocks above the team spawn where the dragons are summoned.
 DragonSpawnHeight: 10
@@ -183,29 +177,108 @@ Dragon:
   FireballSpeed: 1.0
 
 
-# ----- Map voting ---------------------------------
-# Arenas can be put into groups (/bw group). When a game in a grouped arena ends, everyone still there gets a
+# ----- Chat and commands ---------------------------------
+
+# false = players inside arenas can not send chat messages at all.
+# The arena gamerules AllowTeamChat and AllowGlobalChat are also respected.
+# Start a message with ! to send it to your team only (e.g. !hello team); the gamerule TeamChatByDefault reverses this.
+ArenaChatEnabled: true
+
+# Which commands players in arenas (waiting, starting, playing, ending; players and spectators) may use.
+# Players with newbedwars.bw.admin or newbedwars.commands.bypass and NewBedwars' own commands are never blocked.
+# Private messages (/msg, /tell, ...) are controlled by the gamerule AllowPrivateChat instead.
+ArenaCommands:
+  # OFF, BLACKLIST (listed commands are blocked) or WHITELIST (only listed commands work).
+  Mode: "OFF"
+  # e.g. [spawn, home, tpa]; aliases and plugin:command forms of a listed command match too.
+  Commands: []
+
+# Players outside arenas (the lobby) see "<player> joined/left the game" when someone joins or leaves the server.
+# The vanilla join/leave messages are always hidden. false = no such message at all.
+# The texts are PlayerJoinedServer and PlayerLeftServer in the language files: /player/ and {player} are the
+# player's name, and PlaceholderAPI placeholders (e.g. %vault_prefix%) are filled in for that player.
+LobbyJoinMessages: true
+
+# Colours and tags in player chat messages.
+Chat:
+  # MiniMessage tags that players with the permission newbedwars.chat.color may use in their chat messages.
+  # Allowed names: color, gradient, rainbow, transition, decorations, bold, italic, underlined, strikethrough,
+  # obfuscated, reset. & codes and &#RRGGBB are always usable with the permission.
+  # Click, hover, insertion, selector, nbt, keybind and translatable tags are never possible for players.
+  AllowedTags:
+    - color
+    - gradient
+    - rainbow
+    - decorations
+    - reset
+
+LobbyChat:
+  # false = chat outside arenas is left alone (other chat plugins format it).
+  # true  = NewBedwars formats it with the LobbyChatFormat text of the language files.
+  Enabled: false
+
+
+# ----- Tab list ------------------------------------------
+
+# true = every arena has its own tab list: players in an arena only see the players of that arena,
+# and lobby players don't see arena players either.
+TablistIsolationEnabled: true
+
+# Custom tab list (header, footer and player names); layouts are in tablists.yml.
+Tablist:
+  # false = the plugin never touches the tab list header, footer or player names.
+  Enabled: true
+# Layout used by arenas that don't have their own (/bw setTablist or the Tablist key of a mode).
+DefaultTablist: Default
+
+
+# ----- Lobby features ------------------------------------
+
+# Map voting: arenas can be put into groups (/bw group). When a game in a grouped arena ends, everyone still there gets a
 # vote item and votes for the next map among the group's other free arenas during AfterGameWatchTime.
 # When the time is up, everyone joins the waiting lobby of the map with most votes (a tie or no votes picks
 # randomly). If no arena of the group is free, everyone goes to the lobby as usual.
-
 MapVote:
   Item:
     # Hotbar slot and material of the vote item. Slots 0, 4 and 8 hold spectator items, so they fall back to 2.
     Slot: 1
     Material: PAPER
 
-
-# ----- Team selector ------------------------------
-# Team selector item given in the waiting lobby when the TeamSelection gamerule is on. Slot 0-7 (slot 8 is the leave item).
-
+# Team selector: item given in the waiting lobby when the TeamSelection gamerule is on. Slot 0-7 (slot 8 is the leave item).
 TeamSelector:
   Item:
     Slot: 0
     Material: WHITE_WOOL
 
+# Join NPCs: lobby NPCs that join a game when clicked. Make one with Citizens (/npc create, /npc select)
+# and attach it with /bw npc set <GROUP|ARENA|SELECTOR> [target],
+# or without Citizens: /bw npc create <entityType> <action> [target].
+JoinNpc:
+  # How often (seconds) the holograms above the NPCs are updated.
+  UpdateSeconds: 2
+  # Also run the action on a left click (right click always works).
+  LeftClick: false
+  # Hologram lines per action (empty list = no hologram). Placeholders: /group/, /arena/, /playing/,
+  # /waiting/, /arenas_free/, /players/, /max/, /status/
+  Hologram:
+    # Move the hologram up (positive) or down (negative), e.g. -0.3 when the NPC name is hidden.
+    Offset: 0.0
+    GROUP:
+      - "&b&l/group/"
+      - "&7Playing: &f/playing/ &8| &7Waiting: &f/waiting/"
+      - "&eClick to play!"
+    ARENA:
+      - "&b&l/arena/"
+      - "&7Players: &f/players/&7/&f/max/ &8| &7/status/"
+      - "&eClick to join!"
+    SELECTOR:
+      - "&b&lBedWars"
+      - "&7Playing: &f/playing/ &8| &7Free arenas: &f/arenas_free/"
+      - "&eClick to choose an arena!"
 
-# ----- Maps and backups ---------------------------
+
+# ----- Maps, rollback and backups ------------------------
+
 # The map of every arena is stored as a pristine template in plugins/NewBedwars/data/maps/<arena>/template.
 # After each game the arena world is replaced by a fresh copy of that template, so a crash or
 # an accidental save can never damage the map. Edit the map in setup mode, then use /bw save.
@@ -232,10 +305,7 @@ Backups:
   # How many automatic arena file / map backups are kept per arena.
   Keep: 5
 
-
-# ----- Automatic arena setup ----------------------
-# /bw startAutomaticSetup scans the built map around you for beds, generator blocks and marker signs.
-
+# Automatic arena setup: /bw startAutomaticSetup scans the built map around you for beds, generator blocks and marker signs.
 AutomaticSetup:
   # Scan radius in blocks when none is given, and the largest radius that is allowed.
   DefaultRadius: 150
@@ -248,36 +318,8 @@ AutomaticSetup:
   BaseAbove: 15
 
 
-# ----- Join NPCs ----------------------------------
-# Lobby NPCs that join a game when clicked. Make one with Citizens (/npc create, /npc select)
-# and attach it with /bw npc set <GROUP|ARENA|SELECTOR> [target],
-# or without Citizens: /bw npc create <entityType> <action> [target].
+# ----- Storage, MySQL and leaderboards -------------------
 
-JoinNpc:
-  # How often (seconds) the holograms above the NPCs are updated.
-  UpdateSeconds: 2
-  # Also run the action on a left click (right click always works).
-  LeftClick: false
-  # Hologram lines per action (empty list = no hologram). Placeholders: /group/, /arena/, /playing/,
-  # /waiting/, /arenas_free/, /players/, /max/, /status/
-  Hologram:
-    # Move the hologram up (positive) or down (negative), e.g. -0.3 when the NPC name is hidden.
-    Offset: 0.0
-    GROUP:
-      - "&b&l/group/"
-      - "&7Playing: &f/playing/ &8| &7Waiting: &f/waiting/"
-      - "&eClick to play!"
-    ARENA:
-      - "&b&l/arena/"
-      - "&7Players: &f/players/&7/&f/max/ &8| &7/status/"
-      - "&eClick to join!"
-    SELECTOR:
-      - "&b&lBedWars"
-      - "&7Playing: &f/playing/ &8| &7Free arenas: &f/arenas_free/"
-      - "&eClick to choose an arena!"
-
-
-# ----- Storage ------------------------------------
 # Where player data (language, quick buy) and stats are kept.
 # JSON  = files in plugins/NewBedwars/data (default, one server).
 # MYSQL = the MySQL/MariaDB database below. Use MYSQL on every server of a network so stats are shared.
@@ -299,35 +341,19 @@ MySQL:
   # Only needed for MySQL 8 accounts with caching_sha2_password on a connection without SSL. Less secure.
   AllowPublicKeyRetrieval: false
 
-# ----- Leaderboards -------------------------------
 # PlaceholderAPI: %newbedwars_top_<stat>_<position>_name% and %newbedwars_top_<stat>_<position>_value%
 # (stat: wins, kills, final_kills or beds; position 1-10), for example in a hologram plugin.
 # How often these placeholders are refreshed, in seconds (at least 5).
 Leaderboards:
   RefreshSeconds: 60
 
-# ----- Updates ------------------------------------
-# NewBedwars looks for new versions on Modrinth (and GitHub as a fallback). Nothing about your server is sent.
 
-Updates:
-  # false = never contact Modrinth/GitHub (also disables /bw update).
-  Check: true
-  # Tell the console and admins (permission newbedwars.update.notify, one chat line on join) about a new version.
-  Notify: true
-  # true = download a new version (checksum verified) into plugins/update/; it is installed on the next restart.
-  AutoDownload: false
-  # Which versions to offer: RELEASE, BETA (releases and betas) or ALPHA (everything).
-  Channel: BETA
-  # Hours between checks.
-  CheckIntervalHours: 12
+# ----- Network mode (Velocity) ---------------------------
 
-
-# ----- Network mode (Velocity) -------------------
 # NONE  = single server (default, nothing below is used).
 # GAME  = this server hosts arenas; players come from the proxy and go back to a lobby server.
 # LOBBY = this server has no arenas; /bw join, the arena selector and join NPCs send players to game servers.
 # Needs the NewBedwars-Proxy plugin on Velocity. See docs/network.md.
-
 Network:
   Mode: NONE
   # The name of THIS server in the Velocity config (velocity.toml [servers]).
@@ -355,34 +381,17 @@ Network:
     HeartbeatSeconds: 5
 
 
-# ----- Text, language and chat (2.9) --------------
+# ----- Updates -------------------------------------------
 
-Language:
-  # false = players keep the language they chose (or DefaultLanguage).
-  # true  = a player who has no stored language yet gets the language of their Minecraft client
-  #         (de_de -> de) when a file for it exists in the language folder, else DefaultLanguage.
-  UseClientLocale: false
-
-Text:
-  # true = a bare #RRGGBB in any text is a colour too (off by default so "#1" and similar stay plain text).
-  BareHexColors: false
-  # true = placeholders from PlaceholderAPI may return MiniMessage tags (<gradient:...>, <hover:...>).
-  # false = their output only understands & codes and hex colours.
-  MiniMessageInPlaceholders: true
-
-Chat:
-  # MiniMessage tags that players with the permission newbedwars.chat.color may use in their chat messages.
-  # Allowed names: color, gradient, rainbow, transition, decorations, bold, italic, underlined, strikethrough,
-  # obfuscated, reset. & codes and &#RRGGBB are always usable with the permission.
-  # Click, hover, insertion, selector, nbt, keybind and translatable tags are never possible for players.
-  AllowedTags:
-    - color
-    - gradient
-    - rainbow
-    - decorations
-    - reset
-
-LobbyChat:
-  # false = chat outside arenas is left alone (other chat plugins format it).
-  # true  = NewBedwars formats it with the LobbyChatFormat text of the language files.
-  Enabled: false
+# NewBedwars looks for new versions on Modrinth (and GitHub as a fallback). Nothing about your server is sent.
+Updates:
+  # false = never contact Modrinth/GitHub (also disables /bw update).
+  Check: true
+  # Tell the console and admins (permission newbedwars.update.notify, one chat line on join) about a new version.
+  Notify: true
+  # true = download a new version (checksum verified) into plugins/update/; it is installed on the next restart.
+  AutoDownload: false
+  # Which versions to offer: RELEASE, BETA (releases and betas) or ALPHA (everything).
+  Channel: BETA
+  # Hours between checks.
+  CheckIntervalHours: 12

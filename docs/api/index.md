@@ -10,6 +10,8 @@ Everything in the `com.l299l.newbedwars.api` package and its subpackages (`view`
 > - `TeamView`: `getTextColor()`, `getColorId()`, `getDisplayNameComponent()` and `getShortName()`; `getColor()` (`ChatColor`) is deprecated. `TeamEditor.setColorId` and `ArenaEditor.createTeam(name, colorId)` replace the `ChatColor` variants.
 > - `ModeInfo.scoreboards()`: the `Scoreboards` of a mode in `modes.yml`.
 > - `ArenaChatEvent.getMessageComponent()`.
+> - [Armor trims](arenas.md): `TeamView.getArmorTrim()`, `GameControl.setArmorTrim` / `clearArmorTrim` (per team, until the arena resets).
+> - [Blocked commands](data-and-events.md): `getArenaCommandMode()`, `getArenaCommands()` and `isCommandBlocked(Player, String)` for the `ArenaCommands` list.
 
 > [!IMPORTANT]
 > **New in 2.8-beta:**
@@ -58,9 +60,9 @@ From the first stable release (**3.0.0**) NewBedwars uses `MAJOR.MINOR.PATCH` ve
 - **Interfaces you implement** (`AddonCommand`, `ShopLogic`, `PhaseActionHandler`, `UpgradeDefinition.Effect`) only get new methods with a default implementation. All other interfaces (`ArenaView`, `ShopEditor`, ...) are implemented by NewBedwars and can get new methods in any minor release, so don't implement them yourself.
 - **Enums can get new values** in a minor release (for example a new `CommandContext` or `StatType`). Give every `switch` over an API enum a `default` branch.
 - **Not covered:** everything outside `com.l299l.newbedwars.api`, and behaviour that a bug fix corrects.
-- **2.9-beta needs Java 21 and Paper 1.21.4 or newer**; the API module is compiled for Java 21 and uses Paper API types (`Component`, `TextColor`). Addons for 2.8-beta and older keep working on 2.9-beta when they run on Paper 1.21.4 or newer.
-- **Deprecated in 2.9-beta** (they keep working and are not marked for removal yet): `TeamView.getColor()`, `TeamEditor.setColor(ChatColor)` and `ArenaEditor.createTeam(String, ChatColor)`; use the colour id and `TextColor` variants.
-- **Before 3.0.0** (the 2.x-beta versions) the API could still change between releases. Two deprecated members will be removed in 3.0.0: `ShopGui.closeOnTransaction` (always `false`) and `CommandContext.SETUP_BUILDING` (use `SETUP_AUTOMATIC`).
+- **2.9-beta needs Java 21 and Paper 1.21.4 or newer**; the API module is compiled for Java 21 and uses Paper API types (`Component`, `TextColor`). Addons for 2.8-beta and older keep working on 2.9-beta when they run on Paper 1.21.4 or newer. When you recompile a 2.8 addon against 2.9-beta, a call like `event.setHeader(null)` or `bar.setText(null)` is ambiguous because every `String` setter now has a `Component` overload; write `(String) null` or `Component.empty()`.
+- **Deprecated in 2.9-beta** (they keep working and will be removed in 3.0.0): `TeamView.getColor()`, `TeamEditor.setColor(ChatColor)` and `ArenaEditor.createTeam(String, ChatColor)`; use the colour id and `TextColor` variants.
+- **Before 3.0.0** (the 2.x-beta versions) the API could still change between releases. Besides the three 2.9-beta deprecations above, two more members will be removed in 3.0.0: `ShopGui.closeOnTransaction` (always `false`) and `CommandContext.SETUP_BUILDING` (use `SETUP_AUTOMATIC`).
 
 ### API version
 
@@ -75,7 +77,7 @@ if (api.getApiVersion() >= 2) {
 | API version | NewBedwars |
 |---|---|
 | 1 | 2.8-beta |
-| 2 | 2.9-beta: Components, `TextService`, name tags, `ChatFormatEvent`, `TablistSortEvent`, team color ids |
+| 2 | 2.9-beta: Components, `TextService`, name tags, `ChatFormatEvent`, `TablistSortEvent`, team color ids, armor trims, blocked command list |
 
 `getApiVersion()` itself exists from 2.8-beta. To support older versions, catch `NoSuchMethodError` or compare `api.getVersion()`.
 

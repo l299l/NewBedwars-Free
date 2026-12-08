@@ -13,6 +13,9 @@ public final class Msg {
     public static final MessageKey ADMIN_ELIMINATED_TEAM = new MessageKey("AdminEliminatedTeam");
     public static final MessageKey ADMIN_FORCED_START = new MessageKey("AdminForcedStart");
     public static final MessageKey ADMIN_HAVE_BYPASS = new MessageKey("AdminHaveBypass");
+    public static final MessageKey ADMIN_ARMOR_TRIM_INVALID = new MessageKey("AdminArmorTrimInvalid");
+    public static final MessageKey ADMIN_CLEARED_ARMOR_TRIM = new MessageKey("AdminClearedArmorTrim");
+    public static final MessageKey ADMIN_SET_ARMOR_TRIM = new MessageKey("AdminSetArmorTrim");
     public static final MessageKey ADMIN_SET_UPGRADE = new MessageKey("AdminSetUpgrade");
     public static final MessageKey ADMIN_STOPPED_GAME = new MessageKey("AdminStoppedGame");
     public static final MessageKey ADMIN_TEAM_ALREADY_OUT = new MessageKey("AdminTeamAlreadyOut");
@@ -35,6 +38,7 @@ public final class Msg {
     public static final MessageKey ARENA_CANT_BE_DISABLED = new MessageKey("ArenaCantBeDisabled");
     public static final MessageKey ARENA_CANT_BE_ENABLED = new MessageKey("ArenaCantBeEnabled");
     public static final MessageKey ARENA_CHAT_DISABLED = new MessageKey("ArenaChatDisabled");
+    public static final MessageKey CHAT_FAILED = new MessageKey("ChatFailed");
     public static final MessageKey ARENA_CHAT_FORMAT = new MessageKey("ArenaChatFormat");
     public static final MessageKey ARENA_CREATED = new MessageKey("ArenaCreated");
     public static final MessageKey ARENA_DELETED = new MessageKey("ArenaDeleted");
@@ -395,6 +399,11 @@ public final class Msg {
     public static final MessageKey NO_ARENA_TO_REJOIN = new MessageKey("NoArenaToRejoin");
     public static final MessageKey NO_LORE = new MessageKey("NoLore");
     public static final MessageKey NO_PERMISSION = new MessageKey("NoPermission");
+    public static final MessageKey UNKNOWN_SUBCOMMAND = new MessageKey("UnknownSubcommand");
+    public static final MessageKey COMMAND_ONLY_OUTSIDE_ARENA = new MessageKey("CommandOnlyOutsideArena");
+    public static final MessageKey COMMAND_ONLY_IN_ARENA = new MessageKey("CommandOnlyInArena");
+    public static final MessageKey COMMAND_ONLY_IN_SETUP = new MessageKey("CommandOnlyInSetup");
+    public static final MessageKey COMMAND_NOT_AVAILABLE_HERE = new MessageKey("CommandNotAvailableHere");
     public static final MessageKey NO_PERMISSIONS = new MessageKey("NoPermissions");
     public static final MessageKey NPC_CITIZENS_MISSING = new MessageKey("NpcCitizensMissing");
     public static final MessageKey NPC_CLEARED = new MessageKey("NpcCleared");
@@ -465,6 +474,7 @@ public final class Msg {
     public static final MessageKey PLAYER_NOT_ONLINE = new MessageKey("PlayerNotOnline");
     public static final MessageKey PORTABLE_TOWER_PROTECTED_AREA = new MessageKey("PortableTowerProtectedArea");
     public static final MessageKey PRIVATE_CHAT_DISABLED = new MessageKey("PrivateChatDisabled");
+    public static final MessageKey COMMAND_BLOCKED_IN_ARENA = new MessageKey("CommandBlockedInArena");
     public static final MessageKey QUICK_VOID_Y_SET = new MessageKey("QuickVoidYSet");
     public static final MessageKey REGENERATION_DISABLED = new MessageKey("RegenerationDisabled");
     public static final MessageKey REJOINED = new MessageKey("Rejoined");
@@ -811,6 +821,7 @@ public final class Msg {
     public static final MessageKey INFO_RULE_TEAM_SELECTION_PARTY_LEADER = new MessageKey("Info-Rule-TeamSelectionPartyLeader");
     public static final MessageKey INFO_RULE_ALLOW_SPECTATING_OTHER_TEAMS = new MessageKey("Info-Rule-AllowSpectatingOtherTeams");
     public static final MessageKey INFO_RULE_TEAM_CHAT_BY_DEFAULT = new MessageKey("Info-Rule-TeamChatByDefault");
+    public static final MessageKey INFO_RULE_PREVENT_VOID_DROPS = new MessageKey("Info-Rule-PreventVoidDrops");
 
     public static final MessageKey TEAM_NAME_BLACK = new MessageKey("TeamName-BLACK");
     public static final MessageKey TEAM_NAME_DARK_BLUE = new MessageKey("TeamName-DARK_BLUE");

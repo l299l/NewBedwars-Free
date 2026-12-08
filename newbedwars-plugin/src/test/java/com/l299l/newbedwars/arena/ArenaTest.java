@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.arena;
 
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.events.LeaveReason;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
@@ -13,12 +16,15 @@ import com.l299l.newbedwars.arena.player.PlayerStateResetter;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.IronGolemLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.SilverfishLogic;
 import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.bossbar.BossBarManager;
+import com.l299l.newbedwars.bossbar.ManagedBossBar;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.config.data.DataManager;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.gui.GUIManager;
 import com.l299l.newbedwars.player.LobbyService;
 import com.l299l.newbedwars.player.PlayerManager;
+import com.l299l.newbedwars.scoreboard.NScoreboard;
 import com.l299l.newbedwars.scoreboard.ScoreboardManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
@@ -174,6 +180,8 @@ class ArenaTest {
         when(team.isAlive()).thenReturn(alive);
         when(team.getPlayers()).thenReturn(new ArrayList<>(List.of(members)));
         when(team.colored(anyString())).thenAnswer(inv -> inv.getArgument(0));
+        when(team.coloredName(anyString())).thenAnswer(inv -> Component.text((String) inv.getArgument(0), NamedTextColor.GREEN));
+        when(team.coloredName()).thenReturn(Component.text(name, NamedTextColor.GREEN));
         return team;
     }
 
@@ -215,6 +223,20 @@ class ArenaTest {
 
         verify(playerManager).addGameResult(any(), eq("Alice"), eq(aliceGp), eq(true));
         verify(playerManager).addGameResult(any(), eq("Bob"), eq(bobGp), eq(true));
+    }
+
+    @Test
+    void coloredNameIsLiteralTextWithTheTeamColorAndNoLegacyCodes() throws Exception {
+        Player evil = player("<red>x", world);
+        Team red = team("Red", true, evil);
+        map("teams").put("Red", red);
+        join(evil, red);
+
+        Component name = arena.coloredName(evil);
+
+        assertEquals("<red>x", PlainTextComponentSerializer.plainText().serialize(name));
+        assertEquals(NamedTextColor.GREEN, name.color());
+        assertFalse(PlainTextComponentSerializer.plainText().serialize(name).contains("\u00a7"));
     }
 
     @Test
@@ -748,5 +770,27 @@ class ArenaTest {
         arena.setGeneratorsLeveling(leveling);
         assertEquals("quick", arena.getGamePhasesId());
         assertEquals("fast", arena.getGeneratorsLevelingId());
+    }
+
+    @Test
+    void discardDisplayRemovesTheWaitingBossBarAndScoreboards() throws Exception {
+        BossBarManager bars = mock(BossBarManager.class);
+        ManagedBossBar bar = mock(ManagedBossBar.class);
+        when(plugin.getBossBarManager()).thenReturn(bars);
+        Field f = Arena.class.getDeclaredField("arenaBossBar");
+        f.setAccessible(true);
+        f.set(arena, bar);
+        NScoreboard board = mock(NScoreboard.class);
+        Map<UUID, NScoreboard> boards = map("scoreboards");
+        boards.put(UUID.randomUUID(), board);
+
+        arena.discardDisplay();
+
+        verify(bars).removeBossBar(bar);
+        verify(board).kill();
+        assertTrue(boards.isEmpty());
+        assertNull(f.get(arena));
+        arena.discardDisplay();
+        verify(bars, times(1)).removeBossBar(bar);
     }
 }

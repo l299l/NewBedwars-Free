@@ -49,6 +49,7 @@ public class ArenaDataManager {
             world.setAutoSave(false);
             if (!Bukkit.unloadWorld(world, false)) return null;
         }
+        old.discardDisplay();
         ArenaRegistry.unregister(name, world);
         return worldName;
     }

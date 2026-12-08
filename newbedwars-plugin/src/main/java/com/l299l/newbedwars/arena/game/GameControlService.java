@@ -11,7 +11,8 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService;
 import com.l299l.newbedwars.arena.team.Team;
 import net.kyori.adventure.text.Component;
-import com.l299l.newbedwars.text.TextParser;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
+import com.l299l.newbedwars.text.ChatTags;
 import com.l299l.newbedwars.world.template.ArenaResetPipeline;
 
 import java.util.LinkedHashMap;
@@ -158,6 +159,21 @@ public final class GameControlService {
         });
     }
 
+    public static Outcome setArmorTrim(String arenaName, String teamName, ArmorTrim trim, String actor) {
+        return teamAction(arenaName, teamName, (arena, team) -> {
+            if (trim == null) return outcome(Code.INVALID_NAME, Msg.ADMIN_ARMOR_TRIM_INVALID, arena.getArenaName(), teamValues(team, actor));
+            team.setArmorTrimOverride(trim);
+            return outcome(Code.OK, Msg.ADMIN_SET_ARMOR_TRIM, arena.getArenaName(), teamValues(team, actor));
+        });
+    }
+
+    public static Outcome clearArmorTrim(String arenaName, String teamName, String actor) {
+        return teamAction(arenaName, teamName, (arena, team) -> {
+            team.clearArmorTrimOverride();
+            return outcome(Code.OK, Msg.ADMIN_CLEARED_ARMOR_TRIM, arena.getArenaName(), teamValues(team, actor));
+        });
+    }
+
     public static Outcome broadcast(String arenaName, String actor, String message) {
         IArena arena = arenaName == null ? null : ArenaRegistry.find(arenaName);
         if (arena == null) return outcome(Code.NOT_FOUND, Msg.ARENA_NOT_EXISTS, arenaName, Map.of("arenaname", Component.text(String.valueOf(arenaName))));
@@ -172,8 +188,9 @@ public final class GameControlService {
         }
         Map<String, Component> replacements = new LinkedHashMap<>();
         replacements.put("admin", Component.text(actor == null ? "" : actor));
-        replacements.put("message", TextParser.parse(text));
-        arena.broadcast(Msg.ADMIN_BROADCAST, viewer -> RenderContext.named(viewer, actor).withText("admin", actor == null ? "" : actor).with("message", text));
+        Component body = ChatTags.parseBody(text);
+        replacements.put("message", body);
+        arena.broadcast(Msg.ADMIN_BROADCAST, viewer -> RenderContext.named(viewer, actor).withText("admin", actor == null ? "" : actor).with("message", body));
         return outcome(Code.OK, Msg.ADMIN_BROADCAST, arena.getArenaName(), replacements);
     }
 }

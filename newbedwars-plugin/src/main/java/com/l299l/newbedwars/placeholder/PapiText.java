@@ -1,11 +1,16 @@
 package com.l299l.newbedwars.placeholder;
 
+import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.text.HexColors;
 import org.bukkit.entity.Player;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiFunction;
+import java.util.logging.Level;
 
 public final class PapiText {
+    private static final Set<String> REPORTED = ConcurrentHashMap.newKeySet();
     private static volatile BiFunction<Player, String, String> resolver;
 
     private PapiText() {
@@ -43,6 +48,7 @@ public final class PapiText {
             String out = current.apply(player, raw);
             return out == null ? raw : out;
         } catch (RuntimeException | LinkageError e) {
+            report(raw, e);
             return raw;
         }
     }
@@ -55,7 +61,27 @@ public final class PapiText {
             String out = current.apply(player, text);
             return out == null ? text : HexColors.translateAmpersand(HexColors.translate(out));
         } catch (RuntimeException | LinkageError e) {
+            report(text, e);
             return text;
         }
+    }
+
+    private static void report(String text, Throwable error) {
+        String key = identifier(text);
+        if (!REPORTED.add(key)) return;
+        NewBedwars plugin = NewBedwars.plugin;
+        if (plugin == null) return;
+        plugin.getLogger().log(Level.WARNING, "PlaceholderAPI failed to expand " + key
+                + " (further errors for it are not logged)", error);
+    }
+
+    static String identifier(String text) {
+        int start = text.indexOf('%');
+        int end = start < 0 ? -1 : text.indexOf('%', start + 1);
+        return end > start ? text.substring(start, end + 1) : text.length() > 40 ? text.substring(0, 40) : text;
+    }
+
+    static void resetReported() {
+        REPORTED.clear();
     }
 }

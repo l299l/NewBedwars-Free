@@ -6,9 +6,11 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 import org.bukkit.plugin.Plugin;
 
 import java.util.List;
+import java.util.Optional;
 
 /** A team of an arena. */
 public interface TeamView {
@@ -86,6 +88,17 @@ public interface TeamView {
      */
     default Location getBed() {
         return null;
+    }
+
+    /**
+     * The armor trim the team's armor gets in a game: the one set with
+     * {@link com.l299l.newbedwars.api.game.GameControl#setArmorTrim} while it lasts, otherwise the {@code Trim} of
+     * the team's color in {@code teams.yml}. Empty when the team gets no trim.
+     *
+     * @since 2.9-beta
+     */
+    default Optional<ArmorTrim> getArmorTrim() {
+        return Optional.empty();
     }
 
     /** The bought level of an upgrade or trap, 0 when it isn't bought or doesn't exist. */

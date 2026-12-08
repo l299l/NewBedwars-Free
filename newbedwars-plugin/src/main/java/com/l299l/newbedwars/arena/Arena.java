@@ -616,7 +616,7 @@ public class Arena implements IArena {
         GamePlayer leavingPlayer = players.get(player.getUniqueId());
         if (leavingPlayer == null) return;
         leavingPlayer.cancelRespawnTask();
-        final String playerName = coloredName(player);
+        final Component playerName = coloredName(player);
         if (gameStatus == GameStatus.playing) {
             leaveRunningGame(player, leavingPlayer, playerName);
         } else {
@@ -624,7 +624,7 @@ public class Arena implements IArena {
         }
     }
 
-    private void leaveRunningGame(Player player, GamePlayer leavingPlayer, String playerName) {
+    private void leaveRunningGame(Player player, GamePlayer leavingPlayer, Component playerName) {
         forfeited.add(player.getUniqueId());
         leavingPlayer.getTeam().removePlayer(player);
         if (checkWin()) {
@@ -632,14 +632,14 @@ public class Arena implements IArena {
             return;
         }
         if (Properties.RejoinTimeEnabled && leavingPlayer.getTeam().isAlive()) {
-            broadcast(Msg.PLAYER_LEFT_ARENA_GAME, viewer -> RenderContext.about(viewer, player).withText("player", playerName).withText("players", Integer.toString(players.size() - 1)).withText("maxplayers", Integer.toString(getMaxPlayers())));
+            broadcast(Msg.PLAYER_LEFT_ARENA_GAME, viewer -> RenderContext.about(viewer, player).with("player", playerName).withText("players", Integer.toString(players.size() - 1)).withText("maxplayers", Integer.toString(getMaxPlayers())));
             rejoin.schedule(player.getUniqueId(), 20L * 60 * Properties.RejoinTime, () -> {
                 retire(player.getUniqueId());
                 NewBedwars.plugin.getMessages().send(player, Msg.REJOIN_TIME_OVER);
             });
         } else {
             retire(player.getUniqueId());
-            broadcast(Msg.PLAYER_LEFT_ARENA_GAME, viewer -> RenderContext.about(viewer, player).withText("player", playerName).withText("players", Integer.toString(players.size())).withText("maxplayers", Integer.toString(getMaxPlayers())));
+            broadcast(Msg.PLAYER_LEFT_ARENA_GAME, viewer -> RenderContext.about(viewer, player).with("player", playerName).withText("players", Integer.toString(players.size())).withText("maxplayers", Integer.toString(getMaxPlayers())));
         }
     }
 
@@ -650,15 +650,14 @@ public class Arena implements IArena {
     }
 
     private void finishLeave(Player player, GamePlayer leavingPlayer) {
-        final String playerName = leavingPlayer.getTeam() != null
-                ? leavingPlayer.getTeam().colored(player.getName()) : player.getName();
+        final Component playerName = coloredName(player);
         if (leavingPlayer.getTeam() != null) leavingPlayer.getTeam().removePlayer(player);
         players.remove(player.getUniqueId());
         if (!teamPicks.isEmpty()) {
             TeamSelectorManager.refresh(this);
             TeamSelectorManager.refreshTablists(this);
         }
-        if (gameStatus != GameStatus.restarting) broadcast(Msg.PLAYER_LEFT_ARENA, viewer -> RenderContext.about(viewer, player).withText("player", playerName).withText("players", Integer.toString(players.size())).withText("maxplayers", Integer.toString(getMaxPlayers())));
+        if (gameStatus != GameStatus.restarting) broadcast(Msg.PLAYER_LEFT_ARENA, viewer -> RenderContext.about(viewer, player).with("player", playerName).withText("players", Integer.toString(players.size())).withText("maxplayers", Integer.toString(getMaxPlayers())));
         if (gameStatus == GameStatus.starting && (players.size() < minPlayers || !hasEnoughTeams())) {
             cancelStart();
         }
@@ -1244,7 +1243,7 @@ public class Arena implements IArena {
         if (!team.getTeamBed().isAlive()) return false;
         team.getTeamBed().destroy();
         clearBedBlocks(team.getTeamBed().getLocation());
-        broadcast(Msg.BED_DESTROYED_NO_BREAKER, viewer -> RenderContext.of(viewer).with("team", team.colored(team.getDisplayName())));
+        broadcast(Msg.BED_DESTROYED_NO_BREAKER, viewer -> RenderContext.of(viewer).with("team", team.coloredName()));
         for (Player member : new ArrayList<>(team.getPlayers())) {
             sendTitle(member, Msg.BED_DESTROYED_TITLE, Msg.BED_DESTROYED_SUBTITLE, RenderContext::of, 10, 40, 10);
         }
@@ -1268,7 +1267,7 @@ public class Arena implements IArena {
         }
         team.eliminate();
         TeamSelectorManager.refreshTablists(this);
-        broadcast(Msg.TEAM_ELIMINATED_BROADCAST, viewer -> RenderContext.of(viewer).with("team", team.colored(team.getDisplayName())));
+        broadcast(Msg.TEAM_ELIMINATED_BROADCAST, viewer -> RenderContext.of(viewer).with("team", team.coloredName()));
         checkWin();
         return true;
     }
@@ -1620,7 +1619,7 @@ public class Arena implements IArena {
             Team wanted = teams.get(pick.getValue());
             if (gp == null || picker == null || wanted == null) continue;
             if (wanted.equals(gp.getTeam())) continue;
-            NewBedwars.plugin.getMessages().send(picker, Msg.TEAM_PICK_NOT_KEPT, RenderContext.of(picker).with("team", wanted.colored(wanted.getDisplayName())));
+            NewBedwars.plugin.getMessages().send(picker, Msg.TEAM_PICK_NOT_KEPT, RenderContext.of(picker).with("team", wanted.coloredName()));
         }
     }
 
@@ -1666,6 +1665,16 @@ public class Arena implements IArena {
     public String getCurrentScoreboardId(Player player) {
         NScoreboard shown = scoreboards.get(player.getUniqueId());
         return shown == null ? null : shown.getName();
+    }
+
+    @Override
+    public void discardDisplay() {
+        discardBossBar();
+        for (NScoreboard scoreboard : new ArrayList<>(scoreboards.values())) {
+            scoreboard.kill();
+        }
+        scoreboards.clear();
+        scoreboardBases.clear();
     }
 
     private void discardBossBar() {
@@ -1835,8 +1844,8 @@ public class Arena implements IArena {
     }
 
     private void sendWinMessage(Team team) {
-        broadcast(Msg.GAME_ENDED, viewer -> RenderContext.of(viewer).with("team", team.colored(team.getDisplayName())));
-        broadcastTitleKeys(Msg.GAME_ENDED_TITLE, Msg.GAME_ENDED_SUBTITLE, viewer -> RenderContext.of(viewer).with("team", team.colored(team.getDisplayName())), 10, 40, 10);
+        broadcast(Msg.GAME_ENDED, viewer -> RenderContext.of(viewer).with("team", team.coloredName()));
+        broadcastTitleKeys(Msg.GAME_ENDED_TITLE, Msg.GAME_ENDED_SUBTITLE, viewer -> RenderContext.of(viewer).with("team", team.coloredName()), 10, 40, 10);
         FireworkEffect effect = FireworkEffect.builder()
                 .withColor(TeamColor.firework(team.getColor()))
                 .withFade(Color.YELLOW)

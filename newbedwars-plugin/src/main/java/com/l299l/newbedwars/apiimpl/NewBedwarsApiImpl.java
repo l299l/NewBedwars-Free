@@ -5,6 +5,7 @@ import com.l299l.newbedwars.api.display.BelowNameService;
 import com.l299l.newbedwars.api.display.NametagService;
 import com.l299l.newbedwars.api.events.LeaveReason;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
+import com.l299l.newbedwars.api.game.ArenaCommandMode;
 import com.l299l.newbedwars.api.game.GameControl;
 import com.l299l.newbedwars.api.game.JoinResult;
 import com.l299l.newbedwars.api.maintenance.ArenaMaintenance;
@@ -39,9 +40,11 @@ import com.l299l.newbedwars.arena.phases.PhaseActionRegistry;
 import com.l299l.newbedwars.arena.player.inventory.ArmorTier;
 import com.l299l.newbedwars.arena.shops.Upgrade;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogicRegistry;
+import com.l299l.newbedwars.commands.ArenaCommandFilter;
 import com.l299l.newbedwars.commands.bedwars.MainCommand;
 import com.l299l.newbedwars.config.Languages;
 import com.l299l.newbedwars.config.MessageChannel;
+import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.config.data.DataManager;
 import com.l299l.newbedwars.network.NetworkManager;
 import com.l299l.newbedwars.parties.Party;
@@ -134,6 +137,21 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
             }
         }
         return Optional.empty();
+    }
+
+    @Override
+    public ArenaCommandMode getArenaCommandMode() {
+        return Properties.ArenaCommandsMode;
+    }
+
+    @Override
+    public List<String> getArenaCommands() {
+        return List.copyOf(Properties.ArenaCommands);
+    }
+
+    @Override
+    public boolean isCommandBlocked(Player player, String commandLine) {
+        return ArenaCommandFilter.isBlocked(player, commandLine);
     }
 
     @Override
@@ -461,7 +479,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     private static String languageOf(Player player) {
         PlayerManager pm = NewBedwars.plugin.getPlayerManager();
         PlayerProfile profile = player == null || pm == null ? null : pm.getPlayer(player.getUniqueId());
-        return profile == null || profile.language() == null ? Languages.ENGLISH : profile.language();
+        return profile == null || profile.language() == null ? Languages.defaultCode() : profile.language();
     }
 
     @Override

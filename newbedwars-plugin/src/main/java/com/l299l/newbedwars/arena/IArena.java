@@ -14,6 +14,7 @@ import com.l299l.newbedwars.arena.setup.Setup;
 import com.l299l.newbedwars.arena.shops.TeamShop;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.team.Team;
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Location;
@@ -29,6 +30,8 @@ public interface IArena {
     void start();
     void setArenaStarting();
     void stop();
+
+    void discardDisplay();
     void forceShutdown();
     boolean rollback();
     List<String> getLoadProblems();
@@ -133,9 +136,9 @@ public interface IArena {
     void createTeam(String name, TeamColorId color);
     Team getTeam(String name);
     Team getTeam(Player player);
-    default String coloredName(Player player) {
+    default Component coloredName(Player player) {
         Team team = getTeam(player);
-        return team == null ? player.getName() : team.colored(player.getName());
+        return team == null ? Component.text(player.getName()) : team.coloredName(player.getName());
     }
     List<TeamShop> getTeamShops();
     List<TeamUpgrades> getTeamUpgrades();

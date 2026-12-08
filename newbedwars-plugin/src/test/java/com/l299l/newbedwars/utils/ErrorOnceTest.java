@@ -58,4 +58,21 @@ class ErrorOnceTest {
         assertTrue(ErrorOnce.run(log, "x", () -> { }));
         assertEquals(2, records.size());
     }
+
+    @Test
+    void varyingMessagesOfTheSameClassShareOneKey() {
+        for (int i = 0; i < 50; i++) {
+            int n = i;
+            ErrorOnce.run(log, "tablist update", () -> { throw new IllegalStateException("player " + n); });
+        }
+        assertEquals(1, records.size());
+    }
+
+    @Test
+    void resetAllowsTheSameErrorToBeLoggedAgain() {
+        ErrorOnce.run(log, "x", () -> { throw new IllegalStateException("a"); });
+        ErrorOnce.reset();
+        ErrorOnce.run(log, "x", () -> { throw new IllegalStateException("a"); });
+        assertEquals(2, records.size());
+    }
 }

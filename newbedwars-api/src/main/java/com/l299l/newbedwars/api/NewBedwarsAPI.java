@@ -21,6 +21,7 @@ import com.l299l.newbedwars.api.view.ArenaGroupView;
 import com.l299l.newbedwars.api.view.ArenaState;
 import com.l299l.newbedwars.api.edit.ArenaEditor;
 import com.l299l.newbedwars.api.maintenance.ArenaMaintenance;
+import com.l299l.newbedwars.api.game.ArenaCommandMode;
 import com.l299l.newbedwars.api.game.GameControl;
 import com.l299l.newbedwars.api.shop.ItemTexts;
 import com.l299l.newbedwars.api.shop.ShopEditor;
@@ -370,6 +371,32 @@ public interface NewBedwarsAPI {
      * @since 2.9-beta
      */
     BelowNameService getBelowNames();
+
+    /**
+     * The {@code ArenaCommands.Mode} setting: how commands are restricted for players in arenas.
+     *
+     * @since 2.9-beta
+     */
+    ArenaCommandMode getArenaCommandMode();
+
+    /**
+     * The {@code ArenaCommands.Commands} setting: lowercase command names without a slash. Unmodifiable.
+     *
+     * @since 2.9-beta
+     */
+    List<String> getArenaCommands();
+
+    /**
+     * Whether NewBedwars would block {@code commandLine} (with or without the leading slash) for {@code player}.
+     * Uses the same rules as the listener: the player must be in an arena (player or spectator, not in setup,
+     * not restarting) and not have {@code newbedwars.bw.admin} or {@code newbedwars.commands.bypass}; the command
+     * and its aliases are matched against the list, and NewBedwars' own commands are never blocked.
+     * False for players outside arenas. Surrounding whitespace is trimmed. A {@code null} {@code commandLine}
+     * returns false; a {@code null} {@code player} throws {@link NullPointerException}. Call from the main thread only.
+     *
+     * @since 2.9-beta
+     */
+    boolean isCommandBlocked(Player player, String commandLine);
 
     /**
      * The arena {@code player} is setting up in setup mode.

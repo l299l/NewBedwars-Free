@@ -3,10 +3,8 @@ package com.l299l.newbedwars.version;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.EntityType;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 
 import java.util.Locale;
@@ -111,13 +109,6 @@ public final class LegacyNames {
         if (key == null) return null;
         NamespacedKey nk = NamespacedKey.fromString(key);
         return nk == null ? null : RegistryAccess.registryAccess().getRegistry(RegistryKey.ENCHANTMENT).get(nk);
-    }
-
-    public static PotionEffectType potionEffect(String name) {
-        String key = potionEffectKey(name);
-        if (key == null) return null;
-        NamespacedKey nk = NamespacedKey.fromString(key);
-        return nk == null ? null : Registry.EFFECT.get(nk);
     }
 
     public static PotionType potionType(String name) {

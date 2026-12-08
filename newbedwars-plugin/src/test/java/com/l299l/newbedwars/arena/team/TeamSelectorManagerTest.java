@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.team;
 
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
@@ -124,6 +125,7 @@ class TeamSelectorManagerTest {
         when(t.getDisplayName()).thenReturn(name);
         when(t.getColor()).thenReturn(color);
         when(t.colored(anyString())).thenAnswer(i -> i.getArgument(0));
+        when(t.coloredName()).thenReturn(Component.text(name));
         return t;
     }
 

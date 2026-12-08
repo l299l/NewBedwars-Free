@@ -49,10 +49,15 @@ A lot of free Bedwars plugins make you pick one: simple but bare-bones, or power
 
 **Chat, display and HUD**
 - Arena chat isolation, team chat with `!message`, optional arena-wide chat, tab list isolation
-- YAML-templated boss bars and per-player scoreboards
-- Custom tab lists per arena or mode (header, footer and player names)
+- Chat is shown in the language each player reads, with an optional chat format for the lobby, and colors in chat for players with `newbedwars.chat.color` (2.9-beta)
+- MiniMessage, hex colors and gradients in every text you can edit, mixed with `&` codes (2.9-beta)
+- YAML-templated boss bars and per-player scoreboards, with boss bar progress modes, scoreboards without numbers, `{right}` aligned text, scoreboards per mode and animated texts (2.9-beta)
+- Custom tab lists per arena or mode (header, footer and player names), with sorting by team, kills or any value
+- Name tags above heads in the team color, and holograms as text displays (2.9-beta)
+- `teams.yml` for team names, colors, gradients and armor trims (2.9-beta)
+- Block or allow commands in games (`ArenaCommands`), and the `PreventVoidDrops` gamerule (2.9-beta)
 - Spectator mode with flight and a compass teleporter
-- Six languages: English, Polish, German, Spanish, French and Russian (missing keys fall back to English)
+- English, Polish, German, Spanish, French and Russian, plus your own languages (copy a file in `language/`), with the language of the player's Minecraft client as an option (missing keys fall back to English)
 - Per-arena resource packs
 - Player stats, leaderboards and a profile GUI. Stats are stored by UUID, so a name change keeps them
 
@@ -63,14 +68,14 @@ A lot of free Bedwars plugins make you pick one: simple but bare-bones, or power
 - **Web admin panel:** the optional **NewBedwars Panel** addon adds a browser panel. It shows live arenas, game control, game logs, player stats and a visual shop editor, works across a whole network, and is published as a separate project on Modrinth
 
 **Integrations**
-- PlaceholderAPI: 61 placeholders under `%newbedwars_*%` plus leaderboard placeholders (optional)
+- PlaceholderAPI: many placeholders under `%newbedwars_*%` plus leaderboard placeholders (optional)
 - WorldEdit / FastAsyncWorldEdit: build an arena from a `.schem` file (optional)
 - Citizens: lobby join NPCs with a live hologram (optional; without Citizens, `/bw npc create` spawns a simple NPC)
-- Addon API with events and registration of your own shop items, upgrades, armor, commands and phase actions
+- Addon API with events and registration of your own shop items, upgrades, armor, commands and phase actions; API 2 (2.9-beta) adds Adventure components, name tags, chat formats and tab sorting
 
 ## Requirements
 
-- **Server:** Paper 1.21.4 – 26.x
+- **Server:** Paper 1.21.4 – 26.x, or a Paper fork such as Purpur. Spigot is not supported from 2.9-beta
 - **Java:** 21 or higher
 - NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - No other plugins are required. PlaceholderAPI, WorldEdit / FastAsyncWorldEdit and Citizens are optional.
@@ -124,7 +129,7 @@ To install it, put `NewBedwars-Panel-<version>.jar` next to this plugin (same ve
 | `/bw team [team\|random]` | Pick a team in the waiting lobby (needs the gamerule `TeamSelection`) |
 | `/bw spectate <arena>` | Join a running arena as a spectator |
 | `/bw lobby` (or `/lobby`) | Leave the arena and return to the lobby |
-| `/bw lang <en\|pl\|de\|es\|fr\|ru>` (or `/lang`) | Change your language |
+| `/bw lang [language]` (or `/lang`) | Change your language, or list the installed ones |
 | `/bw help [page]` | Show the commands you can use |
 | `/bw stats [player]` | Show a player's stats |
 | `/bw profile [player]` | Open a player's profile GUI |
@@ -210,6 +215,10 @@ Files are created in `plugins/NewBedwars/`:
 | `config.yml` | Defaults, gamerules, game phases, dragons, rejoin, storage, updates, network mode |
 | `language/*.yml` | All messages (add or edit translations) |
 | `bossBars.yml` / `scoreboards.yml` | Boss bar and scoreboard templates |
+| `tablists.yml` | Tab list layouts, name tags and sorting |
+| `teams.yml` | Team names, short tags, colors, gradients and armor trims (2.9-beta) |
+| `animations.yml` | Animated texts for scoreboards and tab lists (2.9-beta) |
+| `modes.yml` | Game modes (Solo, Doubles, Squads, Rush, Duels, or your own) |
 | `generators/defaultGenerators.yml` | Resource generator speeds and levels |
 | `data/guis/*.yml` | Shop and upgrade GUIs |
 | `data/items.yml` | Shop items |
@@ -220,7 +229,7 @@ More guides: [storage (JSON and MySQL)](https://l299l.github.io/NewBedwars-Free/
 
 ## PlaceholderAPI
 
-If PlaceholderAPI is installed, NewBedwars registers 61 placeholders under `%newbedwars_<placeholder>%`, for example `%newbedwars_arena%`, `%newbedwars_team%`, `%newbedwars_kills%`, `%newbedwars_stat_wins%` and `%newbedwars_arena_<name>_players%`. Leaderboard placeholders (`%newbedwars_top_wins_1_name%`, `%newbedwars_top_kills_1_value%` and so on, places 1 to 10) work for holograms and menus. See the [full list](https://l299l.github.io/NewBedwars-Free/placeholders/).
+If PlaceholderAPI is installed, NewBedwars registers many placeholders under `%newbedwars_<placeholder>%`, for example `%newbedwars_arena%`, `%newbedwars_team%`, `%newbedwars_kills%`, `%newbedwars_stat_wins%` and `%newbedwars_arena_<name>_players%`. Leaderboard placeholders (`%newbedwars_top_wins_1_name%`, `%newbedwars_top_kills_1_value%` and so on, places 1 to 10) work for holograms and menus. See the [full list](https://l299l.github.io/NewBedwars-Free/placeholders/).
 
 ## Addon developers
 
@@ -228,12 +237,11 @@ NewBedwars has an API with events, so other plugins can hook into it. You can re
 
 ## Roadmap
 
-**2.8-beta is the last beta.** All planned features are done: parties, PlaceholderAPI, schematics, stats, the addon API, Citizens NPCs, map voting, network mode, automatic arena setup, update notifications and the web panel.
+**2.9-beta, the Display Update, is the last beta.** All planned features are done: parties, PlaceholderAPI, schematics, stats, the addon API, Citizens NPCs, map voting, network mode, automatic arena setup, update notifications, the web panel, and the new text, chat, scoreboard and tab list features.
 
 What comes next:
 
-1. **Bug-fix releases** after 2.8-beta only if serious bugs are reported. They fix problems and don't add big features.
-2. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.21.4 – 26.x), on a single server and on a network.
+1. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.21.4 – 26.x), on a single server and on a network. 3.0.0 also removes the deprecated API methods.
 
 Found a bug in a beta? Please [report it](https://github.com/l299l/NewBedwars-Free/issues). Every report brings the stable release closer.
 

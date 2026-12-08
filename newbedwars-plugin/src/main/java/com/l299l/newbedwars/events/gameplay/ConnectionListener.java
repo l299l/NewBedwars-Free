@@ -50,6 +50,8 @@ public class ConnectionListener implements Listener {
         if (plugin.getPartyManager() != null) plugin.getPartyManager().cleanupOfflinePlayer(p);
         if (plugin.getTablistManager() != null) plugin.getTablistManager().forget(p);
         ScoreboardOverrides.forget(p);
+        if (plugin.getScoreboardManager() != null) plugin.getScoreboardManager().dropLobby(p);
+        if (plugin.getBossBarManager() != null) plugin.getBossBarManager().forgetPlayer(p);
         if (plugin.getAddonBossBars() != null) plugin.getAddonBossBars().removeForPlayer(p);
         for (IArena arena : new ArrayList<>(ArenaRegistry.all())) {
             if (isInArena(arena, p) && !arena.getRejoinSlots().containsKey(p.getUniqueId())) {
@@ -61,6 +63,7 @@ public class ConnectionListener implements Listener {
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent e) {
         Player p = e.getPlayer();
+        if (plugin.getBossBarManager() != null) plugin.getBossBarManager().syncLobbyBossBar(p);
         checkEntered(p);
         IArena arena = ArenaRegistry.byWorld(e.getFrom());
         if (arena == null || p.getWorld() == arena.getArenaWorld()) return;

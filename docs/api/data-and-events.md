@@ -14,6 +14,7 @@ See [Getting started](index.md) for how to get `NewBedwarsAPI api` and the depen
 | `getArena(String name)` / `getArena(World)` / `getArena(Player)` | `Optional<ArenaView>` (the player variant also finds spectators) |
 | `getGroups()` / `getGroup(String name)` **(2.6-beta)** | arena groups (maps voted between), `Optional<ArenaGroupView>` |
 | `getSetupArena(Player)` / `getSetupPlayers()` **(2.7-beta)** | the arena a player is setting up (in setup mode), `Optional<ArenaView>`; everyone in setup mode as `Map<Player, ArenaView>` |
+| `getArenaCommandMode()` / `getArenaCommands()` / `isCommandBlocked(Player, String)` **(2.9-beta)** | the `ArenaCommands` setting (`ArenaCommandMode`: `OFF`, `BLACKLIST`, `WHITELIST`; unmodifiable list of lowercase names) and whether a command line (with or without `/`) would be blocked for that player: same rules as the listener (in an arena and not in setup, no admin/bypass permission, aliases and `plugin:` forms matched, NewBedwars' own commands never blocked); `false` outside arenas or for a `null` line (a `null` player throws `NullPointerException`); surrounding whitespace is trimmed; main thread only |
 | `getNetworkMode()` **(2.6-beta)** | `NONE`, `GAME` or `LOBBY` (`Network.Mode`) |
 | `getNetworkArenas()` **(2.6-beta)** | on `LOBBY` and `GAME` servers: the arenas of all game servers (`NetworkArenaView`: server, name, group, state, players, `isJoinable()`, `getFreeSlots()`), empty otherwise |
 | `getServerId()` **(2.6-beta)** | this server's name in the proxy, empty when not in network mode |

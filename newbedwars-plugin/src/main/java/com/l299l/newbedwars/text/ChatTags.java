@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.text;
 
+import com.l299l.newbedwars.config.properties.Properties;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
@@ -12,6 +14,10 @@ public final class ChatTags {
     public static final List<String> DEFAULT_NAMES = List.of("color", "gradient", "rainbow", "decorations", "reset");
 
     private ChatTags() {
+    }
+
+    public static Component parseBody(String message) {
+        return TextParser.parseRestricted(message, resolver(Properties.ChatAllowedTags));
     }
 
     public static TagResolver resolver(List<String> names) {
