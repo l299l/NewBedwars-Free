@@ -79,7 +79,7 @@ class BlockListenerTest {
         verify(asAdmin, never()).setCancelled(true);
 
         when(player.hasPermission(ConnectionListener.ADMIN_PERMISSION)).thenReturn(false);
-        java.util.UUID id = player.getUniqueId();
+        UUID id = player.getUniqueId();
         when(arena.getPlayersOnSetup()).thenReturn(new ArrayList<>(List.of(id)));
         BlockPlaceEvent inSetup = place();
         listener.playerPlaceBlockEvent(inSetup);

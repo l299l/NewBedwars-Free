@@ -3,19 +3,23 @@ package com.l299l.newbedwars.config.data.sql;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.config.Language;
+import com.l299l.newbedwars.config.Languages;
 import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.player.PlayerProfile;
 import com.l299l.newbedwars.player.PlayerStats;
+import com.l299l.newbedwars.utils.MainThread;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.io.File;
 import java.lang.reflect.Type;
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,7 +54,7 @@ public final class PlayerDataSql implements Listener {
         try {
             db.runNow(c -> {
                 PlayerSqlRepo.createTables(c);
-                java.util.List<String> indexProblems = PlayerSqlRepo.ensureLeaderboardIndexes(c);
+                List<String> indexProblems = PlayerSqlRepo.ensureLeaderboardIndexes(c);
                 if (!indexProblems.isEmpty()) {
                     plugin.getLogger().warning("[MySQL] Could not add the leaderboard indexes (leaderboards still work, only slower): "
                             + String.join("; ", indexProblems));
@@ -84,7 +88,7 @@ public final class PlayerDataSql implements Listener {
         }, 20L * 60, 20L * 60);
     }
 
-    private void fillEmptyTables(java.sql.Connection c) throws SQLException {
+    private void fillEmptyTables(Connection c) throws SQLException {
         PlayerSqlRepo.LegacyRows legacy = PlayerSqlRepo.readLegacy(c);
         if (!legacy.players().isEmpty() || !legacy.stats().isEmpty()) {
             int moved = PlayerSqlRepo.migrateLegacy(c, legacy);
@@ -115,9 +119,9 @@ public final class PlayerDataSql implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+    public void onQuit(PlayerQuitEvent e) {
         UUID id = e.getPlayer().getUniqueId();
-        com.l299l.newbedwars.utils.MainThread.run(plugin, () -> {
+        MainThread.run(plugin, () -> {
             if (Bukkit.getPlayer(id) != null) return;
             loaded.remove(id);
             pm().evict(id);
@@ -132,10 +136,10 @@ public final class PlayerDataSql implements Listener {
             try {
                 PlayerSqlRepo.PlayerRow row = PlayerSqlRepo.loadPlayer(c, id);
                 PlayerStats stats = PlayerSqlRepo.loadStats(c, id);
-                com.l299l.newbedwars.utils.MainThread.run(plugin, () -> apply(name, id, row, stats));
+                MainThread.run(plugin, () -> apply(name, id, row, stats));
             } catch (SQLException | RuntimeException e) {
                 plugin.getLogger().log(Level.SEVERE, "[MySQL] Could not load the data of " + name + "; it will not be saved until it loads (retrying in 30s)", e);
-                com.l299l.newbedwars.utils.MainThread.run(plugin, () -> scheduleRetry(id));
+                MainThread.run(plugin, () -> scheduleRetry(id));
             }
         });
     }
@@ -154,7 +158,7 @@ public final class PlayerDataSql implements Listener {
     private void refreshStats(UUID id, String name) {
         db.submit("Reading the stats of " + name, c -> {
             PlayerStats stats = PlayerSqlRepo.loadStats(c, id);
-            if (stats != null) com.l299l.newbedwars.utils.MainThread.run(plugin, () -> applyStats(id, name, stats));
+            if (stats != null) MainThread.run(plugin, () -> applyStats(id, name, stats));
         });
     }
 
@@ -174,9 +178,9 @@ public final class PlayerDataSql implements Listener {
             savePlayer(name);
             return;
         }
-        Language lang = parseLanguage(row.language());
+        String lang = parseLanguage(row.language());
         Map<String, List<String>> fastBuy = parseFastBuy(row.fastBuyJson());
-        pm().addPlayer(new PlayerProfile(id, name, lang != null ? lang : current != null ? current.language() : Language.English,
+        pm().addPlayer(new PlayerProfile(id, name, lang != null ? lang : current != null ? current.language() : Languages.ENGLISH,
                 fastBuy != null ? fastBuy : current != null ? current.fastBuyPerCategory() : PlayerProfile.defaultFastBuy()));
         if (!name.equals(row.name())) savePlayer(name);
     }
@@ -203,9 +207,9 @@ public final class PlayerDataSql implements Listener {
     }
 
     private PendingStatsSpill spill() {
-        java.io.File folder = plugin.getDataFolder();
+        File folder = plugin.getDataFolder();
         if (folder == null) return null;
-        return new PendingStatsSpill(new java.io.File(new java.io.File(folder, "data"), "pending-stats.jsonl").toPath(), plugin.getLogger());
+        return new PendingStatsSpill(new File(new File(folder, "data"), "pending-stats.jsonl").toPath(), plugin.getLogger());
     }
 
     public void refreshLeaderboards() {
@@ -214,23 +218,18 @@ public final class PlayerDataSql implements Listener {
             for (Map.Entry<String, String> b : BOARDS.entrySet()) {
                 boards.put(b.getKey(), new ArrayList<>(PlayerSqlRepo.top(c, b.getValue(), 10)));
             }
-            com.l299l.newbedwars.utils.MainThread.run(plugin, () -> pm().setSharedLeaderboards(boards));
+            MainThread.run(plugin, () -> pm().setSharedLeaderboards(boards));
         });
     }
 
     static PlayerSqlRepo.PlayerRow row(PlayerProfile p) {
         return new PlayerSqlRepo.PlayerRow(p.id() == null ? "" : p.id().toString(), p.name(),
-                p.language() == null ? Language.English.name() : p.language().name(),
+                p.language() == null ? Languages.ENGLISH : p.language(),
                 p.fastBuyPerCategory() == null ? null : GSON.toJson(p.fastBuyPerCategory()));
     }
 
-    static Language parseLanguage(String s) {
-        if (s == null) return null;
-        try {
-            return Language.valueOf(s);
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
+    static String parseLanguage(String s) {
+        return Languages.migrate(s);
     }
 
     static Map<String, List<String>> parseFastBuy(String json) {

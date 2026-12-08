@@ -1,7 +1,6 @@
 package com.l299l.newbedwars.config.data.json;
 
 import com.google.gson.internal.LinkedTreeMap;
-import com.l299l.newbedwars.config.Language;
 import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.player.PlayerProfile;
 import com.l299l.newbedwars.player.PlayerStats;
@@ -36,7 +35,7 @@ class PlayerStatsDataJsonTest {
     void legacyNameKeysMoveToTheProfileUuid() {
         PlayerManager pm = new PlayerManager();
         UUID leo = UUID.randomUUID();
-        pm.addPlayer(new PlayerProfile(leo, "Leo", Language.English, PlayerProfile.defaultFastBuy()));
+        pm.addPlayer(new PlayerProfile(leo, "Leo", "en", PlayerProfile.defaultFastBuy()));
         Map<String, LinkedTreeMap<String, Object>> raw = new LinkedHashMap<>();
         raw.put("Leo", row(null, 4));
         raw.put("Ghost", row(null, 2));

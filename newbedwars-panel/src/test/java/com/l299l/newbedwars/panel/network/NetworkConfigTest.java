@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 
@@ -57,7 +58,7 @@ class NetworkConfigTest {
         assertEquals("", config.peers().get(0).fingerprint());
         assertTrue(config.peers().get(1).systemCertificates());
         assertEquals(FP, config.peers().get(2).fingerprint());
-        assertEquals(java.util.List.of("bad id", "game5", "game6", "game7", "game8", "game.9"), config.rejectedPeers());
+        assertEquals(List.of("bad id", "game5", "game6", "game7", "game8", "game.9"), config.rejectedPeers());
     }
 
     @Test

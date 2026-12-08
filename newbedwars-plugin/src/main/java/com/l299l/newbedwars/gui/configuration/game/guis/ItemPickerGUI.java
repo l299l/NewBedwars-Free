@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.gui.configuration.game.guis;
 
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.gui.model.GUIEntry;
 
 import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
@@ -7,7 +9,12 @@ import com.l299l.newbedwars.gui.BasicGUI;
 import com.l299l.newbedwars.gui.GUIManager;
 import com.l299l.newbedwars.gui.model.GUICategory;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.text.TextRenderer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -16,7 +23,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 public class ItemPickerGUI extends BasicGUI {
@@ -42,8 +48,9 @@ public class ItemPickerGUI extends BasicGUI {
             }
         }
 
-        String catDisplayName = ChatColor.stripColor(ChatColor.translateAlternateColorCodes('&', cat.name()));
-        inv = Bukkit.createInventory(this, 36, ChatColor.YELLOW + text("GuiPickFor").replace("/category/", catDisplayName));
+        Component catDisplayName = Component.text(TextOut.plain(TextRenderer.render(cat.name(), RenderContext.of(player))));
+        inv = Bukkit.createInventory(this, 36, GuiText.color(TextRenderer.render(Msg.GUI_PICK_FOR,
+                RenderContext.of(player).with("category", catDisplayName)), NamedTextColor.YELLOW));
         draw();
     }
 
@@ -53,9 +60,9 @@ public class ItemPickerGUI extends BasicGUI {
             ItemStack icon = available.get(i).getIcon(getPlayer());
             ItemMeta m = icon.getItemMeta();
             if (m != null) {
-                List<String> lore = m.getLore() != null ? new ArrayList<>(m.getLore()) : new ArrayList<>();
-                lore.add(ChatColor.GREEN + text("GuiClickAddFastBuy"));
-                m.setLore(lore);
+                List<Component> lore = m.lore() != null ? new ArrayList<>(m.lore()) : new ArrayList<>();
+                lore.add(GuiText.keyIn(getPlayer(), Msg.GUI_CLICK_ADD_FAST_BUY, NamedTextColor.GREEN));
+                m.lore(lore);
                 icon.setItemMeta(m);
             }
             inv.setItem(i, icon);
@@ -63,8 +70,8 @@ public class ItemPickerGUI extends BasicGUI {
         ItemStack back = new ItemStack(Material.ARROW);
         ItemMeta m = back.getItemMeta();
         if (m != null) {
-            m.setDisplayName(ChatColor.RED + text("GuiBack"));
-            m.setLore(Arrays.asList(ChatColor.GRAY + text("GuiBackToCustomizer")));
+            m.displayName(GuiText.keyIn(getPlayer(), Msg.GUI_BACK, NamedTextColor.RED));
+            m.lore(List.of(GuiText.keyIn(getPlayer(), Msg.GUI_BACK_TO_CUSTOMIZER, NamedTextColor.GRAY)));
             back.setItemMeta(m);
         }
         inv.setItem(BACK_SLOT, back);

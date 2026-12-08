@@ -49,6 +49,13 @@ final class ArenaSerializer {
         sb.append("\"shopGuiId\": ").append(JsonUtils.quote(shopGuiId == null ? Properties.DefaultTeamShopGui : shopGuiId)).append(",");
         sb.append("\"upgradeGuiId\": ").append(JsonUtils.quote(upgradeGuiId == null ? Properties.DefaultUpgradeShopGui : upgradeGuiId)).append(",");
         sb.append("\"tablist\": ").append(JsonUtils.quote(arena.getTablistId())).append(",");
+        if (!arena.getScoreboardIds().isEmpty()) {
+            List<String> boards = new ArrayList<>();
+            for (Map.Entry<String, String> board : arena.getScoreboardIds().entrySet()) {
+                boards.add(JsonUtils.quote(board.getKey()) + ": " + JsonUtils.quote(board.getValue()));
+            }
+            sb.append("\"scoreboards\": {").append(String.join(",", boards)).append("},");
+        }
         sb.append("\"extra\": ").append(arena.getExtra());
         for (Map.Entry<String, JsonElement> unknown : arena.getUnknownFields().entrySet()) {
             sb.append(",").append(JsonUtils.quote(unknown.getKey())).append(": ").append(unknown.getValue());

@@ -67,10 +67,10 @@ public final class PlayerSqlRepo {
         }
     }
 
-    static final java.util.List<String> RANKED_COLUMNS = java.util.List.of("wins", "kills", "final_kills", "beds_broken");
+    static final List<String> RANKED_COLUMNS = List.of("wins", "kills", "final_kills", "beds_broken");
 
-    public static java.util.List<String> ensureLeaderboardIndexes(Connection c) {
-        java.util.List<String> problems = new java.util.ArrayList<>();
+    public static List<String> ensureLeaderboardIndexes(Connection c) {
+        List<String> problems = new ArrayList<>();
         for (String column : RANKED_COLUMNS) {
             try (Statement st = c.createStatement()) {
                 st.executeUpdate("CREATE INDEX idx_" + column + " ON " + STATS + " (" + column + ")");

@@ -2,7 +2,7 @@ package com.l299l.newbedwars.config.data.json.arenas;
 
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,7 @@ class ArenaValidatorTest {
     private Team team(String name, boolean spawn) {
         Team t = mock(Team.class);
         when(t.getName()).thenReturn(name);
-        when(t.getColor()).thenReturn(ChatColor.RED);
+        when(t.getColor()).thenReturn(TeamColorId.RED);
         when(t.getTeamSpawn()).thenReturn(spawn ? mock(Location.class) : null);
         return t;
     }

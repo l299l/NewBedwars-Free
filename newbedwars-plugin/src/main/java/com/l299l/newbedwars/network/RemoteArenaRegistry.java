@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 public final class RemoteArenaRegistry {
     private volatile List<RemoteArena> arenas = List.of();
@@ -75,7 +77,7 @@ public final class RemoteArenaRegistry {
         return null;
     }
 
-    public RemoteArena findRejoin(java.util.UUID player, long now) {
+    public RemoteArena findRejoin(UUID player, long now) {
         for (RemoteArena a : arenas) {
             if (a.info().rejoinSlot(player, now) != null) return a;
         }
@@ -101,7 +103,7 @@ public final class RemoteArenaRegistry {
             ArenaInfo y = b.get(i).info();
             if (!a.get(i).getServer().equals(b.get(i).getServer()) || !x.name.equals(y.name) || x.state != y.state
                     || x.players != y.players || x.maxPlayers != y.maxPlayers
-                    || !java.util.Objects.equals(x.group, y.group)
+                    || !Objects.equals(x.group, y.group)
                     || (x.rejoin == null ? 0 : x.rejoin.size()) != (y.rejoin == null ? 0 : y.rejoin.size())) {
                 return false;
             }

@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.events.lifecycle;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -88,7 +89,7 @@ class PrivateChatTest {
         PlayerCommandPreprocessEvent event = command(inGame, "/msg Outside hi");
         run(event);
         verify(event).setCancelled(true);
-        verify(messages).send(inGame, "PrivateChatDisabled");
+        verify(messages).send(inGame, Msg.PRIVATE_CHAT_DISABLED);
     }
 
     @Test
@@ -106,7 +107,7 @@ class PrivateChatTest {
         PlayerCommandPreprocessEvent event = command(outside, "/w Ingame hi");
         run(event);
         verify(event).setCancelled(true);
-        verify(messages).send(outside, "PrivateChatDisabled");
+        verify(messages).send(outside, Msg.PRIVATE_CHAT_DISABLED);
     }
 
     @Test

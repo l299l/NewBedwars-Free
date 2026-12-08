@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -44,7 +45,7 @@ public class FakePlatform implements ProxyPlatform {
 
     @Override
     public void message(UUID p, String key, Map<String, String> r) {
-        messages.add(names.get(p) + ":" + key + (r.isEmpty() ? "" : new java.util.TreeMap<>(r).toString()));
+        messages.add(names.get(p) + ":" + key + (r.isEmpty() ? "" : new TreeMap<>(r).toString()));
     }
 
     @Override public void inviteButtons(UUID p) { messages.add(names.get(p) + ":buttons"); }

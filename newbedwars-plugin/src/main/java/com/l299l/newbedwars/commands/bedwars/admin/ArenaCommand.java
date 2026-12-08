@@ -1,10 +1,15 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import com.l299l.newbedwars.commands.bedwars.SubCommand;
 import com.l299l.newbedwars.commands.bedwars.admin.managearena.*;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.network.NetworkArenaCommands;
+import com.l299l.newbedwars.network.NetworkManager;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextRenderer;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -39,18 +44,8 @@ public class ArenaCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "It allows you to manage arenas. You can create, delete, enable, disable, setup arenas.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw arena (<" + String.join("|", subCommands.keySet()) + ">) <arenaName> (options of subcommands)";
-    }
-
-    @Override
-    public String getExample() {
-        return "/bw arena create castle -n";
     }
 
     public static boolean hasParentPermission(Player player) {
@@ -72,17 +67,17 @@ public class ArenaCommand extends BwCommand {
     @Override
     public void perform(Player player, String[] args, IArena old) {
         String action = args.length > 1 ? args[1].toLowerCase(Locale.ROOT) : null;
-        if (com.l299l.newbedwars.network.NetworkManager.isLobby()) {
+        if (NetworkManager.isLobby()) {
             boolean allowed = "list".equals(action) ? canUse(player, "list") : hasParentPermission(player);
             if (!allowed) {
-                msg.send(player, "NoPermissions");
+                msg.send(player, Msg.NO_PERMISSIONS);
                 return;
             }
-            com.l299l.newbedwars.network.NetworkArenaCommands.perform(player, action);
+            NetworkArenaCommands.perform(player, action);
             return;
         }
         if (!hasAnyPermission(player)) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         SubCommand sub = action != null ? subCommands.get(action) : null;
@@ -91,19 +86,20 @@ public class ArenaCommand extends BwCommand {
             return;
         }
         if (!canUse(player, action)) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         sub.perform(player, args, old);
     }
 
     private void sendUsage(Player player) {
-        player.sendMessage(msg.getMsg(player, "ArenaUsageHeader"));
+        msg.send(player, Msg.ARENA_USAGE_HEADER);
         for (SubCommand sub : subCommands.values()) {
             if (!canUse(player, sub.getName())) continue;
-            String description = msg.getMsg(player, "ArenaUsageDesc-" + sub.getName());
-            player.sendMessage(ChatColor.YELLOW + sub.getSyntax() + ChatColor.GRAY + " - "
-                    + (description.isEmpty() ? sub.getDescription() : description));
+            RenderContext ctx = RenderContext.of(player)
+                    .with("description", TextRenderer.render(sub.getDescription(player), RenderContext.of(player)))
+                    .with("syntax", Component.text(sub.getSyntax()));
+            msg.sendTemplate(player, Msg.ARENA_USAGE_LINE, ctx);
         }
     }
 
@@ -112,10 +108,10 @@ public class ArenaCommand extends BwCommand {
         if (!hasAnyPermission(player)) {
             return null;
         }
-        if (com.l299l.newbedwars.network.NetworkManager.isLobby()) {
+        if (NetworkManager.isLobby()) {
             if (args.length != 2) return null;
             List<String> allowed = new ArrayList<>();
-            for (String name : com.l299l.newbedwars.network.NetworkArenaCommands.ALLOWED) {
+            for (String name : NetworkArenaCommands.ALLOWED) {
                 if (name.equals("list") ? canUse(player, "list") : hasParentPermission(player)) allowed.add(name);
             }
             return allowed;

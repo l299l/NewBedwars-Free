@@ -1,19 +1,19 @@
 package com.l299l.newbedwars.arena.setup.auto;
 
 import com.l299l.newbedwars.utils.TeamColor;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Material;
 
 import java.util.EnumMap;
 import java.util.Map;
 
 public final class ChunkAnalyzer {
-    private static final Map<Material, ChatColor> BEDS = new EnumMap<>(Material.class);
+    private static final Map<Material, TeamColorId> BEDS = new EnumMap<>(Material.class);
 
     static {
         for (Material material : Material.values()) {
             if (TeamColor.kindOf(material) != TeamColor.Kind.BED) continue;
-            ChatColor color = TeamColor.fromMaterial(material);
+            TeamColorId color = TeamColor.fromMaterial(material);
             if (color != null) BEDS.put(material, color);
         }
     }
@@ -48,7 +48,7 @@ public final class ChunkAnalyzer {
             case IRON_BLOCK -> data.blocks().add(new ScanData.GenBlock(new Pos(wx, y, wz), ScanData.Block.IRON));
             case GOLD_BLOCK -> data.blocks().add(new ScanData.GenBlock(new Pos(wx, y, wz), ScanData.Block.GOLD));
             default -> {
-                ChatColor color = BEDS.get(type);
+                TeamColorId color = BEDS.get(type);
                 if (color != null && source.isBedHead(lx, y, lz)) data.beds().add(new ScanData.Bed(new Pos(wx, y, wz), color));
             }
         }

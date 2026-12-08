@@ -2,6 +2,7 @@ package com.l299l.newbedwars.config.data.json.arenas;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 
 public final class ArenaMigrator {
@@ -30,7 +31,7 @@ public final class ArenaMigrator {
         if (!isString(json, "worldName")) json.addProperty("worldName", json.get("arenaName").getAsString());
         if (!json.has("enabled") || !json.get("enabled").isJsonPrimitive()) json.addProperty("enabled", false);
         if (!json.has("gamerules") || !json.get("gamerules").isJsonObject()) json.add("gamerules", new JsonObject());
-        if (!json.has("tablist") || !json.get("tablist").isJsonPrimitive()) json.add("tablist", com.google.gson.JsonNull.INSTANCE);
+        if (!json.has("tablist") || !json.get("tablist").isJsonPrimitive()) json.add("tablist", JsonNull.INSTANCE);
         json.add("teams", keepObjectsWith(json.get("teams"), "name"));
         json.add("generators", keepObjectsWith(json.get("generators"), "type"));
     }

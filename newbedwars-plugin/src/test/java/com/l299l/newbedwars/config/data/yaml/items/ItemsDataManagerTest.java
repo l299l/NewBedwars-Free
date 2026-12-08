@@ -3,19 +3,25 @@ package com.l299l.newbedwars.config.data.yaml.items;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItemManager;
+import com.l299l.newbedwars.arena.shops.customitems.PriceType;
+import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent;
+import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.NoneLogic;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.config.data.yaml.SafeYaml;
 import com.l299l.newbedwars.config.properties.LangMessages;
+import com.l299l.newbedwars.testsupport.MockServerExtension;
 import org.bukkit.Material;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
@@ -23,6 +29,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(MockServerExtension.class)
 class ItemsDataManagerTest {
     @TempDir
     Path dir;
@@ -188,10 +195,10 @@ class ItemsDataManagerTest {
     void newItemsAreAppended() throws IOException {
         data.load();
         items.addCustomItem(new CustomItem("Extra", "default", Material.STONE, 1,
-                com.l299l.newbedwars.arena.shops.customitems.PriceType.IRON, 1, "default", "",
-                new com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.NoneLogic(),
-                com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent.GIVE_ITEM, false,
-                new java.util.HashMap<>(), new ArrayList<>(), true));
+                PriceType.IRON, 1, "default", "",
+                new NoneLogic(),
+                OnBuyEvent.GIVE_ITEM, false,
+                new HashMap<>(), new ArrayList<>(), true));
         data.save();
         Map<String, Object> saved = SafeYaml.create().load(Files.readString(dir.resolve("data/items.yml")));
         assertEquals(List.of("Wool", "FutureBlock", "Speed", "Extra"), new ArrayList<>(saved.keySet()));
@@ -203,10 +210,10 @@ class ItemsDataManagerTest {
         data.load();
         assertTrue(data.isReadOnly());
         items.addCustomItem(new CustomItem("Extra", "default", Material.STONE, 1,
-                com.l299l.newbedwars.arena.shops.customitems.PriceType.IRON, 1, "default", "",
-                new com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.NoneLogic(),
-                com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent.GIVE_ITEM, false,
-                new java.util.HashMap<>(), new ArrayList<>(), true));
+                PriceType.IRON, 1, "default", "",
+                new NoneLogic(),
+                OnBuyEvent.GIVE_ITEM, false,
+                new HashMap<>(), new ArrayList<>(), true));
         data.save();
         assertEquals("Wool: [broken", Files.readString(dir.resolve("data/items.yml")));
         Files.writeString(dir.resolve("data/items.yml"), FILE);

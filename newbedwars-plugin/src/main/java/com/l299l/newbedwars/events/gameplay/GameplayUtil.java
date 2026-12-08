@@ -17,6 +17,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Vector;
 
 final class GameplayUtil {
     private GameplayUtil() {}
@@ -65,7 +66,7 @@ final class GameplayUtil {
         Location spawn = arena.getWaitingSpawn();
         if (spawn == null) return;
         p.setFallDistance(0f);
-        p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
+        p.setVelocity(new Vector(0, 0, 0));
         p.teleport(spawn);
         if (arena.getSpectators().contains(p)) {
             p.setAllowFlight(true);

@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
@@ -12,34 +14,29 @@ import org.bukkit.entity.Player;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 
 public class ArenaMaintenanceCommand extends BwCommand {
     public enum Action {
-        BACKUP("backup", "Back up the arena file and map now.", "<arenaName>", "castle", 3, 3),
-        BACKUPS("backups", "List the backups of an arena.", "<arenaName>", "castle", 3, 3),
-        RESTORE("restore", "Restore an arena (file and map) from a backup.", "<arenaName> [backupId]", "castle", 3, 4),
-        EXPORT("export", "Export an arena (file and map) to a zip.", "<arenaName>", "castle", 3, 3),
-        IMPORT("import", "Import an arena from a zip in data/exports (loaded disabled).", "<fileName>", "castle-20261027.zip", 3, 3),
-        COPY("copy", "Copy an arena (settings and map) to a new arena; the copy joins the same group.", "<arenaName> <newArenaName>", "castle castle2", 4, 4),
-        RESETMAP("resetmap", "Put the arena map back to its saved state now.", "<arenaName>", "castle", 3, 3);
+        BACKUP("backup", 3, 3, "/bw arena backup <arenaName>"),
+        BACKUPS("backups", 3, 3, "/bw arena backups <arenaName>"),
+        RESTORE("restore", 3, 4, "/bw arena restore <arenaName> [backupId]"),
+        EXPORT("export", 3, 3, "/bw arena export <arenaName>"),
+        IMPORT("import", 3, 3, "/bw arena import <fileName>"),
+        COPY("copy", 4, 4, "/bw arena copy <arenaName> <newArenaName>"),
+        RESETMAP("resetmap", 3, 3, "/bw arena resetmap <arenaName>");
 
         final String command;
-        final String description;
-        final String arguments;
-        final String example;
         final int minArgs;
         final int maxArgs;
+        final String syntax;
 
-        Action(String command, String description, String arguments, String example, int minArgs, int maxArgs) {
+        Action(String command, int minArgs, int maxArgs, String syntax) {
             this.command = command;
-            this.description = description;
-            this.arguments = arguments;
-            this.example = example;
             this.minArgs = minArgs;
             this.maxArgs = maxArgs;
+            this.syntax = syntax;
         }
     }
 
@@ -55,24 +52,14 @@ public class ArenaMaintenanceCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return action.description;
-    }
-
-    @Override
     public String getSyntax() {
-        return "/bw arena " + action.command + " " + action.arguments;
-    }
-
-    @Override
-    public String getExample() {
-        return "/bw arena " + action.command + " " + action.example;
+        return action.syntax;
     }
 
     @Override
     public void perform(Player player, String[] args, IArena old) {
         if (!ArenaCommand.canUse(player, action.command)) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         if (args.length < action.minArgs || args.length > action.maxArgs) {
@@ -96,30 +83,29 @@ public class ArenaMaintenanceCommand extends BwCommand {
     }
 
     private void reply(Player player, Outcome outcome) {
-        msg.send(player, outcome.key(), outcome.replacements());
+        msg.sendTemplate(player, outcome.key(), outcome.context(RenderContext.of(player)));
     }
 
     private void list(Player player, String arenaName) {
         IArena arena = ArenaRegistry.byName(arenaName);
         if (arena == null) {
-            msg.send(player, "ArenaNotExists");
+            msg.send(player, Msg.ARENA_NOT_EXISTS);
             return;
         }
         String name = arena.getArenaName();
         try {
             List<ArenaMaintenanceService.Backup> backups = ArenaMaintenanceService.backups(name);
             if (backups.isEmpty()) {
-                msg.send(player, "BackupListEmpty", Map.of("/arenaname/", name));
+                msg.send(player, Msg.BACKUP_LIST_EMPTY, RenderContext.of(player).withText("arenaname", name));
                 return;
             }
-            msg.send(player, "BackupListHeader", Map.of("/arenaname/", name));
+            msg.send(player, Msg.BACKUP_LIST_HEADER, RenderContext.of(player).withText("arenaname", name));
             for (ArenaMaintenanceService.Backup b : backups) {
-                player.sendMessage(msg.getMsg(player, "BackupListEntry").replace("/id/", b.id())
-                        .replace("/parts/", (b.hasArenaFile() ? "arena" : "") + (b.hasArenaFile() && b.hasMap() ? " + " : "")
+                msg.send(player, Msg.BACKUP_LIST_ENTRY, RenderContext.of(player).withText("id", b.id()).withText("parts", (b.hasArenaFile() ? "arena" : "") + (b.hasArenaFile() && b.hasMap() ? " + " : "")
                                 + (b.hasMap() ? "map" : "")));
             }
         } catch (IOException e) {
-            msg.send(player, "BackupFailed", Map.of("/arenaname/", name, "/info/", String.valueOf(e.getMessage())));
+            msg.send(player, Msg.BACKUP_FAILED, RenderContext.of(player).withText("arenaname", name).withText("info", String.valueOf(e.getMessage())));
         }
     }
 

@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.arena.team;
 
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -22,7 +25,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,6 +52,12 @@ public final class TeamSelectorManager implements Listener {
         if (instance != null) instance.refreshMenus(arena);
     }
 
+    public static void refreshTablists(IArena arena) {
+        NewBedwars plugin = NewBedwars.plugin;
+        if (plugin == null || !plugin.isEnabled() || plugin.getTablistManager() == null) return;
+        plugin.getTablistManager().refresh(arena);
+    }
+
     public boolean enabled(IArena arena) {
         return arena != null && arena.getGamerules() != null && Boolean.TRUE.equals(arena.getGamerules().TeamSelection);
     }
@@ -73,15 +81,15 @@ public final class TeamSelectorManager implements Listener {
     private boolean usable(Player p, IArena arena) {
         Messages msg = NewBedwars.plugin.getMessages();
         if (!enabled(arena)) {
-            msg.send(p, "TeamSelectorDisabled");
+            msg.send(p, Msg.TEAM_SELECTOR_DISABLED);
             return false;
         }
         if (!allowed(p)) {
-            msg.send(p, "TeamSelectorNoPermission");
+            msg.send(p, Msg.TEAM_SELECTOR_NO_PERMISSION);
             return false;
         }
         if (!arena.isPlayerInArena(p) || !waiting(arena)) {
-            msg.send(p, "TeamSelectorNotNow");
+            msg.send(p, Msg.TEAM_SELECTOR_NOT_NOW);
             return false;
         }
         return true;
@@ -145,7 +153,7 @@ public final class TeamSelectorManager implements Listener {
         Messages msg = NewBedwars.plugin.getMessages();
         List<Player> group = arena.pickGroup(p);
         if (group.isEmpty()) {
-            msg.send(p, "TeamSelectorLeaderOnly");
+            msg.send(p, Msg.TEAM_SELECTOR_LEADER_ONLY);
             return false;
         }
         TeamPicks picks = arena.getTeamPicks();
@@ -155,7 +163,7 @@ public final class TeamSelectorManager implements Listener {
             if (previousName != null && !ApiEvents.teamPick(arena, p, null, previous, group)) return false;
             picks.clear(p.getUniqueId());
             for (Player member : group) {
-                msg.send(member, "TeamSelectorCleared");
+                msg.send(member, Msg.TEAM_SELECTOR_CLEARED);
                 updateItem(member, arena);
             }
             changed(arena);
@@ -169,15 +177,15 @@ public final class TeamSelectorManager implements Listener {
                 counts(arena, p.getUniqueId()), arena.getMaxInTeam(), balanced(arena));
         switch (result) {
             case UNKNOWN_TEAM -> {
-                p.sendMessage(msg.getMsg(p, "TeamSelectorUnknownTeam").replace("/team/", teamOrNull));
+                msg.send(p, Msg.TEAM_SELECTOR_UNKNOWN_TEAM, RenderContext.of(p).withText("team", teamOrNull));
                 return false;
             }
             case FULL -> {
-                msg.send(p, group.size() > 1 ? "TeamSelectorPartyTooBig" : "TeamSelectorTeamFull");
+                msg.send(p, group.size() > 1 ? Msg.TEAM_SELECTOR_PARTY_TOO_BIG : Msg.TEAM_SELECTOR_TEAM_FULL);
                 return false;
             }
             case UNBALANCED -> {
-                msg.send(p, "TeamSelectorTeamUnbalanced");
+                msg.send(p, Msg.TEAM_SELECTOR_TEAM_UNBALANCED);
                 return false;
             }
             default -> {
@@ -193,14 +201,15 @@ public final class TeamSelectorManager implements Listener {
 
     private void sendPicked(List<Player> group, Team team) {
         for (Player member : group) {
-            member.sendMessage(NewBedwars.plugin.getMessages().getMsg(member, "TeamSelectorPicked")
-                    .replace("/team/", team.colored(team.getDisplayName())));
+            NewBedwars.plugin.getMessages().send(member, Msg.TEAM_SELECTOR_PICKED,
+                    RenderContext.of(member).with("team", team.coloredName()));
             updateItem(member, team.getArena());
         }
     }
 
     private void changed(IArena arena) {
         refreshMenus(arena);
+        refreshTablists(arena);
         arena.onTeamPicksChanged();
     }
 
@@ -225,12 +234,11 @@ public final class TeamSelectorManager implements Listener {
     private void giveItem(Player p, IArena arena) {
         String picked = pickedTeam(p, arena);
         Team team = picked == null ? null : arena.getTeams().get(picked);
-        Messages messages = NewBedwars.plugin.getMessages();
         ItemStack item = new ItemStack(team == null ? baseMaterial() : TeamColor.wool(team.getColor()));
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            meta.setDisplayName(messages.getMsg(p, "TeamSelectorItemName"));
-            meta.setLore(Arrays.asList(messages.getMsg(p, "TeamSelectorItemLore").split("\n")));
+            meta.displayName(GuiText.key(p, Msg.TEAM_SELECTOR_ITEM_NAME));
+            meta.lore(GuiText.loreFromKey(p, Msg.TEAM_SELECTOR_ITEM_LORE));
             item.setItemMeta(meta);
         }
         p.getInventory().setItem(itemSlot(), item);

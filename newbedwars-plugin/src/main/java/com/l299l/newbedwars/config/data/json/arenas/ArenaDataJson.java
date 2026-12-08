@@ -5,6 +5,7 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.l299l.newbedwars.arena.generators.CustomGenerator;
 import com.l299l.newbedwars.config.data.IOExecutor;
 import com.l299l.newbedwars.world.template.ArenaMaps;
 import com.l299l.newbedwars.world.template.MapTemplateManager;
@@ -26,16 +27,17 @@ import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.config.data.json.JsonUtils;
 import com.l299l.newbedwars.world.chunkgenerators.VoidGenerator;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Location;
 import org.bukkit.WorldCreator;
 import org.bukkit.entity.EntityType;
 import com.l299l.newbedwars.version.VersionCompat;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.logging.Level;
 
 public class ArenaDataJson {
@@ -53,7 +55,7 @@ public class ArenaDataJson {
     private static final Set<String> KNOWN_FIELDS = Set.of("schemaVersion", "arenaName", "worldName", "minPlayers",
             "maxInTeam", "waitingTime", "respawnTime", "setup", "enabled", "quickVoidY", "waitingPos1", "waitingPos2",
             "waitingSpawn", "gamePhasesId", "generatorsLeveling", "gamerules", "teams", "generators", "resourcePackUrl",
-            "resourcePackHash", "shopGuiId", "upgradeGuiId", "shopGui", "upgradeGui", "tablist", "extra");
+            "resourcePackHash", "shopGuiId", "upgradeGuiId", "shopGui", "upgradeGui", "tablist", "scoreboards", "extra");
 
     public ArenaDataJson(String json) {
         this(json, null);
@@ -133,7 +135,7 @@ public class ArenaDataJson {
             for (LinkedTreeMap team: teams) {
                 JsonObject teamObject = gson.fromJson(gson.toJson(team), JsonObject.class);
                 String teamName = teamObject.get("name").getAsString();
-                arena.createTeam(teamName, gson.fromJson(teamObject.get("color"), ChatColor.class));
+                arena.createTeam(teamName, gson.fromJson(teamObject.get("color"), TeamColorId.class));
                 Team arenaTeam = arena.getTeams().get(teamName);
                 if (teamObject.has("extra") && teamObject.get("extra").isJsonObject()) {
                     arenaTeam.setExtra(teamObject.getAsJsonObject("extra"));
@@ -207,7 +209,7 @@ public class ArenaDataJson {
                             arena.getLoadProblems().add("a custom generator without an id was skipped");
                             break;
                         }
-                        arena.addGenerator(new com.l299l.newbedwars.arena.generators.CustomGenerator(
+                        arena.addGenerator(new CustomGenerator(
                                 getLocation(gson.fromJson(generatorObject.get("location"), Object.class)),
                                 generatorObject.get("id").getAsString()));
                         break;
@@ -221,6 +223,13 @@ public class ArenaDataJson {
             if (upgradeGuiId != null) arena.setUpgradeGuiId(upgradeGuiId);
             if (jsonObject.has("tablist") && jsonObject.get("tablist").isJsonPrimitive()) {
                 arena.setTablistId(jsonObject.get("tablist").getAsString());
+            }
+            if (jsonObject.has("scoreboards") && jsonObject.get("scoreboards").isJsonObject()) {
+                Map<String, String> boards = new LinkedHashMap<>();
+                for (Map.Entry<String, JsonElement> board : jsonObject.getAsJsonObject("scoreboards").entrySet()) {
+                    if (board.getValue().isJsonPrimitive()) boards.put(board.getKey(), board.getValue().getAsString());
+                }
+                arena.setScoreboardIds(boards);
             }
             if (jsonObject.has("resourcePackUrl") && !jsonObject.get("resourcePackUrl").isJsonNull()) {
                 arena.setResourcePackUrl(jsonObject.get("resourcePackUrl").getAsString());
@@ -321,7 +330,7 @@ public class ArenaDataJson {
         }
     }
 
-    private static EntityType npcType(JsonObject npc, String arenaName, String teamName) {
+    static EntityType npcType(JsonObject npc, String arenaName, String teamName) {
         JsonElement raw = npc.get("entityType");
         String name = raw == null || raw.isJsonNull() ? null : raw.getAsString();
         EntityType type = VersionCompat.entityType(name);

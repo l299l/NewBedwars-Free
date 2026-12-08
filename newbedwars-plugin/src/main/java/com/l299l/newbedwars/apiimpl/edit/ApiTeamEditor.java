@@ -6,6 +6,7 @@ import com.l299l.newbedwars.arena.shops.TeamShop;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.commands.bedwars.admin.setup.TabArgsUtils;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
@@ -36,10 +37,19 @@ public final class ApiTeamEditor implements TeamEditor {
     }
 
     @Override
+    @Deprecated
     public void setColor(ChatColor color) {
         editor.requireEditable();
         if (color == null || !color.isColor()) throw new IllegalArgumentException("not a color: " + color);
-        team.setColor(color);
+        setColorId(color.name());
+    }
+
+    @Override
+    public void setColorId(String colorId) {
+        editor.requireEditable();
+        TeamColorId id = TeamColorId.byName(colorId);
+        if (id == null) throw new IllegalArgumentException("not a color: " + colorId);
+        team.setColor(id);
         editor.changed();
     }
 

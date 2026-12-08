@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.normal;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import org.bukkit.entity.Player;
@@ -15,26 +16,19 @@ public class SetMaxInTeamCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Simple command to set max players in team!";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setMaxInTeam <number>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setMaxInTeam 3";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         if(args.length == 2) {
             try {
                 arena.setMaxInTeam(Integer.parseInt(args[1]));
-                player.sendMessage(msg.getMsg(player, "setMaxInTeamSuccess") + arena.getMaxInTeam());
+                msg.sendValue(player, Msg.SET_MAX_IN_TEAM_SUCCESS, arena.getMaxInTeam());
             }catch (Exception e) {
                 usage(player);
             }

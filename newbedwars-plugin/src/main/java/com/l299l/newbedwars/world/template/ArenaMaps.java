@@ -2,6 +2,7 @@ package com.l299l.newbedwars.world.template;
 
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.config.properties.Properties;
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.version.VersionCompat;
 import org.bukkit.Bukkit;
 import org.bukkit.GameRule;
@@ -11,6 +12,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
@@ -40,7 +42,7 @@ public final class ArenaMaps {
         Path classic = container.resolve(worldName);
         if (Files.exists(classic) || Bukkit.getWorlds().isEmpty()) return classic;
         Path dimension = container.resolve(Bukkit.getWorlds().get(0).getName()).resolve("dimensions").resolve("minecraft")
-                .resolve(worldName.toLowerCase(java.util.Locale.ROOT));
+                .resolve(worldName.toLowerCase(Locale.ROOT));
         return Files.isDirectory(dimension.getParent()) ? dimension : classic;
     }
 
@@ -94,7 +96,7 @@ public final class ArenaMaps {
                 BackgroundTasks.finished();
             }
             Exception result = error;
-            com.l299l.newbedwars.utils.MainThread.run(NewBedwars.plugin, () -> done.accept(result));
+            MainThread.run(NewBedwars.plugin, () -> done.accept(result));
         }, SAVE_SETTLE_TICKS);
     }
 
@@ -116,7 +118,6 @@ public final class ArenaMaps {
 
     public static void applyWorldRules(World world) {
         world.setAutoSave(false);
-        world.setKeepSpawnInMemory(false);
         world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
         world.setGameRule(GameRule.DO_FIRE_TICK, false);
         world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);

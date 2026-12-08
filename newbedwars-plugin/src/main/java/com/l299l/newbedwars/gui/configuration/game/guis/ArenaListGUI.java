@@ -1,11 +1,14 @@
 package com.l299l.newbedwars.gui.configuration.game.guis;
 
-import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.gui.GuiText;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -23,7 +26,7 @@ public abstract class ArenaListGUI implements InventoryHolder {
     private final Map<Integer, IArena> slotToArena = new HashMap<>();
     protected final Player viewer;
 
-    protected ArenaListGUI(Player viewer, String title, Predicate<IArena> filter) {
+    protected ArenaListGUI(Player viewer, Component title, Predicate<IArena> filter) {
         this.viewer = viewer;
         List<IArena> arenas = ArenaRegistry.all().stream()
                 .filter(IArena::isEnabled)
@@ -53,22 +56,18 @@ public abstract class ArenaListGUI implements InventoryHolder {
         };
     }
 
-    protected String statusLabel(GameStatus status) {
+    protected Component statusLabel(GameStatus status) {
         return switch (status) {
-            case waiting -> ChatColor.GREEN + text("GuiStatusWaiting");
-            case starting -> ChatColor.YELLOW + text("GuiStatusStarting");
-            case playing -> ChatColor.RED + text("GuiStatusPlaying");
-            case ending -> ChatColor.GOLD + text("GuiStatusEnding");
-            default -> ChatColor.GRAY + text("GuiStatusRestarting");
+            case waiting -> GuiText.keyIn(viewer, Msg.GUI_STATUS_WAITING, NamedTextColor.GREEN);
+            case starting -> GuiText.keyIn(viewer, Msg.GUI_STATUS_STARTING, NamedTextColor.YELLOW);
+            case playing -> GuiText.keyIn(viewer, Msg.GUI_STATUS_PLAYING, NamedTextColor.RED);
+            case ending -> GuiText.keyIn(viewer, Msg.GUI_STATUS_ENDING, NamedTextColor.GOLD);
+            default -> GuiText.keyIn(viewer, Msg.GUI_STATUS_RESTARTING, NamedTextColor.GRAY);
         };
     }
 
-    protected String text(String key) {
-        return text(viewer, key);
-    }
-
-    protected static String text(Player viewer, String key) {
-        return NewBedwars.plugin.getMessages().getMsg(viewer, key);
+    protected Component text(MessageKey key) {
+        return GuiText.key(viewer, key);
     }
 
     public IArena getArena(int slot) {

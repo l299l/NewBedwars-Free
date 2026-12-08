@@ -1,10 +1,11 @@
 package com.l299l.newbedwars.commands.bedwars.main;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.config.Language;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.player.PlayerProfile;
+import com.l299l.newbedwars.text.RenderContext;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,22 +50,22 @@ class LangCommandTest {
 
     @Test
     void unchangedLanguageIsNotSaved() {
-        profiles.put(player.getUniqueId(), new PlayerProfile(player.getUniqueId(), "Leo", Language.Polish, new HashMap<>()));
+        profiles.put(player.getUniqueId(), new PlayerProfile(player.getUniqueId(), "Leo", "pl", new HashMap<>()));
         cmd.perform(player, new String[]{"lang", "pl"}, null);
         verify(players, never()).updatePlayerLanguage(any(), any());
         verify(players, never()).save();
-        verify(messages).send(eq(player), eq("LanguageChanged"), any());
+        verify(messages).send(eq(player), eq(Msg.LANGUAGE_CHANGED), any(RenderContext.class));
     }
 
     @Test
     void changeSavesOnceAndSecondChangeWithinCooldownIsRefused() {
-        profiles.put(player.getUniqueId(), new PlayerProfile(player.getUniqueId(), "Leo", Language.English, new HashMap<>()));
+        profiles.put(player.getUniqueId(), new PlayerProfile(player.getUniqueId(), "Leo", "en", new HashMap<>()));
         cmd.perform(player, new String[]{"lang", "pl"}, null);
-        verify(players).updatePlayerLanguage("Leo", Language.Polish);
+        verify(players).updatePlayerLanguage("Leo", "pl");
         verify(players).save();
 
         cmd.perform(player, new String[]{"lang", "de"}, null);
-        verify(messages).send(player, "LanguageCooldown");
+        verify(messages).send(player, Msg.LANGUAGE_COOLDOWN);
         verify(players, times(1)).save();
     }
 

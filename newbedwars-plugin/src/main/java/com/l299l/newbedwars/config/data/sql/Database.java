@@ -18,6 +18,7 @@ import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public final class Database {
@@ -169,7 +170,7 @@ public final class Database {
                 try {
                     onDropped.run();
                 } catch (RuntimeException ex) {
-                    log.log(java.util.logging.Level.SEVERE, "[MySQL] " + what + " could not be kept for later", ex);
+                    log.log(Level.SEVERE, "[MySQL] " + what + " could not be kept for later", ex);
                 }
             }
             return false;
@@ -209,7 +210,7 @@ public final class Database {
             lastErrorLog = now;
             String others = suppressed > 0 ? " (" + suppressed + " other database errors in the last minute were not logged)" : "";
             suppressed = 0;
-            log.log(java.util.logging.Level.WARNING, "[MySQL] " + message + others, e);
+            log.log(Level.WARNING, "[MySQL] " + message + others, e);
         } else if (always) {
             log.warning("[MySQL] " + message + ": " + e);
         } else {

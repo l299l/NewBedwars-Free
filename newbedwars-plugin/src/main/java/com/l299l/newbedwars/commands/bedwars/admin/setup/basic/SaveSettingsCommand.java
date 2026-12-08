@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.basic;
 
+import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -17,19 +20,12 @@ public class SaveSettingsCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Saves arena!";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw save";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw save";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -37,22 +33,22 @@ public class SaveSettingsCommand extends BwCommand {
             ArenaDataJson arenaDataJson = new ArenaDataJson(arena);
             arenaDataJson.save();
             arena.getArenaWorld().save();
-            player.sendMessage(msg.getMsg(player, "saveSuccess"));
+            msg.send(player, Msg.SAVE_SUCCESS);
             if (ArenaMaps.isEnabled()) {
 
-                boolean started = com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService.saveTemplate(arena, error -> {
+                boolean started = ArenaMaintenanceService.saveTemplate(arena, error -> {
                     if (error == null) {
-                        msg.send(player, "MapTemplateSaved");
+                        msg.send(player, Msg.MAP_TEMPLATE_SAVED);
                     } else {
                         NewBedwars.plugin.getLogger().warning("Could not save map template of " + arena.getArenaName() + ": " + error);
-                        msg.send(player, "MapTemplateFailed");
+                        msg.send(player, Msg.MAP_TEMPLATE_FAILED);
                     }
                 });
-                if (!started) msg.send(player, "ArenaBusy", java.util.Map.of("/arenaname/", arena.getArenaName()));
+                if (!started) msg.send(player, Msg.ARENA_BUSY, RenderContext.of(player).withText("arenaname", arena.getArenaName()));
             }
         } catch (Exception e) {
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not save arena " + arena.getArenaName(), e);
-            msg.send(player, "ArenaSaveFailed");
+            msg.send(player, Msg.ARENA_SAVE_FAILED);
         }
     }
 

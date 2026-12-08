@@ -26,6 +26,7 @@ public class Gamerules {
     public Boolean TeamSelectionPartyLeader;
     public Boolean AllowSpectatingOtherTeams;
     public Boolean TeamChatByDefault;
+    public Boolean PreventVoidDrops;
 
     public Gamerules() {
         HashMap<String, Boolean> gamerules = Properties.DefaultGamerules;
@@ -46,6 +47,7 @@ public class Gamerules {
         TeamSelectionPartyLeader = orDefault(gamerules.get("TeamSelectionPartyLeader"), true);
         AllowSpectatingOtherTeams = orDefault(gamerules.get("AllowSpectatingOtherTeams"), true);
         TeamChatByDefault = orDefault(gamerules.get("TeamChatByDefault"), false);
+        PreventVoidDrops = orDefault(gamerules.get("PreventVoidDrops"), false);
     }
 
     private static Boolean orDefault(Boolean value, boolean fallback) {
@@ -71,6 +73,7 @@ public class Gamerules {
             case "TeamSelectionPartyLeader" -> TeamSelectionPartyLeader = value;
             case "AllowSpectatingOtherTeams" -> AllowSpectatingOtherTeams = value;
             case "TeamChatByDefault" -> TeamChatByDefault = value;
+            case "PreventVoidDrops" -> PreventVoidDrops = value;
         }
     }
     public String toJson() {
@@ -92,6 +95,7 @@ public class Gamerules {
                 ", \"TeamSelectionPartyLeader\":" + TeamSelectionPartyLeader +
                 ", \"AllowSpectatingOtherTeams\":" + AllowSpectatingOtherTeams +
                 ", \"TeamChatByDefault\":" + TeamChatByDefault +
+                ", \"PreventVoidDrops\":" + PreventVoidDrops +
                 '}';
     }
 }

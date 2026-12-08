@@ -3,6 +3,7 @@ package com.l299l.newbedwars.arena.maintenance;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.config.data.json.arenas.ArenaMigrator;
 import com.l299l.newbedwars.world.template.MapTemplateManager;
 
@@ -66,7 +67,7 @@ final class ArenaTransfer {
         json.addProperty("enabled", false);
         json.addProperty("setup", "NO_SETUP");
         if (json.has("resourcePackUrl") && !json.get("resourcePackUrl").isJsonNull()) {
-            com.l299l.newbedwars.NewBedwars.plugin.getLogger().warning("Imported arena " + name + " pointed players to the resource pack "
+            NewBedwars.plugin.getLogger().warning("Imported arena " + name + " pointed players to the resource pack "
                     + json.get("resourcePackUrl").getAsString() + "; the link was removed. Set it again in setup if you trust it");
         }
         json.remove("resourcePackUrl");

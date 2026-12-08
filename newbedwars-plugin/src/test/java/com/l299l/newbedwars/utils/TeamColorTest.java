@@ -1,6 +1,6 @@
 package com.l299l.newbedwars.utils;
 
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class TeamColorTest {
 
     @Test
-    void everyChatColorGivesABlockOfEveryKind() {
-        for (ChatColor color : ChatColor.values()) {
+    void everyTeamColorGivesABlockOfEveryKind() {
+        for (TeamColorId color : TeamColorId.values()) {
             for (TeamColor.Kind kind : TeamColor.Kind.values()) {
                 assertNotNull(TeamColor.block(color, kind), color + " " + kind);
             }
@@ -21,50 +21,50 @@ class TeamColorTest {
 
     @Test
     void woolMatchesTheSetupConventions() {
-        assertEquals(Material.RED_WOOL, TeamColor.wool(ChatColor.RED));
-        assertEquals(Material.RED_WOOL, TeamColor.wool(ChatColor.DARK_RED));
-        assertEquals(Material.BLUE_WOOL, TeamColor.wool(ChatColor.DARK_BLUE));
-        assertEquals(Material.BLUE_WOOL, TeamColor.wool(ChatColor.BLUE));
-        assertEquals(Material.LIME_WOOL, TeamColor.wool(ChatColor.GREEN));
-        assertEquals(Material.GREEN_WOOL, TeamColor.wool(ChatColor.DARK_GREEN));
-        assertEquals(Material.LIGHT_BLUE_WOOL, TeamColor.wool(ChatColor.AQUA));
-        assertEquals(Material.CYAN_WOOL, TeamColor.wool(ChatColor.DARK_AQUA));
-        assertEquals(Material.ORANGE_WOOL, TeamColor.wool(ChatColor.GOLD));
-        assertEquals(Material.PINK_WOOL, TeamColor.wool(ChatColor.LIGHT_PURPLE));
-        assertEquals(Material.PURPLE_WOOL, TeamColor.wool(ChatColor.DARK_PURPLE));
-        assertEquals(Material.LIGHT_GRAY_WOOL, TeamColor.wool(ChatColor.GRAY));
-        assertEquals(Material.GRAY_WOOL, TeamColor.wool(ChatColor.DARK_GRAY));
+        assertEquals(Material.RED_WOOL, TeamColor.wool(TeamColorId.RED));
+        assertEquals(Material.RED_WOOL, TeamColor.wool(TeamColorId.DARK_RED));
+        assertEquals(Material.BLUE_WOOL, TeamColor.wool(TeamColorId.DARK_BLUE));
+        assertEquals(Material.BLUE_WOOL, TeamColor.wool(TeamColorId.BLUE));
+        assertEquals(Material.LIME_WOOL, TeamColor.wool(TeamColorId.GREEN));
+        assertEquals(Material.GREEN_WOOL, TeamColor.wool(TeamColorId.DARK_GREEN));
+        assertEquals(Material.LIGHT_BLUE_WOOL, TeamColor.wool(TeamColorId.AQUA));
+        assertEquals(Material.CYAN_WOOL, TeamColor.wool(TeamColorId.DARK_AQUA));
+        assertEquals(Material.ORANGE_WOOL, TeamColor.wool(TeamColorId.GOLD));
+        assertEquals(Material.PINK_WOOL, TeamColor.wool(TeamColorId.LIGHT_PURPLE));
+        assertEquals(Material.PURPLE_WOOL, TeamColor.wool(TeamColorId.DARK_PURPLE));
+        assertEquals(Material.LIGHT_GRAY_WOOL, TeamColor.wool(TeamColorId.GRAY));
+        assertEquals(Material.GRAY_WOOL, TeamColor.wool(TeamColorId.DARK_GRAY));
         assertEquals(Material.GRAY_WOOL, TeamColor.wool(null));
     }
 
     @Test
     void otherBlockFamiliesUseTheSameDye() {
-        assertEquals(Material.RED_TERRACOTTA, TeamColor.block(ChatColor.RED, TeamColor.Kind.TERRACOTTA));
-        assertEquals(Material.RED_STAINED_GLASS, TeamColor.block(ChatColor.RED, TeamColor.Kind.GLASS));
-        assertEquals(Material.RED_STAINED_GLASS_PANE, TeamColor.block(ChatColor.RED, TeamColor.Kind.GLASS_PANE));
-        assertEquals(Material.RED_CONCRETE, TeamColor.block(ChatColor.RED, TeamColor.Kind.CONCRETE));
-        assertEquals(Material.RED_CONCRETE_POWDER, TeamColor.block(ChatColor.RED, TeamColor.Kind.CONCRETE_POWDER));
-        assertEquals(Material.RED_CARPET, TeamColor.block(ChatColor.RED, TeamColor.Kind.CARPET));
-        assertEquals(Material.RED_BED, TeamColor.block(ChatColor.RED, TeamColor.Kind.BED));
+        assertEquals(Material.RED_TERRACOTTA, TeamColor.block(TeamColorId.RED, TeamColor.Kind.TERRACOTTA));
+        assertEquals(Material.RED_STAINED_GLASS, TeamColor.block(TeamColorId.RED, TeamColor.Kind.GLASS));
+        assertEquals(Material.RED_STAINED_GLASS_PANE, TeamColor.block(TeamColorId.RED, TeamColor.Kind.GLASS_PANE));
+        assertEquals(Material.RED_CONCRETE, TeamColor.block(TeamColorId.RED, TeamColor.Kind.CONCRETE));
+        assertEquals(Material.RED_CONCRETE_POWDER, TeamColor.block(TeamColorId.RED, TeamColor.Kind.CONCRETE_POWDER));
+        assertEquals(Material.RED_CARPET, TeamColor.block(TeamColorId.RED, TeamColor.Kind.CARPET));
+        assertEquals(Material.RED_BED, TeamColor.block(TeamColorId.RED, TeamColor.Kind.BED));
     }
 
     @Test
     void leatherAndFireworkColorsAreDistinctPerDye() {
-        assertEquals(DyeColor.LIME.getColor(), TeamColor.leather(ChatColor.GREEN));
-        assertNotEquals(TeamColor.leather(ChatColor.GREEN), TeamColor.leather(ChatColor.DARK_GREEN));
-        assertEquals(DyeColor.ORANGE.getFireworkColor(), TeamColor.firework(ChatColor.GOLD));
+        assertEquals(DyeColor.LIME.getColor(), TeamColor.leather(TeamColorId.GREEN));
+        assertNotEquals(TeamColor.leather(TeamColorId.GREEN), TeamColor.leather(TeamColorId.DARK_GREEN));
+        assertEquals(DyeColor.ORANGE.getFireworkColor(), TeamColor.firework(TeamColorId.GOLD));
     }
 
     @Test
     void parseKnowsDyeNamesAndChatColorNames() {
-        assertEquals(ChatColor.DARK_BLUE, TeamColor.parse("BLUE"));
-        assertEquals(ChatColor.GREEN, TeamColor.parse("LIME"));
-        assertEquals(ChatColor.DARK_GREEN, TeamColor.parse("GREEN"));
-        assertEquals(ChatColor.LIGHT_PURPLE, TeamColor.parse("pink"));
-        assertEquals(ChatColor.GRAY, TeamColor.parse("LIGHT_GRAY"));
-        assertEquals(ChatColor.DARK_GRAY, TeamColor.parse("GRAY"));
-        assertEquals(ChatColor.RED, TeamColor.parse("RED"));
-        assertEquals(ChatColor.AQUA, TeamColor.parse("AQUA"));
+        assertEquals(TeamColorId.DARK_BLUE, TeamColor.parse("BLUE"));
+        assertEquals(TeamColorId.GREEN, TeamColor.parse("LIME"));
+        assertEquals(TeamColorId.DARK_GREEN, TeamColor.parse("GREEN"));
+        assertEquals(TeamColorId.LIGHT_PURPLE, TeamColor.parse("pink"));
+        assertEquals(TeamColorId.GRAY, TeamColor.parse("LIGHT_GRAY"));
+        assertEquals(TeamColorId.DARK_GRAY, TeamColor.parse("GRAY"));
+        assertEquals(TeamColorId.RED, TeamColor.parse("RED"));
+        assertEquals(TeamColorId.AQUA, TeamColor.parse("AQUA"));
     }
 
     @Test
@@ -106,17 +106,17 @@ class TeamColorTest {
 
     @Test
     void recolorTurnsWhiteBlocksIntoTheTeamColor() {
-        assertEquals(Material.LIME_WOOL, TeamColor.recolor(Material.WHITE_WOOL, ChatColor.GREEN));
-        assertEquals(Material.BLUE_CONCRETE, TeamColor.recolor(Material.WHITE_CONCRETE, ChatColor.DARK_BLUE));
-        assertEquals(Material.RED_STAINED_GLASS_PANE, TeamColor.recolor(Material.WHITE_STAINED_GLASS_PANE, ChatColor.RED));
-        assertEquals(Material.WHITE_WOOL, TeamColor.recolor(Material.WHITE_WOOL, ChatColor.WHITE));
+        assertEquals(Material.LIME_WOOL, TeamColor.recolor(Material.WHITE_WOOL, TeamColorId.GREEN));
+        assertEquals(Material.BLUE_CONCRETE, TeamColor.recolor(Material.WHITE_CONCRETE, TeamColorId.DARK_BLUE));
+        assertEquals(Material.RED_STAINED_GLASS_PANE, TeamColor.recolor(Material.WHITE_STAINED_GLASS_PANE, TeamColorId.RED));
+        assertEquals(Material.WHITE_WOOL, TeamColor.recolor(Material.WHITE_WOOL, TeamColorId.WHITE));
     }
 
     @Test
     void recolorLeavesOtherBlocksAlone() {
-        assertEquals(Material.OAK_PLANKS, TeamColor.recolor(Material.OAK_PLANKS, ChatColor.RED));
-        assertEquals(Material.RED_TERRACOTTA, TeamColor.recolor(Material.TERRACOTTA, ChatColor.RED));
-        assertEquals(Material.WHITE_GLAZED_TERRACOTTA, TeamColor.recolor(Material.WHITE_GLAZED_TERRACOTTA, ChatColor.RED));
+        assertEquals(Material.OAK_PLANKS, TeamColor.recolor(Material.OAK_PLANKS, TeamColorId.RED));
+        assertEquals(Material.RED_TERRACOTTA, TeamColor.recolor(Material.TERRACOTTA, TeamColorId.RED));
+        assertEquals(Material.WHITE_GLAZED_TERRACOTTA, TeamColor.recolor(Material.WHITE_GLAZED_TERRACOTTA, TeamColorId.RED));
     }
 
     @Test
@@ -140,8 +140,7 @@ class TeamColorTest {
 
     @Test
     void everyGeneratedBlockIsRecognisedAgain() {
-        for (ChatColor color : ChatColor.values()) {
-            if (!color.isColor()) continue;
+        for (TeamColorId color : TeamColorId.values()) {
             for (TeamColor.Kind kind : TeamColor.Kind.values()) {
                 assertEquals(kind, TeamColor.kindOf(TeamColor.block(color, kind)), color + " " + kind);
             }
@@ -150,12 +149,12 @@ class TeamColorTest {
 
     @Test
     void bedMaterialsMapBackToTeamColors() {
-        assertEquals(ChatColor.RED, TeamColor.fromMaterial(Material.RED_BED));
-        assertEquals(ChatColor.DARK_BLUE, TeamColor.fromMaterial(Material.BLUE_BED));
-        assertEquals(ChatColor.GREEN, TeamColor.fromMaterial(Material.LIME_BED));
-        assertEquals(ChatColor.AQUA, TeamColor.fromMaterial(Material.LIGHT_BLUE_BED));
-        assertEquals(ChatColor.LIGHT_PURPLE, TeamColor.fromMaterial(Material.PINK_BED));
-        assertEquals(ChatColor.GRAY, TeamColor.fromMaterial(Material.LIGHT_GRAY_BED));
+        assertEquals(TeamColorId.RED, TeamColor.fromMaterial(Material.RED_BED));
+        assertEquals(TeamColorId.DARK_BLUE, TeamColor.fromMaterial(Material.BLUE_BED));
+        assertEquals(TeamColorId.GREEN, TeamColor.fromMaterial(Material.LIME_BED));
+        assertEquals(TeamColorId.AQUA, TeamColor.fromMaterial(Material.LIGHT_BLUE_BED));
+        assertEquals(TeamColorId.LIGHT_PURPLE, TeamColor.fromMaterial(Material.PINK_BED));
+        assertEquals(TeamColorId.GRAY, TeamColor.fromMaterial(Material.LIGHT_GRAY_BED));
         assertNull(TeamColor.fromMaterial(Material.MAGENTA_BED));
         assertNull(TeamColor.fromMaterial(Material.BROWN_BED));
         assertNull(TeamColor.fromMaterial(Material.STONE));
@@ -165,15 +164,15 @@ class TeamColorTest {
     @Test
     void everyMappedDyeRoundTrips() {
         for (DyeColor dye : DyeColor.values()) {
-            ChatColor color = TeamColor.fromDye(dye);
+            TeamColorId color = TeamColor.fromDye(dye);
             if (color != null) assertEquals(dye, TeamColor.dye(color), dye.name());
         }
     }
 
     @Test
     void displayNamesAreSingleWords() {
-        assertEquals("Red", TeamColor.displayName(ChatColor.RED));
-        assertEquals("LightBlue", TeamColor.displayName(ChatColor.AQUA));
-        assertEquals("LightGray", TeamColor.displayName(ChatColor.GRAY));
+        assertEquals("Red", TeamColor.displayName(TeamColorId.RED));
+        assertEquals("LightBlue", TeamColor.displayName(TeamColorId.AQUA));
+        assertEquals("LightGray", TeamColor.displayName(TeamColorId.GRAY));
     }
 }

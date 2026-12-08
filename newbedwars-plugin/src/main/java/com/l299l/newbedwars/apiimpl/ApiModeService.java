@@ -21,6 +21,7 @@ import com.l299l.newbedwars.config.properties.GameMode;
 import com.l299l.newbedwars.config.properties.Properties;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
@@ -104,7 +105,7 @@ public final class ApiModeService implements ModeService {
         for (GameMode m : Properties.Modes.values()) {
             boolean bundled = builtIn instanceof Map<?, ?> map && map.containsKey(m.id());
             out.add(new ModeInfo(m.id(), m.generators(), m.gamePhases(), m.shopGui(), m.upgradeGui(),
-                    m.maxInTeam(), m.teams(), bundled, m.tablist()));
+                    m.maxInTeam(), m.teams(), bundled, m.tablist(), m.scoreboards()));
         }
         return out;
     }
@@ -116,7 +117,7 @@ public final class ApiModeService implements ModeService {
                     arena.getGeneratorsLevelingId(), arena.getGamePhasesId(), arena.getShopGuiId(), arena.getUpgradeGuiId(),
                     arena.getMaxInTeam(), arena.getTeams().size()));
         }
-        out.sort(java.util.Comparator.comparing(ArenaModeInfo::arena, String.CASE_INSENSITIVE_ORDER));
+        out.sort(Comparator.comparing(ArenaModeInfo::arena, String.CASE_INSENSITIVE_ORDER));
         return out;
     }
 

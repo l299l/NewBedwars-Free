@@ -3,6 +3,7 @@ package com.l299l.newbedwars.panel.web;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -62,7 +63,7 @@ public final class Router {
             String p = pattern[i];
             if (tail && i == pattern.length - 1) {
                 if (parts[i].isEmpty()) return null;
-                params.put(p.substring(2, p.length() - 1), String.join("/", java.util.Arrays.copyOfRange(parts, i, parts.length)));
+                params.put(p.substring(2, p.length() - 1), String.join("/", Arrays.copyOfRange(parts, i, parts.length)));
             } else if (p.startsWith("{") && p.endsWith("}")) {
                 if (parts[i].isEmpty()) return null;
                 params.put(p.substring(1, p.length() - 1), decode(parts[i]));

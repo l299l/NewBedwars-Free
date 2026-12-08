@@ -1,6 +1,9 @@
 package com.l299l.newbedwars.gui.configuration.setup.guis;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.gui.BasicGUI;
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.gui.GUIManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -8,8 +11,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
-import java.util.List;
 
 public class DeleteConfirmGUI extends BasicGUI {
     private final Inventory inv;
@@ -18,8 +19,7 @@ public class DeleteConfirmGUI extends BasicGUI {
     public DeleteConfirmGUI(GUIManager guiManager, Player player, String arenaName) {
         super(guiManager, player);
         this.arenaName = arenaName;
-        String title = getMsg().getMsg(getPlayer(), "ConfirmDeleteGuiName");
-        inv = Bukkit.createInventory(this, 9, title);
+        inv = Bukkit.createInventory(this, 9, title(Msg.CONFIRM_DELETE_GUI_NAME));
         init();
     }
 
@@ -33,25 +33,18 @@ public class DeleteConfirmGUI extends BasicGUI {
     }
 
     private void init() {
+        RenderContext ctx = RenderContext.of(getPlayer()).withText("arenaname", arenaName);
         for (int i = 0; i < 4; i++) {
-            String lore = getMsg().getMsg(getPlayer(), "DeleteYesLore");
-            List<String> loreLines = Arrays.asList(lore.split(";"));
-            inv.setItem(i, getGuiManager().createItem(
-                    getMsg().getYes(getPlayer(), true), Material.GREEN_STAINED_GLASS_PANE, loreLines, false));
+            inv.setItem(i, getGuiManager().createItem(GuiText.yes(getPlayer(), true), Material.GREEN_STAINED_GLASS_PANE,
+                    GuiText.loreFromKey(getPlayer(), Msg.DELETE_YES_LORE, ";", ctx), false));
         }
 
-        String infoLore = getMsg().getMsg(getPlayer(), "DeleteInfoLore")
-                .replace("/arenaname/", arenaName);
-        String infoName = getMsg().getMsg(getPlayer(), "DeleteInfo")
-                .replace("/arenaname/", arenaName);
-        List<String> infoLoreLines = Arrays.asList(infoLore.split(";"));
-        inv.setItem(4, getGuiManager().createItem(infoName, Material.BARRIER, infoLoreLines, true));
+        inv.setItem(4, getGuiManager().createItem(GuiText.key(getPlayer(), Msg.DELETE_INFO, ctx), Material.BARRIER,
+                GuiText.loreFromKey(getPlayer(), Msg.DELETE_INFO_LORE, ";", ctx), true));
 
         for (int i = 5; i < 9; i++) {
-            String lore = getMsg().getMsg(getPlayer(), "DeleteNoLore");
-            List<String> loreLines = Arrays.asList(lore.split(";"));
-            inv.setItem(i, getGuiManager().createItem(
-                    getMsg().getYes(getPlayer(), false), Material.RED_STAINED_GLASS_PANE, loreLines, false));
+            inv.setItem(i, getGuiManager().createItem(GuiText.yes(getPlayer(), false), Material.RED_STAINED_GLASS_PANE,
+                    GuiText.loreFromKey(getPlayer(), Msg.DELETE_NO_LORE, ";", ctx), false));
         }
     }
 }

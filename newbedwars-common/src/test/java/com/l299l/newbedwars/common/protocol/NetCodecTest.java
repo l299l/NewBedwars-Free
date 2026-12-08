@@ -4,6 +4,7 @@ import com.l299l.newbedwars.common.protocol.payload.*;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -207,7 +208,7 @@ class NetCodecTest {
 
     @Test
     void oversizedServerStateIsCut() {
-        List<ArenaInfo> arenas = new java.util.ArrayList<>();
+        List<ArenaInfo> arenas = new ArrayList<>();
         for (int i = 0; i < Limits.MAX_ARENAS_PER_SERVER + 30; i++) {
             ArenaInfo a = new ArenaInfo("a" + i, "g", ArenaInfo.State.WAITING, 0, 8, 1, 8, true);
             for (int j = 0; j < Limits.MAX_REJOIN_PER_ARENA + 10; j++) a.rejoin.add(new RejoinSlot(UUID.randomUUID(), 1));
@@ -240,10 +241,10 @@ class NetCodecTest {
 
     @Test
     void networkStateServerCountAndGroupSizesAreCapped() {
-        List<ServerState> servers = new java.util.ArrayList<>();
+        List<ServerState> servers = new ArrayList<>();
         for (int i = 0; i < Limits.MAX_SERVERS + 10; i++) servers.add(new ServerState("s" + i, "GAME", false, 0, List.of()));
         assertEquals(Limits.MAX_SERVERS, roundTrip(new NetworkState(servers)).payload(NetworkState.class).servers.size());
-        List<String> entries = new java.util.ArrayList<>();
+        List<String> entries = new ArrayList<>();
         for (int i = 0; i < Limits.MAX_GROUP_ENTRIES + 10; i++) entries.add("a" + i);
         NetworkGroups g = roundTrip(new NetworkGroups(1, List.of(new NetworkGroups.Group("g", null, entries)))).payload(NetworkGroups.class);
         assertEquals(Limits.MAX_GROUP_ENTRIES, g.groups.get(0).arenas.size());
@@ -260,17 +261,17 @@ class NetCodecTest {
 
     @Test
     void stateFitDropsRejoinThenArenas() {
-        List<ArenaInfo> arenas = new java.util.ArrayList<>();
+        List<ArenaInfo> arenas = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
             ArenaInfo a = new ArenaInfo("arena" + i, "g", i < 20 ? ArenaInfo.State.PLAYING : ArenaInfo.State.WAITING, i, 16, 2, 8, true);
             for (int j = 0; j < 30; j++) a.rejoin.add(new RejoinSlot(UUID.randomUUID(), 1));
             arenas.add(a);
         }
-        NetworkState small = new NetworkState(new java.util.ArrayList<>(List.of(new ServerState("s", "GAME", false, 0, new java.util.ArrayList<>(arenas)))));
+        NetworkState small = new NetworkState(new ArrayList<>(List.of(new ServerState("s", "GAME", false, 0, new ArrayList<>(arenas)))));
         assertEquals(StateFit.Result.UNCHANGED, StateFit.fit(new NetworkState(), 100));
         assertEquals(StateFit.Result.REJOIN_DROPPED, StateFit.fit(small, 8_000));
         assertEquals(40, small.servers.get(0).arenas.size());
-        NetworkState tight = new NetworkState(new java.util.ArrayList<>(List.of(new ServerState("s", "GAME", false, 0, new java.util.ArrayList<>(arenas)))));
+        NetworkState tight = new NetworkState(new ArrayList<>(List.of(new ServerState("s", "GAME", false, 0, new ArrayList<>(arenas)))));
         assertEquals(StateFit.Result.ARENAS_TRUNCATED, StateFit.fit(tight, 2_000));
         assertTrue(StateFit.size(tight) <= 2_000);
         assertTrue(tight.servers.get(0).arenas.stream().allMatch(ArenaInfo::isJoinable), "running arenas are cut first");

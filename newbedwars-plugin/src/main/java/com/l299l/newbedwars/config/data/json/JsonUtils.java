@@ -1,11 +1,15 @@
 package com.l299l.newbedwars.config.data.json;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import com.l299l.newbedwars.arena.generators.CustomGenerator;
 import com.l299l.newbedwars.arena.generators.Generator;
 import org.bukkit.Location;
 
 import java.io.IOException;
+import java.util.Map;
 
 public class JsonUtils {
 
@@ -16,7 +20,7 @@ public class JsonUtils {
     public static String generatorToJson(Generator generator) {
         String sb = "{" +
                 "\"type\": " + quote(String.valueOf(generator.getType())) + "," +
-                (generator instanceof com.l299l.newbedwars.arena.generators.CustomGenerator custom
+                (generator instanceof CustomGenerator custom
                         ? "\"id\": " + quote(custom.getId()) + "," : "") +
                 "\"location\": " + locationToJson(generator.getLocation()) +
                 "}";
@@ -45,17 +49,17 @@ public class JsonUtils {
         return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonObject);
     }
 
-    public static void renameWorld(com.google.gson.JsonElement element, String oldWorld, String newWorld) {
+    public static void renameWorld(JsonElement element, String oldWorld, String newWorld) {
         if (element == null) return;
         if (element.isJsonArray()) {
-            for (com.google.gson.JsonElement e : element.getAsJsonArray()) renameWorld(e, oldWorld, newWorld);
+            for (JsonElement e : element.getAsJsonArray()) renameWorld(e, oldWorld, newWorld);
         } else if (element.isJsonObject()) {
-            com.google.gson.JsonObject obj = element.getAsJsonObject();
-            for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : obj.entrySet()) {
-                com.google.gson.JsonElement v = e.getValue();
+            JsonObject obj = element.getAsJsonObject();
+            for (Map.Entry<String, JsonElement> e : obj.entrySet()) {
+                JsonElement v = e.getValue();
                 if (e.getKey().equals("world") && v.isJsonPrimitive() && v.getAsJsonPrimitive().isString()
                         && v.getAsString().equals(oldWorld)) {
-                    e.setValue(new com.google.gson.JsonPrimitive(newWorld));
+                    e.setValue(new JsonPrimitive(newWorld));
                 } else {
                     renameWorld(v, oldWorld, newWorld);
                 }

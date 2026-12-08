@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.main;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -7,6 +8,7 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.parties.Party;
 import com.l299l.newbedwars.parties.PartyManager;
+import com.l299l.newbedwars.text.RenderContext;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
@@ -58,7 +60,7 @@ class JoinCommandTest {
     @Test
     void unknownArena_sendsArenaNotExists() {
         cmd.perform(player, new String[]{"join", "ghost"}, null);
-        verify(mockMessages).send(player, "ArenaNotExists");
+        verify(mockMessages).send(player, Msg.ARENA_NOT_EXISTS);
     }
 
     @Test
@@ -66,7 +68,7 @@ class JoinCommandTest {
         IArena arena = mockArena(GameStatus.playing);
         ArenaRegistry.register("arena1", arena);
         cmd.perform(player, new String[]{"join", "arena1"}, null);
-        verify(mockMessages).send(player, "ArenaRunningError");
+        verify(mockMessages).send(player, Msg.ARENA_RUNNING_ERROR);
     }
 
     @Test
@@ -74,7 +76,7 @@ class JoinCommandTest {
         IArena arena = mockArena(GameStatus.restarting);
         ArenaRegistry.register("arena1", arena);
         cmd.perform(player, new String[]{"join", "arena1"}, null);
-        verify(mockMessages).send(player, "ArenaRestartingError");
+        verify(mockMessages).send(player, Msg.ARENA_RESTARTING_ERROR);
     }
 
     @Test
@@ -92,7 +94,7 @@ class JoinCommandTest {
         when(arena.join(player)).thenReturn(false);
         ArenaRegistry.register("arena1", arena);
         cmd.perform(player, new String[]{"join", "arena1"}, null);
-        verify(mockMessages).send(player, "ArenaIsFullError");
+        verify(mockMessages).send(player, Msg.ARENA_IS_FULL_ERROR);
     }
 
     @Test
@@ -107,7 +109,7 @@ class JoinCommandTest {
             bukkit.when(() -> Bukkit.getPlayer(adminId)).thenReturn(null);
             cmd.perform(player, new String[]{"join", "arena1"}, null);
         }
-        verify(mockMessages).send(eq(player), eq("PartyOnlyAdminCanJoin"), any());
+        verify(mockMessages).send(eq(player), eq(Msg.PARTY_ONLY_ADMIN_CAN_JOIN), any(RenderContext.class));
     }
 
     @Test
@@ -118,7 +120,7 @@ class JoinCommandTest {
         when(arena.getArenaName()).thenReturn("arena1");
         ArenaRegistry.register("arena1", arena);
         cmd.perform(player, new String[]{"join", "arena1"}, null);
-        verify(mockMessages).send(eq(player), eq("ArenaNotEnabled"), any());
+        verify(mockMessages).send(eq(player), eq(Msg.ARENA_NOT_ENABLED), any(RenderContext.class));
     }
 
     @Test
@@ -133,7 +135,7 @@ class JoinCommandTest {
         cmd.perform(player, new String[]{"join", "fresh"}, null);
 
         verify(fresh).join(player);
-        verify(mockMessages, never()).send(player, "ArenaJoinError");
+        verify(mockMessages, never()).send(player, Msg.ARENA_JOIN_ERROR);
     }
 
     @Test
@@ -146,7 +148,7 @@ class JoinCommandTest {
         cmd.perform(player, new String[]{"join", "old"}, null);
 
         verify(old).rejoin(player);
-        verify(mockMessages).send(player, "Rejoined");
+        verify(mockMessages).send(player, Msg.REJOINED);
     }
 
     private IArena mockArena(GameStatus status) {

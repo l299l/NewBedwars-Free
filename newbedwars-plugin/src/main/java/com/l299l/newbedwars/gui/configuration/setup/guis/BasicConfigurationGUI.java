@@ -1,6 +1,9 @@
 package com.l299l.newbedwars.gui.configuration.setup.guis;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.gui.BasicGUI;
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.gui.GUIManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -9,15 +12,13 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
-import java.util.List;
 
 public class BasicConfigurationGUI extends BasicGUI {
     private final Inventory inv;
 
     public BasicConfigurationGUI(GUIManager guiManager, Player player) {
         super(guiManager, player);
-        inv = Bukkit.createInventory(this, 27, getMsg().getMsg(player, "ConfigurationGuiName"));
+        inv = Bukkit.createInventory(this, 27, title(Msg.CONFIGURATION_GUI_NAME));
         init();
     }
 
@@ -29,19 +30,14 @@ public class BasicConfigurationGUI extends BasicGUI {
     private void init(){
         for (int i = 0; i < 27; i++){
             if(i == 11) {
-                String lore = getMsg().getMsg(getPlayer(), "NormalSetupLore");
-                String[] ulore =  lore.split(";");
-                List<String> newlore = Arrays.asList(ulore);
-                inv.setItem(i, getGuiManager().createItem(getMsg().getMsg(getPlayer(), "NormalSetup"), Material.COMPASS, newlore, true));
+                inv.setItem(i, getGuiManager().createItem(text(Msg.NORMAL_SETUP), Material.COMPASS,
+                        GuiText.loreFromKey(getPlayer(), Msg.NORMAL_SETUP_LORE, ";", RenderContext.of(getPlayer())), true));
             }else if(i == 13) {
-                String aLore = getMsg().getMsg(getPlayer(), "AdvancedSetupLore");
-                String[] aLoreArr = aLore.split(";");
-                List<String> aLoreList = Arrays.asList(aLoreArr);
-                inv.setItem(i, getGuiManager().createItem(getMsg().getMsg(getPlayer(), "AdvancedSetup"), Material.NETHER_STAR, aLoreList, true));
+                inv.setItem(i, getGuiManager().createItem(text(Msg.ADVANCED_SETUP), Material.NETHER_STAR,
+                        GuiText.loreFromKey(getPlayer(), Msg.ADVANCED_SETUP_LORE, ";", RenderContext.of(getPlayer())), true));
             }else if(i == 15) {
-                String autoLore = getMsg().getMsg(getPlayer(), "AutomaticSetupLore");
-                inv.setItem(i, getGuiManager().createItem(getMsg().getMsg(getPlayer(), "AutomaticSetup"), Material.REDSTONE_TORCH,
-                        Arrays.asList(autoLore.split(";")), true));
+                inv.setItem(i, getGuiManager().createItem(text(Msg.AUTOMATIC_SETUP), Material.REDSTONE_TORCH,
+                        GuiText.loreFromKey(getPlayer(), Msg.AUTOMATIC_SETUP_LORE, ";", RenderContext.of(getPlayer())), true));
             }else {
                 inv.setItem(i, new ItemStack(Material.BLACK_STAINED_GLASS_PANE, 1));
             }

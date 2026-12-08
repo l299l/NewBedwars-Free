@@ -4,6 +4,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
 import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.logging.Logger;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TablistConfigTest {
     private static TablistConfig parse(String yaml) {
-        return TablistConfig.parse(YamlConfiguration.loadConfiguration(new java.io.StringReader(yaml)), Logger.getAnonymousLogger());
+        return TablistConfig.parse(YamlConfiguration.loadConfiguration(new StringReader(yaml)), Logger.getAnonymousLogger());
     }
 
     @Test

@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LanguageKeysTest {
     private static Set<String> keys(String language) throws IOException {
-        Path path = Path.of("src/main/resources/" + language + ".yml");
+        Path path = Path.of("src/main/resources/language/" + language + ".yml");
         Set<String> result = new LinkedHashSet<>();
         try (InputStream in = Files.newInputStream(path); Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
             Object root = new Yaml().load(reader);

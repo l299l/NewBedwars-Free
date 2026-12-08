@@ -1,11 +1,16 @@
 package com.l299l.newbedwars.arena.team;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -18,7 +23,7 @@ class TeamTest {
     @BeforeEach
     void setUp() {
         arena = mock(IArena.class);
-        team = new Team(ChatColor.RED, "Red", arena);
+        team = new Team(TeamColorId.RED, "Red", arena);
     }
 
     private IArena arenaMock() {
@@ -27,14 +32,14 @@ class TeamTest {
 
     private Player mockPlayer() {
         Player player = mock(Player.class);
-        when(player.getUniqueId()).thenReturn(java.util.UUID.randomUUID());
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
         return player;
     }
 
     @Test
     void newTeamHasCorrectNameAndColor() {
         assertEquals("Red", team.getName());
-        assertEquals(ChatColor.RED, team.getColor());
+        assertEquals(TeamColorId.RED, team.getColor());
     }
 
     @Test
@@ -168,22 +173,21 @@ class TeamTest {
 
     @Test
     void colorCanBeChangedOutsideAGame() {
-        when(arenaMock().status()).thenReturn(com.l299l.newbedwars.arena.GameStatus.waiting);
-        team.setColor(ChatColor.BLUE);
-        assertEquals(ChatColor.BLUE, team.getColor());
+        when(arenaMock().status()).thenReturn(GameStatus.waiting);
+        team.setColor(TeamColorId.BLUE);
+        assertEquals(TeamColorId.BLUE, team.getColor());
     }
 
     @Test
     void colorCanNotBeChangedDuringAGame() {
-        when(arenaMock().status()).thenReturn(com.l299l.newbedwars.arena.GameStatus.playing);
-        assertThrows(IllegalStateException.class, () -> team.setColor(ChatColor.BLUE));
-        assertEquals(ChatColor.RED, team.getColor());
+        when(arenaMock().status()).thenReturn(GameStatus.playing);
+        assertThrows(IllegalStateException.class, () -> team.setColor(TeamColorId.BLUE));
+        assertEquals(TeamColorId.RED, team.getColor());
     }
 
     @Test
-    void colorMustBeARealColor() {
+    void colorMustNotBeNull() {
         assertThrows(IllegalArgumentException.class, () -> team.setColor(null));
-        assertThrows(IllegalArgumentException.class, () -> team.setColor(ChatColor.BOLD));
     }
 
     @Test
@@ -194,7 +198,7 @@ class TeamTest {
     @Test
     void aRejoiningPlayerIsCountedOnce() {
         Team team = this.team;
-        java.util.UUID id = java.util.UUID.randomUUID();
+        UUID id = UUID.randomUUID();
         Player before = mock(Player.class);
         Player after = mock(Player.class);
         when(before.getUniqueId()).thenReturn(id);
@@ -227,7 +231,7 @@ class TeamTest {
 
     @Test
     void displayNameCanNotChangeDuringAGame() {
-        when(arena.status()).thenReturn(com.l299l.newbedwars.arena.GameStatus.playing);
+        when(arena.status()).thenReturn(GameStatus.playing);
         assertThrows(IllegalStateException.class, () -> team.setDisplayName("Lime"));
     }
 
@@ -235,7 +239,7 @@ class TeamTest {
     void displayNameIsSavedOnlyWhenSet() {
         assertFalse(team.toJson().contains("displayName"));
         team.setDisplayName("Lime \"A\"");
-        com.google.gson.JsonObject json = com.google.gson.JsonParser.parseString(team.toJson()).getAsJsonObject();
+        JsonObject json = JsonParser.parseString(team.toJson()).getAsJsonObject();
         assertEquals("Lime \"A\"", json.get("displayName").getAsString());
         assertEquals("Red", json.get("name").getAsString());
     }

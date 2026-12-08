@@ -6,7 +6,6 @@ import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogicR
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.LogicType;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.OnBuyEvent;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.*;
-import com.l299l.newbedwars.version.VersionCompat;
 import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemFlag;
@@ -66,26 +65,26 @@ public class CustomItemManager {
         createCustomItem("Bow", Material.BOW, 12, PriceType.GOLD, 1);
         createCustomItem("Arrow", Material.ARROW, 4, PriceType.GOLD, 8);
         HashMap<Enchantment, Integer> enchantments = new HashMap<>();
-        enchantments.put(VersionCompat.POWER, 5);
-        enchantments.put(VersionCompat.INFINITY, 1);
+        enchantments.put(Enchantment.POWER, 5);
+        enchantments.put(Enchantment.INFINITY, 1);
         createCustomItem("BetterBow", Material.BOW, 18, PriceType.EMERALD, 1, new NoneLogic(), OnBuyEvent.GIVE_ITEM, enchantments);
         createCustomItem("GoldenApple", Material.GOLDEN_APPLE, 3, PriceType.GOLD, 1);
         List<ItemFlag> glowFlags = new ArrayList<>();
         glowFlags.add(ItemFlag.HIDE_ENCHANTS);
         createCustomItem("IronGolem", Material.IRON_INGOT, 120, PriceType.IRON, 1, new IronGolemLogic(), OnBuyEvent.GIVE_ITEM,
-                new HashMap<Enchantment, Integer>() {{put(VersionCompat.GLOW_ENCHANT, 1);}}, glowFlags);
+                new HashMap<Enchantment, Integer>() {{put(Enchantment.UNBREAKING, 1);}}, glowFlags);
         createCustomItem("Silverfish", Material.SPIDER_EYE, 40, PriceType.IRON, 1, new SilverfishLogic(), OnBuyEvent.GIVE_ITEM,
-                new HashMap<Enchantment, Integer>() {{put(VersionCompat.GLOW_ENCHANT, 1);}}, glowFlags);
+                new HashMap<Enchantment, Integer>() {{put(Enchantment.UNBREAKING, 1);}}, glowFlags);
         createCustomItem("PortableTower", Material.BRICKS, 24, PriceType.IRON, 1, new PortableTowerLogic(), OnBuyEvent.GIVE_ITEM);
         createCustomItem("Fill", Material.BLACK_STAINED_GLASS_PANE, 0, PriceType.NONE, 1, new NoneLogic(), OnBuyEvent.CANCEL);
         List<ItemFlag> itemFlags = new ArrayList<>();
         itemFlags.add(ItemFlag.HIDE_ENCHANTS);
         createCustomItem("Speed", Material.POTION, 4, PriceType.EMERALD, 1, new PotionLogic(), OnBuyEvent.GIVE_ITEM,
-                new HashMap<Enchantment, Integer>() {{put(VersionCompat.GLOW_ENCHANT, 1);}}, itemFlags);
+                new HashMap<Enchantment, Integer>() {{put(Enchantment.UNBREAKING, 1);}}, itemFlags);
         createCustomItem("Jump", Material.POTION, 4, PriceType.EMERALD, 1, new PotionLogic(), OnBuyEvent.GIVE_ITEM,
-                new HashMap<Enchantment, Integer>() {{put(VersionCompat.GLOW_ENCHANT, 1);}}, itemFlags);
+                new HashMap<Enchantment, Integer>() {{put(Enchantment.UNBREAKING, 1);}}, itemFlags);
         createCustomItem("Inviscibility", Material.POTION, 4, PriceType.EMERALD, 1, new PotionLogic(), OnBuyEvent.GIVE_ITEM,
-                new HashMap<Enchantment, Integer>() {{put(VersionCompat.GLOW_ENCHANT, 1);}}, itemFlags);
+                new HashMap<Enchantment, Integer>() {{put(Enchantment.UNBREAKING, 1);}}, itemFlags);
 
         createCustomUpdateItem("Sharpness", Material.IRON_SWORD);
         createCustomUpdateItem("Protection", Material.IRON_CHESTPLATE);
@@ -106,7 +105,7 @@ public class CustomItemManager {
 
     public void createCustomUpdateItem(String name, Material material) {
     HashMap<Enchantment, Integer> enchantments = new HashMap<>() {{
-        put(VersionCompat.GLOW_ENCHANT, 1);
+        put(Enchantment.UNBREAKING, 1);
     }};
     List<ItemFlag> itemFlags = new ArrayList<>(){{add(ItemFlag.HIDE_ENCHANTS);}};
         createCustomItem(name, "default", material, -1, PriceType.DIAMOND, 1, "default",

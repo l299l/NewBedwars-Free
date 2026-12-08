@@ -1,11 +1,16 @@
 package com.l299l.newbedwars.commands.bedwars;
 
+import com.l299l.newbedwars.api.command.AddonCommand;
+import com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand;
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.setup.Setup;
 import com.l299l.newbedwars.config.Messages;
+import net.kyori.adventure.text.Component;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.command.Command;
@@ -124,7 +129,7 @@ class MainCommandRegistrationTest {
 
         main.onCommand(console, bw, "bw", new String[]{"lobbyonly"});
         verify(lobbyOnly, never()).performConsole(any(), any());
-        verify(console).sendMessage((String) any());
+        verify(console).sendMessage((Component) any());
 
         assertEquals(List.of("trim"), main.onTabComplete(console, bw, "bw", new String[]{"t"}));
         assertEquals(List.of("arena"), main.onTabComplete(console, bw, "bw", new String[]{"trim", "ar"}));
@@ -139,8 +144,8 @@ class MainCommandRegistrationTest {
         assertDoesNotThrow(() -> main.register(command("temp"), MainCommand.Context.LOBBY));
     }
 
-    private com.l299l.newbedwars.api.command.AddonCommand addon(String name, String permission) {
-        com.l299l.newbedwars.api.command.AddonCommand addon = mock(com.l299l.newbedwars.api.command.AddonCommand.class);
+    private AddonCommand addon(String name, String permission) {
+        AddonCommand addon = mock(AddonCommand.class);
         when(addon.getName()).thenReturn(name);
         when(addon.permission()).thenReturn(permission);
         when(addon.tabComplete(any(), any())).thenReturn(List.of("opt"));
@@ -157,15 +162,15 @@ class MainCommandRegistrationTest {
 
     @Test
     void addonLobbyAdminCommandNeedsAdminOrItsOwnPermission() {
-        com.l299l.newbedwars.api.command.AddonCommand addon = addon("addonadmin", "myaddon.use");
-        main.register(new com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
+        AddonCommand addon = addon("addonadmin", "myaddon.use");
+        main.register(new ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
         Command bw = mock(Command.class);
         String[] args = {"addonadmin"};
 
         Player updater = playerWith("newbedwars.bw.update");
         main.onCommand(updater, bw, "bw", args);
         verify(addon, never()).perform(any(), any(), any());
-        verify(NewBedwars.plugin.getMessages()).send(updater, "NoPermissions");
+        verify(NewBedwars.plugin.getMessages()).send(updater, Msg.NO_PERMISSIONS);
         assertFalse(main.onTabComplete(updater, bw, "bw", new String[]{"addon"}).contains("addonadmin"));
         assertTrue(main.onTabComplete(updater, bw, "bw", new String[]{"addonadmin", ""}).isEmpty());
 
@@ -183,8 +188,8 @@ class MainCommandRegistrationTest {
 
     @Test
     void addonAdminCommandWithoutPermissionIsAdminOnly() {
-        com.l299l.newbedwars.api.command.AddonCommand addon = addon("adminonly", null);
-        main.register(new com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
+        AddonCommand addon = addon("adminonly", null);
+        main.register(new ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
         Command bw = mock(Command.class);
         Player updater = playerWith("newbedwars.bw.update");
         main.onCommand(updater, bw, "bw", new String[]{"adminonly"});
@@ -192,5 +197,59 @@ class MainCommandRegistrationTest {
         Player admin = playerWith("newbedwars.bw.admin");
         main.onCommand(admin, bw, "bw", new String[]{"adminonly"});
         verify(addon).perform(eq(admin), any(), any());
+    }
+
+    private Player inArena(String... permissions) {
+        Player player = playerWith(permissions);
+        UUID id = player.getUniqueId();
+        World arenaWorld = mock(World.class);
+        IArena arena = mock(IArena.class);
+        when(arena.getSetupMode()).thenReturn(Setup.READY);
+        when(arena.getPlayers()).thenReturn(new HashSet<>(Set.of(id)));
+        when(arena.status()).thenReturn(GameStatus.playing);
+        ArenaRegistry.register("a2" + id, arena);
+        ArenaRegistry.bindWorld(arenaWorld, arena);
+        when(player.getWorld()).thenReturn(arenaWorld);
+        return player;
+    }
+
+    private void assertSent(Player player, MessageKey key) {
+        verify(NewBedwars.plugin.getMessages()).send(eq(player), eq(key), any());
+    }
+
+    @Test
+    void unknownSubcommandGetsAMessage() {
+        Player player = playerWith();
+        main.onCommand(player, mock(Command.class), "bw", new String[]{"nonsense"});
+        assertSent(player, Msg.UNKNOWN_SUBCOMMAND);
+    }
+
+    @Test
+    void lobbyAdminCommandWithoutPermissionGetsAMessage() {
+        Player player = playerWith();
+        main.onCommand(player, mock(Command.class), "bw", new String[]{"arena", "create", "x"});
+        assertSent(player, Msg.NO_PERMISSIONS);
+    }
+
+    @Test
+    void gameAndSetupCommandsInTheLobbyExplainTheContext() {
+        Player player = playerWith("newbedwars.bw.admin");
+        main.onCommand(player, mock(Command.class), "bw", new String[]{"team"});
+        assertSent(player, Msg.COMMAND_ONLY_IN_ARENA);
+        main.onCommand(player, mock(Command.class), "bw", new String[]{"save"});
+        assertSent(player, Msg.COMMAND_ONLY_IN_SETUP);
+        Player plain = playerWith();
+        main.onCommand(plain, mock(Command.class), "bw", new String[]{"save"});
+        assertSent(plain, Msg.NO_PERMISSIONS);
+    }
+
+    @Test
+    void reloadInsideAnArenaExplainsItIsLobbyOnly() {
+        Player player = inArena("newbedwars.bw.admin");
+        main.onCommand(player, mock(Command.class), "bw", new String[]{"reload"});
+        assertSent(player, Msg.COMMAND_ONLY_OUTSIDE_ARENA);
+        Player plain = inArena();
+        main.onCommand(plain, mock(Command.class), "bw", new String[]{"join"});
+        assertSent(plain, Msg.COMMAND_ONLY_OUTSIDE_ARENA);
     }
 }

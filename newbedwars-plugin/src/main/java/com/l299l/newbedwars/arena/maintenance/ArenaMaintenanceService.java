@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.arena.maintenance;
 
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.l299l.newbedwars.NewBedwars;
@@ -19,7 +21,10 @@ import com.l299l.newbedwars.config.data.json.arenas.AtomicFileWriter;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.network.NetworkManager;
 import com.l299l.newbedwars.player.LobbyService;
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.world.template.ArenaMaps;
+import com.l299l.newbedwars.world.template.ArenaResetPipeline;
+import com.l299l.newbedwars.world.template.BackgroundTasks;
 import com.l299l.newbedwars.world.template.MapTemplateManager;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -31,14 +36,19 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import com.l299l.newbedwars.text.RenderContext;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
@@ -47,14 +57,16 @@ public final class ArenaMaintenanceService {
     private static final String TEMPLATE_PREFIX = "template/";
 
     public record Outcome(Code code, String key, String arena, String detail) {
+        public Outcome(Code code, MessageKey key, String arena, String detail) {
+            this(code, key.name(), arena, detail);
+        }
+
         public boolean success() {
             return code == Code.OK;
         }
 
-        public Map<String, String> replacements() {
-            return Map.of(
-                    "/arenaname/", arena == null ? "" : arena,
-                    "/info/", detail == null ? "" : detail);
+        public RenderContext context(RenderContext base) {
+            return base.withText("arenaname", arena).withText("info", detail);
         }
     }
 
@@ -62,10 +74,10 @@ public final class ArenaMaintenanceService {
 
     private ArenaMaintenanceService() {}
 
-    private static final Set<String> IN_FLIGHT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> IN_FLIGHT = ConcurrentHashMap.newKeySet();
 
     private static String key(String name) {
-        return name.toLowerCase(java.util.Locale.ROOT);
+        return name.toLowerCase(Locale.ROOT);
     }
 
     private static boolean claim(String name) {
@@ -76,7 +88,7 @@ public final class ArenaMaintenanceService {
         IN_FLIGHT.remove(key(name));
     }
 
-    private static final Set<String> EDIT_LOCKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<String> EDIT_LOCKED = ConcurrentHashMap.newKeySet();
 
     public static boolean editLocked(String name) {
         return EDIT_LOCKED.contains(key(name));
@@ -90,16 +102,16 @@ public final class ArenaMaintenanceService {
         return IN_FLIGHT.stream().findFirst().orElse(null);
     }
 
-    private static CompletableFuture<Outcome> done(Code code, String key, String arena, String detail) {
+    private static CompletableFuture<Outcome> done(Code code, MessageKey key, String arena, String detail) {
         return CompletableFuture.completedFuture(new Outcome(code, key, arena, detail));
     }
 
     private static CompletableFuture<Outcome> notFound(String name) {
-        return done(Code.NOT_FOUND, "ArenaNotExists", name, null);
+        return done(Code.NOT_FOUND, Msg.ARENA_NOT_EXISTS, name, null);
     }
 
     private static CompletableFuture<Outcome> busy(String name) {
-        return done(Code.BUSY, "ArenaBusy", name, null);
+        return done(Code.BUSY, Msg.ARENA_BUSY, name, null);
     }
 
     public static boolean isBusy(IArena arena) {
@@ -119,13 +131,13 @@ public final class ArenaMaintenanceService {
         IArena arena = ArenaRegistry.byName(arenaName);
         if (arena == null) return notFound(arenaName);
         String name = arena.getArenaName();
-        if (arena.isEnabled()) return done(Code.ALREADY_DONE, "AlreadyEnabled", name, null);
-        if (!arena.canBeEnabled()) return done(Code.NOT_READY, "ArenaCantBeEnabled", name, null);
+        if (arena.isEnabled()) return done(Code.ALREADY_DONE, Msg.ALREADY_ENABLED, name, null);
+        if (!arena.canBeEnabled()) return done(Code.NOT_READY, Msg.ARENA_CANT_BE_ENABLED, name, null);
         if (!ArenaMaps.isEnabled()) {
             arena.enable();
-            return done(Code.OK, "ArenaEnabled", name, null);
+            return done(Code.OK, Msg.ARENA_ENABLED, name, null);
         }
-        if (com.l299l.newbedwars.world.template.ArenaResetPipeline.isCopying(name) || !claim(name)) return busy(name);
+        if (ArenaResetPipeline.isCopying(name) || !claim(name)) return busy(name);
         EDIT_LOCKED.add(key(name));
         CompletableFuture<Outcome> future = new CompletableFuture<>();
         try {
@@ -134,31 +146,31 @@ public final class ArenaMaintenanceService {
                 EDIT_LOCKED.remove(key(name));
                 if (error != null) {
                     NewBedwars.plugin.getLogger().warning("Could not save map template of " + name + ": " + error.getMessage());
-                    future.complete(new Outcome(Code.FAILED, "MapTemplateFailed", name, error.getMessage()));
+                    future.complete(new Outcome(Code.FAILED, Msg.MAP_TEMPLATE_FAILED, name, error.getMessage()));
                     return;
                 }
                 if (ArenaRegistry.byName(name) != arena || arena.isEnabled()) {
-                    future.complete(new Outcome(Code.FAILED, "MapTemplateFailed", name, "the arena changed while its map was saved"));
+                    future.complete(new Outcome(Code.FAILED, Msg.MAP_TEMPLATE_FAILED, name, "the arena changed while its map was saved"));
                     return;
                 }
                 if (!arena.canBeEnabled()) {
-                    future.complete(new Outcome(Code.NOT_READY, "ArenaCantBeEnabled", name, null));
+                    future.complete(new Outcome(Code.NOT_READY, Msg.ARENA_CANT_BE_ENABLED, name, null));
                     return;
                 }
                 arena.enable();
-                future.complete(new Outcome(Code.OK, "ArenaEnabled", name, null));
+                future.complete(new Outcome(Code.OK, Msg.ARENA_ENABLED, name, null));
             });
         } catch (RuntimeException e) {
             release(name);
             EDIT_LOCKED.remove(key(name));
-            return done(Code.FAILED, "MapTemplateFailed", name, e.getMessage());
+            return done(Code.FAILED, Msg.MAP_TEMPLATE_FAILED, name, e.getMessage());
         }
         return future;
     }
 
-    public static boolean saveTemplate(IArena arena, java.util.function.Consumer<Exception> done) {
+    public static boolean saveTemplate(IArena arena, Consumer<Exception> done) {
         String name = arena.getArenaName();
-        if (com.l299l.newbedwars.world.template.ArenaResetPipeline.isCopying(name) || !claim(name)) return false;
+        if (ArenaResetPipeline.isCopying(name) || !claim(name)) return false;
         EDIT_LOCKED.add(key(name));
         try {
             ArenaMaps.createTemplateAsync(name, arena.getArenaWorld(), error -> {
@@ -181,13 +193,13 @@ public final class ArenaMaintenanceService {
         if (!arena.isEnabled()) {
             if (arena instanceof Arena loaded && loaded.isAutoDisabled()) {
                 loaded.clearAutoDisabled();
-                return done(Code.OK, "ArenaDisabled", name, null);
+                return done(Code.OK, Msg.ARENA_DISABLED, name, null);
             }
-            return done(Code.ALREADY_DONE, "AlreadyDisabled", name, null);
+            return done(Code.ALREADY_DONE, Msg.ALREADY_DISABLED, name, null);
         }
-        if (arena.status() != GameStatus.waiting) return done(Code.BUSY, "ArenaCantBeDisabled", name, null);
+        if (arena.status() != GameStatus.waiting) return done(Code.BUSY, Msg.ARENA_CANT_BE_DISABLED, name, null);
         arena.disable();
-        return done(Code.OK, "ArenaDisabled", name, null);
+        return done(Code.OK, Msg.ARENA_DISABLED, name, null);
     }
 
     public static CompletableFuture<Outcome> backup(String arenaName) {
@@ -203,18 +215,18 @@ public final class ArenaMaintenanceService {
             Files.writeString(dir.resolve(id + ".json"), json, StandardCharsets.UTF_8);
         } catch (IOException e) {
             release(name);
-            return done(Code.FAILED, "BackupFailed", name, e.getMessage());
+            return done(Code.FAILED, Msg.BACKUP_FAILED, name, e.getMessage());
         }
         if (!ArenaMaps.hasTemplate(name)) {
             release(name);
-            return done(Code.OK, "BackupCreated", name, id);
+            return done(Code.OK, Msg.BACKUP_CREATED, name, id);
         }
         Path zip = ArenaMaps.mapBackupDir(name).resolve(id + ".zip");
         return runAsync(() -> MapTemplateManager.zipTemplate(ArenaMaps.mapsRoot(), name, zip), error -> {
             release(name);
             return error == null
-                    ? new Outcome(Code.OK, "BackupCreated", name, id)
-                    : new Outcome(Code.FAILED, "BackupFailed", name, error.getMessage());
+                    ? new Outcome(Code.OK, Msg.BACKUP_CREATED, name, id)
+                    : new Outcome(Code.FAILED, Msg.BACKUP_FAILED, name, error.getMessage());
         });
     }
 
@@ -239,7 +251,7 @@ public final class ArenaMaintenanceService {
         IArena arena = ArenaRegistry.byName(arenaName);
         if (arena == null) return notFound(arenaName);
         String name = arena.getArenaName();
-        if (isBusy(arena) || com.l299l.newbedwars.world.template.ArenaResetPipeline.isCopying(name)) return busy(name);
+        if (isBusy(arena) || ArenaResetPipeline.isCopying(name)) return busy(name);
         if (!claim(name)) return busy(name);
         try {
             String id = requestedId == null ? newestManualBackup(name) : requestedId;
@@ -247,14 +259,14 @@ public final class ArenaMaintenanceService {
             Path zip = pickBackup(ArenaMaps.mapBackupDir(name), id, ".zip");
             if (json == null && zip == null) {
                 release(name);
-                return done(Code.NOT_FOUND, "RestoreNothing", name, requestedId);
+                return done(Code.NOT_FOUND, Msg.RESTORE_NOTHING, name, requestedId);
             }
             ArenaDataManager manager = NewBedwars.plugin.getDataManager().getArenaDataManager();
             IOExecutor.flush();
             String worldName = manager.unloadArena(name);
             if (worldName == null) {
                 release(name);
-                return done(Code.FAILED, "RestoreFailed", name, "the arena world could not be unloaded");
+                return done(Code.FAILED, Msg.RESTORE_FAILED, name, "the arena world could not be unloaded");
             }
             Path restoreTarget = ArenaMaps.worldFolder(worldName);
             List<String> restoreExcludes = List.copyOf(Properties.RollbackTemplateExcludes);
@@ -283,7 +295,7 @@ public final class ArenaMaintenanceService {
                     NewBedwars.plugin.getLogger().log(Level.SEVERE, "Arena " + name + " could not be loaded again", again);
                 }
             }
-            return done(Code.FAILED, "RestoreFailed", name, e.getMessage());
+            return done(Code.FAILED, Msg.RESTORE_FAILED, name, e.getMessage());
         }
     }
 
@@ -298,11 +310,11 @@ public final class ArenaMaintenanceService {
         }
         if (error != null) {
             if (loaded == null) NewBedwars.plugin.getLogger().severe("Arena " + name + " could not be loaded again after the failed restore");
-            return new Outcome(Code.FAILED, "RestoreFailed", name, error.getMessage());
+            return new Outcome(Code.FAILED, Msg.RESTORE_FAILED, name, error.getMessage());
         }
         return loaded != null
-                ? new Outcome(Code.OK, "RestoreDone", name, null)
-                : new Outcome(Code.FAILED, "RestoreFailed", name, "the restored arena could not be loaded");
+                ? new Outcome(Code.OK, Msg.RESTORE_DONE, name, null)
+                : new Outcome(Code.FAILED, Msg.RESTORE_FAILED, name, "the restored arena could not be loaded");
     }
 
     private static String newestManualBackup(String name) throws IOException {
@@ -327,7 +339,7 @@ public final class ArenaMaintenanceService {
         if (iArena == null) return notFound(arenaName);
         String name = iArena.getArenaName();
         if (!(iArena instanceof Arena arena) || isBusy(iArena) || !arena.resetMap()) return busy(name);
-        return done(Code.OK, "ResetMapStarted", name, null);
+        return done(Code.OK, Msg.RESET_MAP_STARTED, name, null);
     }
 
     public static CompletableFuture<Outcome> export(String arenaName) {
@@ -340,7 +352,7 @@ public final class ArenaMaintenanceService {
             json = JsonUtils.beautifyJson(arena.toJson());
         } catch (IOException e) {
             release(name);
-            return done(Code.FAILED, "ExportFailed", name, e.getMessage());
+            return done(Code.FAILED, Msg.EXPORT_FAILED, name, e.getMessage());
         }
         String fileName = name + "-" + MapTemplateManager.timestamp() + ".zip";
         Path target = exportsDir().resolve(fileName);
@@ -356,26 +368,26 @@ public final class ArenaMaintenanceService {
         }, error -> {
             release(name);
             return error == null
-                    ? new Outcome(Code.OK, "ExportDone", name, "data/exports/" + fileName)
-                    : new Outcome(Code.FAILED, "ExportFailed", name, error.getMessage());
+                    ? new Outcome(Code.OK, Msg.EXPORT_DONE, name, "data/exports/" + fileName)
+                    : new Outcome(Code.FAILED, Msg.EXPORT_FAILED, name, error.getMessage());
         });
     }
 
     public static CompletableFuture<Outcome> copy(String arenaName, String newName) {
-        if (NetworkManager.isLobby()) return done(Code.UNAVAILABLE, "MaintenanceOnLobby", newName, null);
+        if (NetworkManager.isLobby()) return done(Code.UNAVAILABLE, Msg.MAINTENANCE_ON_LOBBY, newName, null);
         IArena source = ArenaRegistry.byName(arenaName);
         if (source == null) return notFound(arenaName);
         String name = source.getArenaName();
         if (!ArenaTransfer.isSafeName(newName)) {
-            return done(Code.INVALID_NAME, "CopyFailed", newName, "use only letters, digits, _ and -");
+            return done(Code.INVALID_NAME, Msg.COPY_FAILED, newName, "use only letters, digits, _ and -");
         }
         Path arenaFile = arenaFile(newName);
         if (ArenaRegistry.find(newName) != null || Files.exists(arenaFile)
                 || Bukkit.getWorld(newName) != null || Files.exists(ArenaMaps.worldFolder(newName))
                 || MapTemplateManager.hasTemplate(ArenaMaps.mapsRoot(), newName)) {
-            return done(Code.NAME_TAKEN, "CopyFailed", newName, "an arena, map or world with that name already exists");
+            return done(Code.NAME_TAKEN, Msg.COPY_FAILED, newName, "an arena, map or world with that name already exists");
         }
-        if (inFlight(name) || inFlight(newName) || com.l299l.newbedwars.world.template.ArenaResetPipeline.isCopying(name)) {
+        if (inFlight(name) || inFlight(newName) || ArenaResetPipeline.isCopying(name)) {
             return busy(name);
         }
         Path mapSource;
@@ -396,7 +408,7 @@ public final class ArenaMaintenanceService {
             JsonUtils.renameWorld(obj, oldWorld, newName);
             json = JsonUtils.beautifyJson(obj.toString());
         } catch (Exception e) {
-            return done(Code.FAILED, "CopyFailed", newName, e.getMessage());
+            return done(Code.FAILED, Msg.COPY_FAILED, newName, e.getMessage());
         }
         List<String> excludes = List.copyOf(Properties.RollbackTemplateExcludes);
         if (!claim(newName)) return busy(newName);
@@ -424,7 +436,7 @@ public final class ArenaMaintenanceService {
         if (error != null) {
             NewBedwars.plugin.getLogger().warning("Copy of arena " + name + " to " + newName + " failed: " + error);
             removeFiles(newName, newName, arenaFile);
-            return new Outcome(Code.FAILED, "CopyFailed", newName, error.getMessage());
+            return new Outcome(Code.FAILED, Msg.COPY_FAILED, newName, error.getMessage());
         }
         IArena loaded = null;
         try {
@@ -434,7 +446,7 @@ public final class ArenaMaintenanceService {
         }
         if (loaded == null) {
             removeFiles(newName, newName, arenaFile);
-            return new Outcome(Code.FAILED, "CopyFailed", newName, "the copy could not be loaded (see the console)");
+            return new Outcome(Code.FAILED, Msg.COPY_FAILED, newName, "the copy could not be loaded (see the console)");
         }
         ArenaGroupManager groups = ArenaGroupManager.get();
         ArenaGroup group = groups == null ? null : groups.groupOf(name);
@@ -442,13 +454,13 @@ public final class ArenaMaintenanceService {
             group.add(newName);
             groups.changed();
         }
-        return new Outcome(Code.OK, "CopyDone", newName, name + (group != null ? ", group " + group.getName() : ""));
+        return new Outcome(Code.OK, Msg.COPY_DONE, newName, name + (group != null ? ", group " + group.getName() : ""));
     }
 
     public static CompletableFuture<Outcome> importArena(String fileName) {
-        if (NetworkManager.isLobby()) return done(Code.UNAVAILABLE, "MaintenanceOnLobby", fileName, null);
+        if (NetworkManager.isLobby()) return done(Code.UNAVAILABLE, Msg.MAINTENANCE_ON_LOBBY, fileName, null);
         Path zip = ArenaTransfer.resolveExport(exportsDir(), fileName);
-        if (zip == null) return done(Code.NOT_FOUND, "ImportFailed", fileName, "file not found in data/exports");
+        if (zip == null) return done(Code.NOT_FOUND, Msg.IMPORT_FAILED, fileName, "file not found in data/exports");
         Path tmp = exportsDir().resolve(".import-" + MapTemplateManager.timestamp() + "-" + System.nanoTime());
         AtomicReference<ArenaTransfer.Imported> read = new AtomicReference<>();
         return runAsync(() -> {
@@ -462,7 +474,7 @@ public final class ArenaMaintenanceService {
         }, error -> {
             if (error == null) return null;
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Import of " + fileName + " failed", error);
-            return new Outcome(Code.FAILED, "ImportFailed", fileName, error.getMessage());
+            return new Outcome(Code.FAILED, Msg.IMPORT_FAILED, fileName, error.getMessage());
         }).thenCompose(failed -> failed != null ? CompletableFuture.completedFuture(failed)
                 : placeImport(fileName, read.get(), tmp));
     }
@@ -475,7 +487,7 @@ public final class ArenaMaintenanceService {
                 || Files.exists(ArenaMaps.worldFolder(worldName))
                 || Bukkit.getWorld(worldName) != null || ArenaMaps.hasTemplate(name) || worldUsedByArena(worldName)) {
             Bukkit.getScheduler().runTaskAsynchronously(NewBedwars.plugin, () -> deleteTemp(tmp));
-            return done(Code.NAME_TAKEN, "ImportFailed", fileName,
+            return done(Code.NAME_TAKEN, Msg.IMPORT_FAILED, fileName,
                     "an arena or world named '" + name + "' / '" + worldName + "' already exists");
         }
         if (!claim(name)) {
@@ -501,7 +513,7 @@ public final class ArenaMaintenanceService {
             if (error != null) {
                 NewBedwars.plugin.getLogger().log(Level.WARNING, "Import of " + fileName + " failed", error);
                 removeFiles(name, worldName, arenaFile);
-                return new Outcome(Code.FAILED, "ImportFailed", fileName, error.getMessage());
+                return new Outcome(Code.FAILED, Msg.IMPORT_FAILED, fileName, error.getMessage());
             }
             IArena loaded;
             try {
@@ -512,9 +524,9 @@ public final class ArenaMaintenanceService {
             }
             if (loaded == null) {
                 removeFiles(name, worldName, arenaFile);
-                return new Outcome(Code.FAILED, "ImportFailed", name, "the imported arena could not be loaded");
+                return new Outcome(Code.FAILED, Msg.IMPORT_FAILED, name, "the imported arena could not be loaded");
             }
-            return new Outcome(Code.OK, "ImportDone", name, null);
+            return new Outcome(Code.OK, Msg.IMPORT_DONE, name, null);
         });
     }
 
@@ -538,11 +550,11 @@ public final class ArenaMaintenanceService {
         if (arena == null) return notFound(arenaName);
         String name = arena.getArenaName();
         if (inGame(arena) || (arena.isEnabled() && arena.status() == GameStatus.restarting) || inFlight(name)
-                || com.l299l.newbedwars.world.template.ArenaResetPipeline.isCopying(name)) {
-            return done(Code.BUSY, "ArenaCannotBeDeleted", name, null);
+                || ArenaResetPipeline.isCopying(name)) {
+            return done(Code.BUSY, Msg.ARENA_CANNOT_BE_DELETED, name, null);
         }
         World arenaWorld = arena.getArenaWorld();
-        if (arenaWorld.equals(Bukkit.getWorlds().get(0))) return done(Code.FAILED, "ArenaDeleteFailed", name, null);
+        if (arenaWorld.equals(Bukkit.getWorlds().get(0))) return done(Code.FAILED, Msg.ARENA_DELETE_FAILED, name, null);
         Path worldFolder = arenaWorld.getWorldFolder().toPath();
 
         DecoUtils.removeAllArmorStands(arena);
@@ -560,13 +572,14 @@ public final class ArenaMaintenanceService {
         boolean loaded = Bukkit.getWorld(arenaWorld.getUID()) != null;
         if (loaded) {
             arenaWorld.setAutoSave(false);
-            if (!Bukkit.unloadWorld(arenaWorld, false)) return done(Code.FAILED, "ArenaDeleteFailed", name, null);
+            if (!Bukkit.unloadWorld(arenaWorld, false)) return done(Code.FAILED, Msg.ARENA_DELETE_FAILED, name, null);
         }
+        arena.discardDisplay();
         ArenaRegistry.unregister(name, arenaWorld);
         claim(name);
 
         IOExecutor.flush();
-        java.util.concurrent.atomic.AtomicBoolean complete = new java.util.concurrent.atomic.AtomicBoolean(true);
+        AtomicBoolean complete = new AtomicBoolean(true);
         Path arenaFile = arenaFile(name);
         Path maps = ArenaMaps.mapsRoot().resolve(name);
         return runAsync(() -> {
@@ -575,10 +588,10 @@ public final class ArenaMaintenanceService {
             if (!deleteQuietly(maps)) complete.set(false);
         }, error -> {
             release(name);
-            if (error != null || !complete.get()) return new Outcome(Code.PARTIAL, "ArenaDeletedPartially", name, null);
+            if (error != null || !complete.get()) return new Outcome(Code.PARTIAL, Msg.ARENA_DELETED_PARTIALLY, name, null);
             ArenaGroupManager groups = ArenaGroupManager.get();
             if (groups != null) groups.removeArena(name);
-            return new Outcome(Code.OK, "ArenaDeleted", name, null);
+            return new Outcome(Code.OK, Msg.ARENA_DELETED, name, null);
         });
     }
 
@@ -639,7 +652,7 @@ public final class ArenaMaintenanceService {
         CompletableFuture<Outcome> future = new CompletableFuture<>();
         Bukkit.getScheduler().runTaskAsynchronously(NewBedwars.plugin, () -> {
             Exception error = null;
-            com.l299l.newbedwars.world.template.BackgroundTasks.started();
+            BackgroundTasks.started();
             try {
                 task.run();
             } catch (Exception e) {
@@ -648,10 +661,10 @@ public final class ArenaMaintenanceService {
                 NewBedwars.plugin.getLogger().log(Level.SEVERE, "Arena maintenance task failed", t);
                 error = new IOException(t.toString(), t);
             } finally {
-                com.l299l.newbedwars.world.template.BackgroundTasks.finished();
+                BackgroundTasks.finished();
             }
             Exception result = error;
-            boolean scheduled = com.l299l.newbedwars.utils.MainThread.run(NewBedwars.plugin, () -> {
+            boolean scheduled = MainThread.run(NewBedwars.plugin, () -> {
                 try {
                     future.complete(finish.apply(result));
                 } catch (RuntimeException e) {

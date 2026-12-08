@@ -10,10 +10,13 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.properties.Properties;
+import com.l299l.newbedwars.placeholder.registry.RegistryDefaults;
 import com.l299l.newbedwars.tablist.TablistConfig;
 import com.l299l.newbedwars.tablist.TablistManager;
 import com.l299l.newbedwars.placeholder.AddonPlaceholders;
-import com.l299l.newbedwars.tablist.TablistRenderer;
+import com.l299l.newbedwars.testsupport.TabText;
+import com.l299l.newbedwars.text.TextOut;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -21,16 +24,22 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.mockito.MockedStatic;
 
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -76,6 +85,7 @@ class ApiTablistsTest {
 
     @BeforeEach
     void setUp() {
+        RegistryDefaults.install();
         savedDefault = Properties.DefaultTablist;
         savedEnabled = Properties.TablistEnabled;
         Properties.DefaultTablist = "Default";
@@ -85,7 +95,7 @@ class ApiTablistsTest {
         registry = mockStatic(ArenaRegistry.class);
         pm = mock(PluginManager.class);
         bukkit.when(Bukkit::getPluginManager).thenReturn(pm);
-        bukkit.when(Bukkit::getScheduler).thenReturn(mock(org.bukkit.scheduler.BukkitScheduler.class));
+        bukkit.when(Bukkit::getScheduler).thenReturn(mock(BukkitScheduler.class));
         doAnswer(inv -> {
             events++;
             Event e = inv.getArgument(0);
@@ -94,7 +104,7 @@ class ApiTablistsTest {
         }).when(pm).callEvent(any(Event.class));
         plugin = mock(NewBedwars.class);
         NewBedwars.plugin = plugin;
-        manager = new TablistManager(TablistConfig.parse(YamlConfiguration.loadConfiguration(new java.io.StringReader(YAML)), null), null);
+        manager = new TablistManager(TablistConfig.parse(YamlConfiguration.loadConfiguration(new StringReader(YAML)), null), null);
         when(plugin.getTablistManager()).thenReturn(manager);
         registrations = new ApiRegistrations();
         api = new ApiTablists(registrations);
@@ -124,6 +134,10 @@ class ApiTablistsTest {
         NewBedwars.plugin = null;
         registry.close();
         bukkit.close();
+    }
+
+    private static Component text(String legacy) {
+        return ArgumentMatchers.argThat(c -> c != null && TextOut.legacy(c).equals(legacy));
     }
 
     private Plugin owner(String name) {
@@ -192,7 +206,7 @@ class ApiTablistsTest {
         when(arena.getTablistId()).thenReturn("Zeta");
         new ApiEditor(arena).setTablist("Zeta");
         assertEquals(before + 1, events);
-        verify(player).setPlayerListHeaderFooter("Z", "");
+        verify(player).sendPlayerListHeaderAndFooter(text("Z"), text(""));
     }
 
     @Test
@@ -225,11 +239,11 @@ class ApiTablistsTest {
             seen.add(a == null ? null : a.getName());
             return "[T]";
         });
-        assertEquals("Steve [T]", TablistRenderer.render("{player} {tag}", player, arena, player));
+        assertEquals("Steve [T]", TabText.render("{player} {tag}", player, arena, player));
         assertEquals(List.of(player, "castle"), seen);
-        assertEquals("[T]", TablistRenderer.render("{tag}", player, null, player));
+        assertEquals("[T]", TabText.render("{tag}", player, null, player));
         assertNull(seen.get(3));
-        assertEquals("{unknown}", TablistRenderer.render("{unknown}", player, arena, player));
+        assertEquals("{unknown}", TabText.render("{unknown}", player, arena, player));
     }
 
     @Test
@@ -237,17 +251,17 @@ class ApiTablistsTest {
         api.registerPlaceholder(owner("Addon"), "tag", (p, a) -> null);
         when(arena.getTablistId()).thenReturn("Tagged");
         manager.update(player);
-        verify(player).setPlayerListHeaderFooter("T ", "");
-        verify(player).setPlayerListName("Steve");
+        verify(player).sendPlayerListHeaderAndFooter(text("T "), text(""));
+        verify(player).playerListName(text("Steve"));
     }
 
     @Test
     void thrownPlaceholderRendersEmptyAndLogsOnce() {
-        java.util.logging.Logger log = java.util.logging.Logger.getLogger("NewBedwars");
-        List<java.util.logging.LogRecord> records = new ArrayList<>();
-        java.util.logging.Handler handler = new java.util.logging.Handler() {
+        Logger log = Logger.getLogger("NewBedwars");
+        List<LogRecord> records = new ArrayList<>();
+        Handler handler = new Handler() {
             @Override
-            public void publish(java.util.logging.LogRecord r) {
+            public void publish(LogRecord r) {
                 records.add(r);
             }
 
@@ -265,8 +279,8 @@ class ApiTablistsTest {
                 throw new IllegalStateException("bad");
             });
             api.registerPlaceholder(owner("Addon"), "fine", (p, a) -> "ok");
-            assertEquals("a--ok", TablistRenderer.render("a-{boom}-{fine}", player, arena, player));
-            assertEquals("", TablistRenderer.render("{boom}", player, arena, player));
+            assertEquals("a--ok", TabText.render("a-{boom}-{fine}", player, arena, player));
+            assertEquals("", TabText.render("{boom}", player, arena, player));
         } finally {
             log.removeHandler(handler);
         }
@@ -279,25 +293,25 @@ class ApiTablistsTest {
         Plugin b = owner("B");
         api.registerPlaceholder(a, "one", (p, x) -> "1");
         api.registerPlaceholder(b, "two", (p, x) -> "2");
-        assertEquals("1 2", TablistRenderer.render("{one} {two}", player, arena, player));
+        assertEquals("1 2", TabText.render("{one} {two}", player, arena, player));
         registrations.releaseAll(a);
-        assertEquals("{one} 2", TablistRenderer.render("{one} {two}", player, arena, player));
+        assertEquals("{one} 2", TabText.render("{one} {two}", player, arena, player));
         api.registerPlaceholder(a, "one", (p, x) -> "again");
-        assertEquals("again", TablistRenderer.render("{one}", player, arena, player));
+        assertEquals("again", TabText.render("{one}", player, arena, player));
         registrations.releaseAll(a);
         registrations.releaseAll(b);
-        assertEquals("{one} {two}", TablistRenderer.render("{one} {two}", player, arena, player));
+        assertEquals("{one} {two}", TabText.render("{one} {two}", player, arena, player));
     }
 
     @Test
     void playerLayoutBeatsArenaAndDefault() {
         when(arena.getTablistId()).thenReturn("Zeta");
         manager.update(player);
-        verify(player).setPlayerListHeaderFooter("Z", "");
+        verify(player).sendPlayerListHeaderAndFooter(text("Z"), text(""));
         api.setPlayerLayout(player, "alpha");
-        verify(player).setPlayerListHeaderFooter("A", "");
+        verify(player).sendPlayerListHeaderAndFooter(text("A"), text(""));
         api.clearPlayerLayout(player);
-        verify(player, times(2)).setPlayerListHeaderFooter("Z", "");
+        verify(player, times(2)).sendPlayerListHeaderAndFooter(text("Z"), text(""));
     }
 
     @Test
@@ -305,18 +319,18 @@ class ApiTablistsTest {
         assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(player, "Nope"));
         assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(player, null));
         assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(null, "Zeta"));
-        verify(player, never()).setPlayerListHeaderFooter(anyString(), anyString());
+        verify(player, never()).sendPlayerListHeaderAndFooter(any(Component.class), any(Component.class));
     }
 
     @Test
     void playerLayoutClearsWhenLeavingTheArena() {
         api.setPlayerLayout(player, "Alpha");
-        verify(player).setPlayerListHeaderFooter("A", "");
+        verify(player).sendPlayerListHeaderAndFooter(text("A"), text(""));
         registry.when(() -> ArenaRegistry.byWorld(world)).thenReturn(null);
         manager.update(player);
         registry.when(() -> ArenaRegistry.byWorld(world)).thenReturn(arena);
         manager.update(player);
-        verify(player).setPlayerListHeaderFooter("P castle", "");
+        verify(player).sendPlayerListHeaderAndFooter(text("P castle"), text(""));
     }
 
     @Test
@@ -324,7 +338,7 @@ class ApiTablistsTest {
         api.setPlayerLayout(player, "Alpha");
         manager.forget(player);
         manager.refresh(player);
-        verify(player).setPlayerListHeaderFooter("P castle", "");
+        verify(player).sendPlayerListHeaderAndFooter(text("P castle"), text(""));
 
         api.setPlayerLayout(player, "Alpha");
         IArena other = mock(IArena.class);
@@ -335,16 +349,16 @@ class ApiTablistsTest {
         when(other.status()).thenReturn(GameStatus.playing);
         registry.when(() -> ArenaRegistry.byWorld(world)).thenReturn(other);
         manager.update(player);
-        verify(player).setPlayerListHeaderFooter("P other", "");
+        verify(player).sendPlayerListHeaderAndFooter(text("P other"), text(""));
     }
 
     @Test
     void playerLayoutSurvivesReload() {
         api.setPlayerLayout(player, "Alpha");
-        TablistManager reloaded = new TablistManager(TablistConfig.parse(YamlConfiguration.loadConfiguration(new java.io.StringReader(YAML)), null), null);
+        TablistManager reloaded = new TablistManager(TablistConfig.parse(YamlConfiguration.loadConfiguration(new StringReader(YAML)), null), null);
         reloaded.inheritOverrides(manager);
         reloaded.update(player);
-        verify(player, times(2)).setPlayerListHeaderFooter("A", "");
+        verify(player, times(2)).sendPlayerListHeaderAndFooter(text("A"), text(""));
     }
 
     @Test
@@ -354,7 +368,7 @@ class ApiTablistsTest {
         assertEquals(1, events);
         api.refresh(player);
         assertEquals(2, events);
-        verify(player, times(1)).setPlayerListHeaderFooter("P castle", "");
+        verify(player, times(1)).sendPlayerListHeaderAndFooter(text("P castle"), text(""));
         api.refresh(new ApiArena(arena));
         assertEquals(3, events);
         api.refresh((ArenaView) null);
@@ -369,8 +383,8 @@ class ApiTablistsTest {
             e.setPlayerListName("custom");
         });
         for (int i = 0; i < 5; i++) manager.update(player);
-        verify(player, times(1)).setPlayerListHeaderFooter("P castle!", "foot");
-        verify(player, times(1)).setPlayerListName("custom");
+        verify(player, times(1)).sendPlayerListHeaderAndFooter(text("P castle!"), text("foot"));
+        verify(player, times(1)).playerListName(text("custom"));
         assertEquals(1, events);
     }
 
@@ -403,11 +417,11 @@ class ApiTablistsTest {
         manager.update(player);
         manager.update(player);
         assertEquals(1, events);
-        verify(player, never()).setPlayerListName(any());
-        verify(player, never()).setPlayerListHeaderFooter(anyString(), anyString());
+        verify(player, never()).playerListName(any());
+        verify(player, never()).sendPlayerListHeaderAndFooter(any(Component.class), any(Component.class));
         listeners.clear();
         api.refresh(player);
-        verify(player).setPlayerListName("Steve");
+        verify(player).playerListName(text("Steve"));
     }
 
     @Test

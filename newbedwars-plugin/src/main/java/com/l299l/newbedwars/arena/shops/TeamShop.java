@@ -1,9 +1,12 @@
 package com.l299l.newbedwars.arena.shops;
 
+import com.l299l.newbedwars.arena.setup.DecoUtils;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.gui.GUISave;
 import com.l299l.newbedwars.gui.configuration.game.guis.ShopGUI;
 import com.l299l.newbedwars.config.data.json.JsonUtils;
 import org.bukkit.Location;
@@ -51,6 +54,7 @@ public class TeamShop {
                 if (npc == null || !npc.isValid()) {
                     spawnNpc();
                 } else {
+                    NpcNames.refresh(npc, Msg.SHOP_NPC_NAME, team);
                     if (TeamShop.drifted(npc.getLocation(), location)) npc.teleport(location);
                     if (npc.getFireTicks() > 0) {
                         npc.setFireTicks(0);
@@ -70,9 +74,9 @@ public class TeamShop {
             npc.remove();
         }
         npc = (LivingEntity) location.getWorld().spawnEntity(location, entityType);
-        com.l299l.newbedwars.arena.setup.DecoUtils.makeAdult(npc);
+        DecoUtils.makeAdult(npc);
         npc.setInvulnerable(true);
-        npc.setCustomName(NewBedwars.plugin.getMessages().getMsgToConsole("ShopNpcName").replace("/team/", team.getColor() + team.getDisplayName()));
+        NpcNames.apply(npc, Msg.SHOP_NPC_NAME, team);
         npc.setCustomNameVisible(true);
         npc.setSilent(true);
         npc.setGravity(false);
@@ -99,7 +103,7 @@ public class TeamShop {
 
     public void open(Player player) {
         IArena arena = ArenaRegistry.byWorld(player.getWorld());
-        com.l299l.newbedwars.gui.GUISave save = arena.getPlayer(player.getUniqueId()).getPlayerShopGui();
+        GUISave save = arena.getPlayer(player.getUniqueId()).getPlayerShopGui();
         if (save == null) return;
         ShopGUI gui = new ShopGUI(NewBedwars.plugin.getGuiManager(), player, save, null);
         player.openInventory(gui.getInventory());

@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -20,19 +22,12 @@ public class DeleteCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Permanently deletes an arena, its world and all saved data.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw arena delete <arenaName>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw arena delete castle";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena old) {
@@ -43,13 +38,13 @@ public class DeleteCommand extends BwCommand {
 
         IArena arena = ArenaRegistry.byName(args[2]);
         if (arena == null) {
-            msg.send(player, "ArenaNotExists");
+            msg.send(player, Msg.ARENA_NOT_EXISTS);
             return;
         }
 
         GameStatus status = arena.status();
         if (status == GameStatus.playing || status == GameStatus.starting || status == GameStatus.ending) {
-            msg.send(player, "ArenaCannotBeDeleted", Map.of("/arenaname/", arena.getArenaName()));
+            msg.send(player, Msg.ARENA_CANNOT_BE_DELETED, RenderContext.of(player).withText("arenaname", arena.getArenaName()));
             return;
         }
 

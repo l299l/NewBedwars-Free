@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService;
@@ -16,19 +17,12 @@ public class EnableArenaCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Command to enable arena!";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw arena enable <arenaName>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw arena enable castle";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena old) {
@@ -37,7 +31,7 @@ public class EnableArenaCommand extends BwCommand {
             return;
         }
         ArenaMaintenanceService.enable(args[2])
-                .thenAccept(outcome -> msg.send(player, outcome.key(), outcome.replacements()));
+                .thenAccept(outcome -> msg.sendTemplate(player, outcome.key(), outcome.context(RenderContext.of(player))));
     }
 
     @Override

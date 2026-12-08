@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.basic;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.Generator;
@@ -24,19 +26,12 @@ public class RemoveCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Removes a team, generator, or a specific team property from the arena.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw remove <team|generator> <teamName|index> [bed|spawn|shop|upgrades|buildprotpos1|buildprotpos2|pos1|pos2]";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw remove team red bed";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -56,13 +51,13 @@ public class RemoveCommand extends BwCommand {
         String teamName = args[2];
         Team team = arena.getTeams().get(teamName);
         if (team == null) {
-            msg.send(player, "TeamNotFound");
+            msg.send(player, Msg.TEAM_NOT_FOUND);
             return;
         }
 
         if (args.length == 3) {
             arena.removeTeam(teamName);
-            msg.send(player, "TeamRemoved", Map.of("/team/", teamName));
+            msg.send(player, Msg.TEAM_REMOVED, RenderContext.of(player).withText("team", teamName));
             return;
         }
 
@@ -70,22 +65,22 @@ public class RemoveCommand extends BwCommand {
         switch (prop) {
             case "bed" -> {
                 if (!team.isBedSet()) { notSet(player, teamName); return; }
-                DecoUtils.removeArmorStandAt(team.getTeamBed().getLocation(), team.getColor() + "Bed");
+                DecoUtils.removeArmorStandAt(team.getTeamBed().getLocation(), DecoUtils.tag(team.textColor(), "Bed"));
                 team.clearTeamBed();
             }
             case "spawn" -> {
                 if (!team.isSpawnSet()) { notSet(player, teamName); return; }
-                DecoUtils.removeArmorStandAt(team.getTeamSpawn(), team.getColor() + "Spawn");
+                DecoUtils.removeArmorStandAt(team.getTeamSpawn(), DecoUtils.tag(team.textColor(), "Spawn"));
                 team.setTeamSpawn(null);
             }
             case "shop" -> {
                 if (!team.isShopSet()) { notSet(player, teamName); return; }
-                DecoUtils.removeArmorStandAt(team.getTeamShop().getLocation(), team.getColor() + "Shop");
+                DecoUtils.removeArmorStandAt(team.getTeamShop().getLocation(), DecoUtils.tag(team.textColor(), "Shop"));
                 team.setTeamShop(null);
             }
             case "upgrades" -> {
                 if (!team.isUpgradesSet()) { notSet(player, teamName); return; }
-                DecoUtils.removeArmorStandAt(team.getTeamUpgrades().getLocation(), team.getColor() + "Upgrades");
+                DecoUtils.removeArmorStandAt(team.getTeamUpgrades().getLocation(), DecoUtils.tag(team.textColor(), "Upgrades"));
                 team.setTeamUpgrades(null);
             }
             case "buildprotpos1" -> {
@@ -111,9 +106,7 @@ public class RemoveCommand extends BwCommand {
         }
         final String finalProp = prop;
         final String finalTeam = teamName;
-        msg.send(player, "TeamPropertyCleared", Map.of(
-                "/property/", finalProp,
-                "/team/", finalTeam));
+        msg.send(player, Msg.TEAM_PROPERTY_CLEARED, RenderContext.of(player).withText("property", finalProp).withText("team", finalTeam));
     }
 
     private void handleGenerator(Player player, String[] args, IArena arena) {
@@ -123,11 +116,9 @@ public class RemoveCommand extends BwCommand {
             if (removed != null) {
                 String typeName = removed.getType().name();
                 String displayIndex = args[2];
-                msg.send(player, "GeneratorRemoved", Map.of(
-                        "/type/", typeName,
-                        "/index/", displayIndex));
+                msg.send(player, Msg.GENERATOR_REMOVED, RenderContext.of(player).withText("type", typeName).withText("index", displayIndex));
             } else {
-                msg.send(player, "GeneratorNotFound");
+                msg.send(player, Msg.GENERATOR_NOT_FOUND);
             }
         } catch (NumberFormatException e) {
             usage(player);
@@ -135,7 +126,7 @@ public class RemoveCommand extends BwCommand {
     }
 
     private void notSet(Player player, String teamName) {
-        msg.send(player, "TeamPropertyNotSet", Map.of("/team/", teamName));
+        msg.send(player, Msg.TEAM_PROPERTY_NOT_SET, RenderContext.of(player).withText("team", teamName));
     }
 
     @Override

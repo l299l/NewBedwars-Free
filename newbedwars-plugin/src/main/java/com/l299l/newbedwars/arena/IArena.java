@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.arena;
 
+import com.l299l.newbedwars.api.events.LeaveReason;
+import com.l299l.newbedwars.arena.team.TeamPicks;
+import com.l299l.newbedwars.config.lang.MessageKey;
 import com.google.gson.JsonObject;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.arena.generators.Generator;
@@ -11,18 +14,24 @@ import com.l299l.newbedwars.arena.setup.Setup;
 import com.l299l.newbedwars.arena.shops.TeamShop;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.team.Team;
-import com.l299l.newbedwars.gui.GUISave;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 
 import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 
 public interface IArena {
     void start();
     void setArenaStarting();
     void stop();
+
+    void discardDisplay();
     void forceShutdown();
     boolean rollback();
     List<String> getLoadProblems();
@@ -36,10 +45,10 @@ public interface IArena {
     boolean join(Player player);
     boolean joinParty(List<Player> partyMembers);
     boolean rejoin(Player player);
-    void leave(Player player, com.l299l.newbedwars.api.events.LeaveReason reason);
+    void leave(Player player, LeaveReason reason);
 
     default void leave(Player player) {
-        leave(player, com.l299l.newbedwars.api.events.LeaveReason.OTHER);
+        leave(player, LeaveReason.OTHER);
     }
     boolean isPlayerInArena(Player player);
     Set<UUID> getPlayers();
@@ -51,8 +60,10 @@ public interface IArena {
     void cancelStart();
     boolean forfeitRejoin(Player player);
     void broadcast(String message);
-    void broadcast(String message, java.util.Map<String, String> replace);
-    void broadcastEach(String message, java.util.function.Function<org.bukkit.entity.Player, java.util.Map<String, String>> replace);
+    void broadcast(MessageKey key, Function<Player, RenderContext> context);
+    default void broadcast(MessageKey key) {
+        broadcast(key.name());
+    }
     void broadcastTitle(String title, String subtitle, Integer fadeIn, Integer stay, Integer fadeOut);
     World getArenaWorld();
     void enable();
@@ -64,6 +75,13 @@ public interface IArena {
 
     default String getCurrentScoreboardId(Player player) {
         return null;
+    }
+
+    default Map<String, String> getScoreboardIds() {
+        return Map.of();
+    }
+
+    default void setScoreboardIds(Map<String, String> ids) {
     }
 
     default String getTablistId() {
@@ -85,6 +103,9 @@ public interface IArena {
     void nextPhase();
     void advancePhase();
     int getPhaseTime();
+    default int getPhaseDuration() {
+        return 0;
+    }
     void setPhaseTime(int time);
     boolean isEnabled();
     boolean canBeEnabled();
@@ -92,45 +113,45 @@ public interface IArena {
     int getMinPlayers();
     Gamerules getGamerules();
 
-    com.l299l.newbedwars.arena.team.TeamPicks getTeamPicks();
+    TeamPicks getTeamPicks();
 
-    java.util.List<org.bukkit.entity.Player> pickGroup(org.bukkit.entity.Player picker);
+    List<Player> pickGroup(Player picker);
 
     void onTeamPicksChanged();
     GeneratorLeveling getGeneratorsLeveling();
     void setGeneratorsLeveling(GeneratorLeveling generatorLeveling);
     void setGamerules(Gamerules gamerules);
-    java.util.Map<String, Team> getTeams();
+    Map<String, Team> getTeams();
     int getMaxInTeam();
     default int getMaxPlayers() {
         return getTeams().size() * getMaxInTeam();
     }
-    java.util.List<Generator> getGenerators();
+    List<Generator> getGenerators();
     void addGenerator(Generator generator);
     Generator removeGenerator(int index);
     boolean removeTeam(String name);
     ArrayList<Player> getSpectators();
     void addSpectator(Player player, boolean canExit);
     boolean joinAsSpectator(Player player);
-    void createTeam(String name, ChatColor color);
+    void createTeam(String name, TeamColorId color);
     Team getTeam(String name);
     Team getTeam(Player player);
-    default String coloredName(Player player) {
+    default Component coloredName(Player player) {
         Team team = getTeam(player);
-        return team == null ? player.getName() : team.colored(player.getName());
+        return team == null ? Component.text(player.getName()) : team.coloredName(player.getName());
     }
     List<TeamShop> getTeamShops();
     List<TeamUpgrades> getTeamUpgrades();
     Team getTeamByBed(Location bed);
     void changeSetup(Setup setup);
     Setup getSetupMode();
-    default java.util.Map<UUID, Long> getRejoinSlots() {
-        return java.util.Map.of();
+    default Map<UUID, Long> getRejoinSlots() {
+        return Map.of();
     }
     ArrayList<UUID> getPlayersOnSetup();
 
-    default org.bukkit.Location getSetupSpawn() {
-        return new org.bukkit.Location(getArenaWorld(), 0, 100, 0);
+    default Location getSetupSpawn() {
+        return new Location(getArenaWorld(), 0, 100, 0);
     }
     String getArenaName();
     void setMaxInTeam(int max);
@@ -147,8 +168,8 @@ public interface IArena {
     void setQuickVoidY(int y);
     Integer getQuickVoidY();
     void bedDestruction();
-    boolean destroyBed(com.l299l.newbedwars.arena.team.Team team);
-    boolean eliminateTeam(com.l299l.newbedwars.arena.team.Team team);
+    boolean destroyBed(Team team);
+    boolean eliminateTeam(Team team);
     void endGame(String criteria);
     void enderDragonEnd();
     void enderDragonStart();

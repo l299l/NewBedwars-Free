@@ -14,7 +14,8 @@ import com.l299l.newbedwars.api.view.GamePlayerView;
 import com.l299l.newbedwars.api.view.TeamView;
 import com.l299l.newbedwars.panel.gamelog.GameLog.Entry;
 import com.l299l.newbedwars.panel.gamelog.GameLog.Type;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,10 +48,10 @@ class GameLogServiceTest {
         return p;
     }
 
-    private TeamView team(String name, ChatColor color) {
+    private TeamView team(String name, TextColor color) {
         TeamView t = mock(TeamView.class);
         when(t.getName()).thenReturn(name);
-        when(t.getColor()).thenReturn(color);
+        when(t.getTextColor()).thenReturn(color);
         return t;
     }
 
@@ -58,8 +59,8 @@ class GameLogServiceTest {
     void setUp() {
         arena = mock(ArenaView.class);
         when(arena.getName()).thenReturn("Castle");
-        red = team("Red", ChatColor.RED);
-        blue = team("Blue", ChatColor.BLUE);
+        red = team("Red", NamedTextColor.RED);
+        blue = team("Blue", NamedTextColor.BLUE);
         alice = player("Alice", red);
         bob = player("Bob", blue);
     }

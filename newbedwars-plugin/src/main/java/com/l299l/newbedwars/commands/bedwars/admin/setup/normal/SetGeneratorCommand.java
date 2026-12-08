@@ -1,5 +1,11 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.normal;
 
+import com.l299l.newbedwars.arena.generators.CustomGenerator;
+import com.l299l.newbedwars.arena.generators.leveling.CustomGeneratorSettings;
+import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
+import net.kyori.adventure.text.format.NamedTextColor;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.*;
@@ -8,7 +14,6 @@ import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import com.l299l.newbedwars.arena.setup.DecoUtils;
 import com.l299l.newbedwars.commands.bedwars.admin.setup.TabArgsUtils;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
@@ -24,19 +29,12 @@ public class SetGeneratorCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Set the diamond/emerald/team generator on the arena.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setGenerator <generatorType> (<generatorTeamName>|<customId>) (<x> <y> <z>)";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setGenerator emerald 10 6 -15";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -49,8 +47,8 @@ public class SetGeneratorCommand extends BwCommand {
             if (type == GeneratorType.DIAMOND || type == GeneratorType.EMERALD) {
                 if (args.length == 2) {
                     arena.addGenerator(createGenerator(type, player.getLocation()));
-                    player.sendMessage(msg.getMsg(player, "setGeneratorSuccess") + type.name() + " " + player.getLocation().getBlockX() + " " + player.getLocation().getBlockY() + " " + player.getLocation().getBlockZ());
-                    DecoUtils.summonSetupArmorStand(player.getLocation(), (type == GeneratorType.EMERALD ? ChatColor.GREEN : ChatColor.BLUE)+ "Generator");
+                    msg.sendValue(player, Msg.SET_GENERATOR_SUCCESS, type.name() + " " + player.getLocation().getBlockX() + " " + player.getLocation().getBlockY() + " " + player.getLocation().getBlockZ());
+                    DecoUtils.summonSetupArmorStand(player.getLocation(), DecoUtils.tag(type == GeneratorType.EMERALD ? NamedTextColor.GREEN : NamedTextColor.BLUE, "Generator"));
                     return;
                 }
                 if (args.length < 5) {
@@ -62,8 +60,8 @@ public class SetGeneratorCommand extends BwCommand {
                     int y = Integer.parseInt(args[3]);
                     int z = Integer.parseInt(args[4]);
                     arena.addGenerator(createGenerator(type, new Location(player.getWorld(), x, y, z)));
-                    player.sendMessage(msg.getMsg(player, "setGeneratorSuccess") + type.name() + " " + x + " " + y + " " + z);
-                    DecoUtils.summonSetupArmorStand(new Location(player.getWorld(), x, y, z), (type == GeneratorType.EMERALD ? ChatColor.GREEN : ChatColor.BLUE)+ "Generator");
+                    msg.sendValue(player, Msg.SET_GENERATOR_SUCCESS, type.name() + " " + x + " " + y + " " + z);
+                    DecoUtils.summonSetupArmorStand(new Location(player.getWorld(), x, y, z), DecoUtils.tag(type == GeneratorType.EMERALD ? NamedTextColor.GREEN : NamedTextColor.BLUE, "Generator"));
                 } catch (NumberFormatException e) {
                     usage(player);
                 }
@@ -71,33 +69,33 @@ public class SetGeneratorCommand extends BwCommand {
                 if (args.length == 3) {
                     Team team = arena.getTeams().get(args[2]);
                     if (team == null) {
-                        player.sendMessage(msg.getMsg(player, "TeamNotFound"));
+                        msg.send(player, Msg.TEAM_NOT_FOUND);
                         return;
                     }
                     if (team.getGenerator() != null) {
-                        DecoUtils.removeArmorStandAt(team.getGenerator().getLocation(), team.getColor() + "Generator");
+                        DecoUtils.removeArmorStandAt(team.getGenerator().getLocation(), DecoUtils.tag(team.textColor(), "Generator"));
                     }
                     team.setGenerator(createGenerator(type, player.getLocation()));
-                    player.sendMessage(msg.getMsg(player, "setGeneratorSuccess") + type.name() + " " + player.getLocation().getBlockX() + " " + player.getLocation().getBlockY() + " " + player.getLocation().getBlockZ());
-                    DecoUtils.summonSetupArmorStand(player.getLocation(), team.getColor() + "Generator");
+                    msg.sendValue(player, Msg.SET_GENERATOR_SUCCESS, type.name() + " " + player.getLocation().getBlockX() + " " + player.getLocation().getBlockY() + " " + player.getLocation().getBlockZ());
+                    DecoUtils.summonSetupArmorStand(player.getLocation(), DecoUtils.tag(team.textColor(), "Generator"));
                     return;
                 }
                 if (args.length == 6) {
                     try {
                         Team team = arena.getTeams().get(args[2]);
                         if (team == null) {
-                            player.sendMessage(msg.getMsg(player, "TeamNotFound"));
+                            msg.send(player, Msg.TEAM_NOT_FOUND);
                             return;
                         }
                         if (team.getGenerator() != null) {
-                            DecoUtils.removeArmorStandAt(team.getGenerator().getLocation(), team.getColor() + "Generator");
+                            DecoUtils.removeArmorStandAt(team.getGenerator().getLocation(), DecoUtils.tag(team.textColor(), "Generator"));
                         }
                         int x = Integer.parseInt(args[3]);
                         int y = Integer.parseInt(args[4]);
                         int z = Integer.parseInt(args[5]);
                         team.setGenerator(createGenerator(type, new Location(player.getWorld(), x, y, z)));
-                        player.sendMessage(msg.getMsg(player, "setGeneratorSuccess") + type.name() + " " + x + " " + y + " " + z);
-                        DecoUtils.summonSetupArmorStand(team.getGenerator().getLocation(), team.getColor() + "Generator");
+                        msg.sendValue(player, Msg.SET_GENERATOR_SUCCESS, type.name() + " " + x + " " + y + " " + z);
+                        DecoUtils.summonSetupArmorStand(team.getGenerator().getLocation(), DecoUtils.tag(team.textColor(), "Generator"));
                     } catch (NumberFormatException e) {
                         usage(player);
                     }
@@ -145,10 +143,9 @@ public class SetGeneratorCommand extends BwCommand {
             usage(player);
             return;
         }
-        com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling leveling = arena.getGeneratorsLeveling();
+        GeneratorLeveling leveling = arena.getGeneratorsLeveling();
         if (leveling == null || leveling.getCustomGenerator(args[2]) == null) {
-            msg.send(player, "setGeneratorUnknownCustom", java.util.Map.of("/id/", args[2], "/list/",
-                    leveling == null || leveling.getCustomGenerators().isEmpty() ? "-" : String.join(", ", customIds(leveling))));
+            msg.send(player, Msg.SET_GENERATOR_UNKNOWN_CUSTOM, RenderContext.of(player).withText("id", args[2]).withText("list", leveling == null || leveling.getCustomGenerators().isEmpty() ? "-" : String.join(", ", customIds(leveling))));
             return;
         }
         String id = leveling.getCustomGenerator(args[2]).id();
@@ -161,14 +158,14 @@ public class SetGeneratorCommand extends BwCommand {
                 return;
             }
         }
-        arena.addGenerator(new com.l299l.newbedwars.arena.generators.CustomGenerator(location, id));
-        player.sendMessage(msg.getMsg(player, "setGeneratorSuccess") + id + " " + location.getBlockX() + " " + location.getBlockY() + " " + location.getBlockZ());
-        DecoUtils.summonSetupArmorStand(location, ChatColor.WHITE + "Generator");
+        arena.addGenerator(new CustomGenerator(location, id));
+        msg.sendValue(player, Msg.SET_GENERATOR_SUCCESS, id + " " + location.getBlockX() + " " + location.getBlockY() + " " + location.getBlockZ());
+        DecoUtils.summonSetupArmorStand(location, DecoUtils.tag(NamedTextColor.WHITE, "Generator"));
     }
 
-    private static List<String> customIds(com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling leveling) {
+    private static List<String> customIds(GeneratorLeveling leveling) {
         List<String> ids = new ArrayList<>();
-        for (com.l299l.newbedwars.arena.generators.leveling.CustomGeneratorSettings c : leveling.getCustomGenerators().values()) ids.add(c.id());
+        for (CustomGeneratorSettings c : leveling.getCustomGenerators().values()) ids.add(c.id());
         return ids;
     }
 

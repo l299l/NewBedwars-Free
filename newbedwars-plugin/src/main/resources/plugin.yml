@@ -1,7 +1,7 @@
 name: NewBedwars
 version: '${project.version}'
 main: com.l299l.newbedwars.NewBedwars
-api-version: '1.17'
+api-version: '1.21'
 load: STARTUP
 authors: [l299l]
 softdepend: [PlaceholderAPI, WorldEdit, FastAsyncWorldEdit, Citizens]
@@ -16,7 +16,7 @@ commands:
     usage: /<command>
   lang:
     description: Change your language!
-    usage: /<command> <en|pl|de|es|fr|ru>
+    usage: /<command> [language]
   party:
     description: Party management!
     usage: /<command> [invite|accept|deny|leave|list|kick|admin]
@@ -26,7 +26,7 @@ commands:
     usage: /<command> [invite|accept|deny|leave|list|kick|admin]
 
 permissions:
-  # ---- Admin ----------------------------------------
+  # ---- Admin ---------------------------------------
   newbedwars.bw.admin:
     description: Full access to all admin commands.
     default: op
@@ -39,6 +39,7 @@ permissions:
       newbedwars.bw.update: true
       newbedwars.update.notify: true
 
+  # ---- Arena management ----------------------------
   newbedwars.bw.arena:
     description: Manage arenas (create, delete, enable, disable, setup, list).
     default: op
@@ -56,15 +57,26 @@ permissions:
       newbedwars.bw.arena.import: true
       newbedwars.bw.arena.copy: true
       newbedwars.bw.arena.resetmap: true
-
   newbedwars.bw.arena.backup:
     description: Back up an arena (file and map).
     default: op
   newbedwars.bw.arena.backups:
     description: List arena backups.
     default: op
-  newbedwars.bw.arena.restore:
-    description: Restore an arena from a backup.
+  newbedwars.bw.arena.copy:
+    description: Copy an arena (settings and map) to a new arena.
+    default: op
+  newbedwars.bw.arena.create:
+    description: Create arenas.
+    default: op
+  newbedwars.bw.arena.delete:
+    description: Delete arenas.
+    default: op
+  newbedwars.bw.arena.disable:
+    description: Disable arenas.
+    default: op
+  newbedwars.bw.arena.enable:
+    description: Enable arenas.
     default: op
   newbedwars.bw.arena.export:
     description: Export an arena to a zip.
@@ -72,50 +84,20 @@ permissions:
   newbedwars.bw.arena.import:
     description: Import an arena from a zip.
     default: op
-  newbedwars.bw.arena.copy:
-    description: Copy an arena (settings and map) to a new arena.
+  newbedwars.bw.arena.list:
+    description: List all arenas and their status.
     default: op
   newbedwars.bw.arena.resetmap:
     description: Put an arena map back to its saved state.
     default: op
-
-  newbedwars.bw.arena.create:
-    description: Create arenas.
-    default: op
-  newbedwars.bw.arena.delete:
-    description: Delete arenas.
-    default: op
-  newbedwars.bw.arena.enable:
-    description: Enable arenas.
-    default: op
-  newbedwars.bw.arena.disable:
-    description: Disable arenas.
+  newbedwars.bw.arena.restore:
+    description: Restore an arena from a backup.
     default: op
   newbedwars.bw.arena.setup:
     description: Enter arena setup mode.
     default: op
-  newbedwars.bw.arena.list:
-    description: List all arenas and their status.
-    default: op
 
-  newbedwars.bw.setlobby:
-    description: Set the lobby location.
-    default: op
-  newbedwars.bw.managegame:
-    description: Manage ongoing games.
-    default: op
-  newbedwars.bw.npc:
-    description: Manage lobby join NPCs (/bw npc).
-    default: op
-  newbedwars.network.bypass:
-    description: Network GAME mode - may stay on a game server without a join ticket (staff, setup).
-    default: op
-  newbedwars.bw.update:
-    description: Check for and download NewBedwars updates (/bw update).
-    default: op
-  newbedwars.update.notify:
-    description: Get a chat message on join when a new NewBedwars version is available.
-    default: op
+  # ---- Arena groups (map voting) -------------------
   newbedwars.bw.group:
     description: Manage arena groups for map voting (/bw group).
     default: op
@@ -127,37 +109,58 @@ permissions:
       newbedwars.bw.group.list: true
       newbedwars.bw.group.info: true
       newbedwars.bw.group.setitem: true
+  newbedwars.bw.group.add:
+    description: Add arenas to a group.
+    default: op
   newbedwars.bw.group.create:
     description: Create arena groups.
     default: op
   newbedwars.bw.group.delete:
     description: Delete arena groups.
     default: op
-  newbedwars.bw.group.add:
-    description: Add arenas to a group.
-    default: op
-  newbedwars.bw.group.remove:
-    description: Remove arenas from a group.
+  newbedwars.bw.group.info:
+    description: Show an arena group and its problems.
     default: op
   newbedwars.bw.group.list:
     description: List arena groups.
     default: op
-  newbedwars.bw.group.info:
-    description: Show an arena group and its problems.
+  newbedwars.bw.group.remove:
+    description: Remove arenas from a group.
     default: op
   newbedwars.bw.group.setitem:
     description: Set the vote menu icon of a group.
     default: op
 
+  # ---- Other admin and staff -----------------------
   newbedwars.bw.bypass:
     description: Bypass restrictions (e.g. teleport to admins in setup worlds).
     default: op
-
+  newbedwars.bw.managegame:
+    description: Manage ongoing games.
+    default: op
+  newbedwars.bw.npc:
+    description: Manage lobby join NPCs (/bw npc).
+    default: op
+  newbedwars.bw.setlobby:
+    description: Set the lobby location.
+    default: op
+  newbedwars.bw.update:
+    description: Check for and download NewBedwars updates (/bw update).
+    default: op
   newbedwars.chat.color:
     description: Use colour codes (&) in arena chat messages.
     default: op
+  newbedwars.commands.bypass:
+    description: Use commands that the ArenaCommands setting blocks inside arenas.
+    default: op
+  newbedwars.network.bypass:
+    description: Network GAME mode - may stay on a game server without a join ticket (staff, setup).
+    default: op
+  newbedwars.update.notify:
+    description: Get a chat message on join when a new NewBedwars version is available.
+    default: op
 
-  # ---- Player ---------------------------------------
+  # ---- Player --------------------------------------
   newbedwars.bw.player:
     description: Default player permissions bundle.
     default: true
@@ -173,15 +176,23 @@ permissions:
       newbedwars.bw.leaderboard: true
       newbedwars.party: true
       newbedwars.teamselect: true
-
-  newbedwars.teamselect:
-    description: Pick a team in the waiting lobby (team selector item and /bw team).
+  newbedwars.bw.help:
+    description: View the help menu.
     default: true
   newbedwars.bw.join:
     description: Join arenas.
     default: true
+  newbedwars.bw.lang:
+    description: Change language.
+    default: true
+  newbedwars.bw.leaderboard:
+    description: View the top-10 leaderboards.
+    default: true
   newbedwars.bw.lobby:
     description: Teleport to the lobby.
+    default: true
+  newbedwars.bw.profile:
+    description: View your or another player's profile GUI, including fast-buy customization.
     default: true
   newbedwars.bw.rejoin:
     description: Rejoin a game after disconnecting.
@@ -189,23 +200,14 @@ permissions:
   newbedwars.bw.spectate:
     description: Spectate arenas.
     default: true
-  newbedwars.bw.lang:
-    description: Change language.
-    default: true
-  newbedwars.bw.help:
-    description: View the help menu.
-    default: true
   newbedwars.bw.stats:
     description: View your or another player's stats and profile GUI.
     default: true
-  newbedwars.bw.profile:
-    description: View your or another player's profile GUI, including fast-buy customization.
-    default: true
-  newbedwars.bw.leaderboard:
-    description: View the top-10 leaderboards.
+  newbedwars.teamselect:
+    description: Pick a team in the waiting lobby (team selector item and /bw team).
     default: true
 
-  # ---- Party ----------------------------------------
+  # ---- Party ---------------------------------------
   newbedwars.party:
     description: Use all /party commands.
     default: true

@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.commands.bedwars.main;
 
+import com.l299l.newbedwars.config.Languages;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -10,21 +13,21 @@ import com.l299l.newbedwars.player.PlayerStats;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
 
 public class StatsCommand extends BwCommand {
 
     @Override public String getName() { return "stats"; }
-    @Override public String getDescription() { return "View your or another player's stats."; }
-    @Override public String getSyntax() { return "/bw stats [player]"; }
-    @Override public String getExample() { return "/bw stats Steve"; }
+
+    @Override
+    public String getSyntax() {
+        return "/bw stats [player]";
+    }
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         if (!player.hasPermission("newbedwars.bw.stats") && !player.isOp()) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         if (args.length < 2) {
@@ -36,31 +39,27 @@ public class StatsCommand extends BwCommand {
         String displayName = target != null ? target.getName() : targetName;
         PlayerStats stats = NewBedwars.plugin.getPlayerManager().getStats(displayName);
         PlayerProfile ins = NewBedwars.plugin.getPlayerManager().getPlayer(displayName);
-        String language = ins != null ? ins.language().name() : null;
+        String language = ins != null ? Languages.name(ins.language()) : null;
         sendStatsChat(player, displayName, stats, language);
     }
 
     public static void sendStatsChat(Player receiver, String targetName, PlayerStats stats, String language) {
         Messages msg = NewBedwars.plugin.getMessages();
-        msg.send(receiver, "StatsDivider");
-        msg.send(receiver, "StatsHeader", Map.of("/player/", targetName));
+        msg.send(receiver, Msg.STATS_DIVIDER);
+        msg.send(receiver, Msg.STATS_HEADER, RenderContext.named(receiver, targetName).withText("player", targetName));
         if (language != null) {
-            msg.send(receiver, "StatsLanguage", Map.of("/language/", language));
+            msg.send(receiver, Msg.STATS_LANGUAGE, RenderContext.of(receiver).withText("language", language));
         }
-        msg.send(receiver, "StatsWinsLosses", Map.of(
-                "/wins/", String.valueOf(stats.wins()),
-                "/losses/", String.valueOf(stats.losses())));
+        msg.send(receiver, Msg.STATS_WINS_LOSSES, RenderContext.of(receiver).withText("wins", String.valueOf(stats.wins())).withText("losses", String.valueOf(stats.losses())));
         double wl = stats.losses() == 0 ? stats.wins() : (double) stats.wins() / stats.losses();
-        msg.send(receiver, "StatsWL", Map.of("/wl/", String.format("%.2f", wl)));
-        msg.send(receiver, "StatsKillsDeaths", Map.of(
-                "/kills/", String.valueOf(stats.kills()),
-                "/deaths/", String.valueOf(stats.deaths())));
+        msg.send(receiver, Msg.STATS_WL, RenderContext.of(receiver).withText("wl", String.format("%.2f", wl)));
+        msg.send(receiver, Msg.STATS_KILLS_DEATHS, RenderContext.of(receiver).withText("kills", String.valueOf(stats.kills())).withText("deaths", String.valueOf(stats.deaths())));
         double kd = stats.deaths() == 0 ? stats.kills() : (double) stats.kills() / stats.deaths();
-        msg.send(receiver, "StatsKD", Map.of("/kd/", String.format("%.2f", kd)));
-        msg.send(receiver, "StatsFinalKills", Map.of("/finalkills/", String.valueOf(stats.finalKills())));
-        msg.send(receiver, "StatsBedsBroken", Map.of("/beds/", String.valueOf(stats.bedsBroken())));
-        msg.send(receiver, "StatsGamesPlayed", Map.of("/games/", String.valueOf(stats.gamesPlayed())));
-        msg.send(receiver, "StatsDivider");
+        msg.send(receiver, Msg.STATS_KD, RenderContext.of(receiver).withText("kd", String.format("%.2f", kd)));
+        msg.send(receiver, Msg.STATS_FINAL_KILLS, RenderContext.of(receiver).withText("finalkills", String.valueOf(stats.finalKills())));
+        msg.send(receiver, Msg.STATS_BEDS_BROKEN, RenderContext.of(receiver).withText("beds", String.valueOf(stats.bedsBroken())));
+        msg.send(receiver, Msg.STATS_GAMES_PLAYED, RenderContext.of(receiver).withText("games", String.valueOf(stats.gamesPlayed())));
+        msg.send(receiver, Msg.STATS_DIVIDER);
     }
 
     @Override

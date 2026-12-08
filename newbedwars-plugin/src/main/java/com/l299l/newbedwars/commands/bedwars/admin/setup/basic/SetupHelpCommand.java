@@ -1,19 +1,19 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.basic;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.SubCommand;
+import com.l299l.newbedwars.commands.bedwars.main.HelpCommand;
 import com.l299l.newbedwars.config.Messages;
-import net.md_5.bungee.api.chat.ClickEvent;
-import net.md_5.bungee.api.chat.ComponentBuilder;
-import net.md_5.bungee.api.chat.HoverEvent;
-import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.chat.hover.content.Text;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextRenderer;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 public class SetupHelpCommand extends SubCommand {
@@ -32,19 +32,12 @@ public class SetupHelpCommand extends SubCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Shows the setup commands available in the current setup mode.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setupHelp (<page>) (<command>)";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setupHelp gamerule";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -59,7 +52,7 @@ public class SetupHelpCommand extends SubCommand {
                 printCommandHelp(player, msg, commands, args[1]);
             }
         } else {
-            player.sendMessage(msg.getMsg(player, "CorrectUsage") + getSyntax());
+            msg.sendUsage(player, getSyntax());
         }
     }
 
@@ -79,52 +72,30 @@ public class SetupHelpCommand extends SubCommand {
     private void printHelp(Player player, Messages msg, List<SubCommand> commands, int page) {
         int pages = Math.max(1, (commands.size() + PER_PAGE - 1) / PER_PAGE);
         if (page < 1 || page > pages) {
-            msg.send(player, "HelpInvalidPage");
+            msg.send(player, Msg.HELP_INVALID_PAGE);
             return;
         }
-        player.sendMessage(msg.getMsg(player, "SetupHelpHeader")
-                .replace("/page/", String.valueOf(page)).replace("/pages/", String.valueOf(pages)));
+        msg.send(player, Msg.SETUP_HELP_HEADER, RenderContext.of(player).withText("page", String.valueOf(page)).withText("pages", String.valueOf(pages)));
         int from = (page - 1) * PER_PAGE;
         for (int i = from; i < Math.min(commands.size(), from + PER_PAGE); i++) {
-            SubCommand cmd = commands.get(i);
-            TextComponent line = new TextComponent(TextComponent.fromLegacyText(
-                    ChatColor.YELLOW + cmd.getSyntax() + ChatColor.GRAY + " - " + cmd.getDescription()));
-            String hover = ChatColor.GOLD + cmd.getDescription()
-                    + "\n" + ChatColor.GRAY + msg.getMsg(player, "HelpExample") + " " + ChatColor.WHITE + cmd.getExample()
-                    + "\n" + ChatColor.DARK_GRAY + msg.getMsg(player, "HelpClickToUse");
-            line.setClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/bw " + cmd.getName() + " "));
-            line.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(hover)));
-            player.spigot().sendMessage(line);
+            player.sendMessage(HelpCommand.helpLine(msg, player, commands.get(i), Msg.HELP_LINE));
         }
-        sendNavigation(player, msg, page, pages);
+        HelpCommand.sendNavigation(player, msg, page, pages, "/bw setupHelp ");
     }
 
     private void printCommandHelp(Player player, Messages msg, List<SubCommand> commands, String name) {
         for (SubCommand command : commands) {
             if (!command.getName().equalsIgnoreCase(name)) continue;
-            player.sendMessage(msg.getMsg(player, "SetupHelpCommandHeader").replace("/command/", command.getName()));
-            player.sendMessage(ChatColor.GRAY + command.getDescription());
-            player.sendMessage(ChatColor.GREEN + msg.getMsg(player, "SetupHelpSyntax") + " " + ChatColor.YELLOW + command.getSyntax());
-            player.sendMessage(ChatColor.GREEN + msg.getMsg(player, "HelpExample") + " " + ChatColor.YELLOW + command.getExample());
+            RenderContext ctx = RenderContext.of(player)
+                    .with("description", TextRenderer.render(command.getDescription(player), RenderContext.of(player)))
+                    .with("syntax", Component.text(command.getSyntax()))
+                    .with("example", Component.text(command.getExample(player)));
+            msg.send(player, Msg.SETUP_HELP_COMMAND_HEADER, RenderContext.of(player).withText("command", command.getName()));
+            msg.sendTemplate(player, Msg.SETUP_HELP_DESCRIPTION, ctx);
+            msg.sendTemplate(player, Msg.SETUP_HELP_SYNTAX_LINE, ctx);
+            msg.sendTemplate(player, Msg.SETUP_HELP_EXAMPLE_LINE, ctx);
             return;
         }
-        msg.send(player, "CommandDoesntExists");
-    }
-
-    private void sendNavigation(Player player, Messages msg, int page, int pages) {
-        if (pages == 1) return;
-        ComponentBuilder nav = new ComponentBuilder("");
-        if (page > 1) {
-            TextComponent prev = new TextComponent(TextComponent.fromLegacyText(msg.getMsg(player, "HelpPrevPage")));
-            prev.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bw setupHelp " + (page - 1)));
-            nav.append(prev);
-        }
-        if (page > 1 && page < pages) nav.append(TextComponent.fromLegacyText(ChatColor.DARK_GRAY + "  |  "));
-        if (page < pages) {
-            TextComponent next = new TextComponent(TextComponent.fromLegacyText(msg.getMsg(player, "HelpNextPage")));
-            next.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/bw setupHelp " + (page + 1)));
-            nav.append(next);
-        }
-        player.spigot().sendMessage(nav.create());
+        msg.send(player, Msg.COMMAND_DOESNT_EXISTS);
     }
 }

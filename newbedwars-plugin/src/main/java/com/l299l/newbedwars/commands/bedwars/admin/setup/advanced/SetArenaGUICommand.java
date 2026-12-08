@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -18,19 +20,12 @@ public class SetArenaGUICommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Set the shop or upgrade GUI used on this arena.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setGui <shop|upgrade> <guiId>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setGui shop exampleShop";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -41,19 +36,19 @@ public class SetArenaGUICommand extends BwCommand {
         String type = args[1].toLowerCase();
         String guiId = args[2];
         if (!type.equals("shop") && !type.equals("upgrade")) {
-            msg.send(player, "SetGuiTypeInvalid");
+            msg.send(player, Msg.SET_GUI_TYPE_INVALID);
             return;
         }
         if (NewBedwars.plugin.getGuiManager().getGui(guiId) == null) {
-            msg.send(player, "SetGuiNotFound", Map.of("/gui/", guiId));
+            msg.send(player, Msg.SET_GUI_NOT_FOUND, RenderContext.of(player).withText("gui", guiId));
             return;
         }
         if (type.equals("shop")) {
             arena.setShopGuiId(guiId);
-            msg.send(player, "SetGuiShopSet", Map.of("/gui/", guiId));
+            msg.send(player, Msg.SET_GUI_SHOP_SET, RenderContext.of(player).withText("gui", guiId));
         } else {
             arena.setUpgradeGuiId(guiId);
-            msg.send(player, "SetGuiUpgradeSet", Map.of("/gui/", guiId));
+            msg.send(player, Msg.SET_GUI_UPGRADE_SET, RenderContext.of(player).withText("gui", guiId));
         }
         new ArenaDataJson(arena).save();
     }

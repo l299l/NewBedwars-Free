@@ -1,13 +1,27 @@
 # =====================================================
-#  NewBedwars — Boss Bar Configuration
+#  NewBedwars - Boss bars
 #
-#  Each boss bar cycles through its Texts, Colors,
-#  Styles, and Effects at the given interval (Time, seconds).
+#  Each entry under BossBars is one bar. The shipped entries are WaitingBeforeStart, GameInProgress, GameEnding
+#  and MainLobby (shown to players in the lobby, not in an arena).
 #
-#  Colors:  BLUE, GREEN, PINK, PURPLE, RED, WHITE, YELLOW
-#  Styles:  SOLID, SEGMENTED_6, SEGMENTED_10, SEGMENTED_12, SEGMENTED_20
-#  Effects: NONE, RAINBOW, PULSING, RAINBOW_PULSING
-#  Actions: NONE, END_GAME
+#  Enabled   - true/false, turns the bar on or off
+#  Time      - seconds between two steps of the lists below (0 = no cycling)
+#  Texts     - the texts to cycle through. Accept & colours, &#RRGGBB and MiniMessage tags.
+#              {lang:Key} (or /lang:Key/) is replaced by that message key (BossBar* in en.yml, pl.yml, ...)
+#              in each viewer's language, before the other placeholders and colours, so the bar is shown per player.
+#              Existing files keep their own texts.
+#  Colors    - BLUE, GREEN, PINK, PURPLE, RED, WHITE, YELLOW
+#  Styles    - SOLID, SEGMENTED_6, SEGMENTED_10, SEGMENTED_12, SEGMENTED_20
+#  Effects   - NONE, RAINBOW, GOING_CHANGING, PULSING, RAINBOW_PULSING
+#              Colors, Styles and Effects are lists, one value per step, cycled together with Texts.
+#  Action    - NONE or END_GAME
+#  Progress  - how full the bar is (optional):
+#                FIXED     - the bar stays at Value (default)
+#                PHASE     - time left of the current game phase
+#                COUNTDOWN - start countdown (full outside the countdown)
+#                WAITING   - players / minimum players
+#              PHASE, COUNTDOWN and WAITING need an arena (the lobby bar stays at Value).
+#  Value     - the fill for Progress: FIXED, 0.0 to 1.0 (optional, default 1.0)
 # =====================================================
 
 BossBars:
@@ -15,19 +29,21 @@ BossBars:
     Enabled: true
     Time: 5
     Texts:
-      - "&aPlaying Bedwars on &e/server_name/&7!"
-      - "&aWaiting for players..."
+      - "{lang:BossBarWaitingServer}"
+      - "{lang:BossBarWaitingPlayers}"
     Colors:  ["GREEN", "YELLOW"]
     Styles:  ["SOLID", "SEGMENTED_6"]
     Effects: ["NONE", "NONE"]
     Action: "NONE"
+    Progress: "FIXED"
+    Value: 1.0
 
   GameInProgress:
     Enabled: true
     Time: 5
     Texts:
-      - "&aPhase: &f/phase/ &8| &7Arena: &e/arena_name/"
-      - "&ePlayers: &f/players/&7/&f/max_players/ &8| &7Phase: &f/phase/"
+      - "{lang:BossBarGamePhase}"
+      - "{lang:BossBarGamePlayers}"
     Colors:  ["GREEN", "YELLOW"]
     Styles:  ["SOLID", "SOLID"]
     Effects: ["NONE", "NONE"]
@@ -37,7 +53,7 @@ BossBars:
     Enabled: true
     Time: 0
     Texts:
-      - "&cEND GAME"
+      - "{lang:BossBarEndGame}"
     Colors:  ["PURPLE"]
     Styles:  ["SOLID"]
     Effects: ["NONE"]
@@ -48,9 +64,9 @@ BossBars:
     Enabled: false
     Time: 5
     Texts:
-      - "&aPlaying on &e/server_name/&7!"
-      - "Join &e/server_name/&7!"
-      - "Players: &e/players/&7/&e/max_players/&7!"
+      - "{lang:BossBarLobbyPlaying}"
+      - "{lang:BossBarLobbyJoin}"
+      - "{lang:BossBarLobbyPlayers}"
     Colors:  ["GREEN", "YELLOW", "RED"]
     Styles:  ["SOLID", "SEGMENTED_6", "SEGMENTED_10"]
     Effects: ["RAINBOW", "PULSING", "RAINBOW_PULSING"]

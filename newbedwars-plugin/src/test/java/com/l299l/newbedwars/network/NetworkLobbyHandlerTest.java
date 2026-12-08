@@ -8,6 +8,9 @@ import com.l299l.newbedwars.common.protocol.MessageType;
 import com.l299l.newbedwars.common.protocol.NetMessage;
 import com.l299l.newbedwars.common.protocol.payload.SendToLobby;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -85,7 +88,7 @@ class NetworkLobbyHandlerTest {
         NetworkLobbyHandler h = new NetworkLobbyHandler(plugin, messenger, "game1", "lobby", p -> false);
         h.onSendToLobby(event(PlayerSendToLobbyEvent.Reason.LEFT_ARENA));
         IArena next = NetTestArenas.arena("next", GameStatus.waiting, 2, 1, 1, true);
-        org.bukkit.World world = mock(org.bukkit.World.class);
+        World world = mock(World.class);
         ArenaRegistry.register("next", next);
         ArenaRegistry.bindWorld(world, next);
         when(player.getWorld()).thenReturn(world);
@@ -99,7 +102,7 @@ class NetworkLobbyHandlerTest {
         IArena running = NetTestArenas.arena("running", GameStatus.playing, 2, 1, 1, true);
         when(running.isPlayerInArena(player)).thenReturn(true);
         ArenaRegistry.register("running", running);
-        when(player.getWorld()).thenReturn(mock(org.bukkit.World.class));
+        when(player.getWorld()).thenReturn(mock(World.class));
         assertTrue(h.shouldLeave(player));
     }
 
@@ -134,8 +137,8 @@ class NetworkLobbyHandlerTest {
 
     @Test
     void withoutLocalLobbyThePlayerWaitsInvisiblyAtTheWorldSpawn() {
-        org.bukkit.World world = mock(org.bukkit.World.class);
-        org.bukkit.Location spawn = mock(org.bukkit.Location.class);
+        World world = mock(World.class);
+        Location spawn = mock(Location.class);
         when(world.getSpawnLocation()).thenReturn(spawn);
         bukkit.when(Bukkit::getWorlds).thenReturn(List.of(world));
         NetworkLobbyHandler h = new NetworkLobbyHandler(plugin, messenger, "game1", "lobby", p -> false, false);
@@ -145,15 +148,15 @@ class NetworkLobbyHandlerTest {
         ArgumentCaptor<Runnable> task = ArgumentCaptor.forClass(Runnable.class);
         verify(scheduler).runTaskLater(eq(plugin), task.capture(), eq(NetworkLobbyHandler.SHORT_DELAY_TICKS));
         task.getValue().run();
-        verify(player).setGameMode(org.bukkit.GameMode.SPECTATOR);
+        verify(player).setGameMode(GameMode.SPECTATOR);
         verify(messenger).connect(player, "lobby");
     }
 
     @Test
     void withoutLocalLobbyTheSendIsRetriedAFewTimesWhileThePlayerWaits() {
         bukkit.when(Bukkit::getWorlds).thenReturn(List.of());
-        when(player.getWorld()).thenReturn(mock(org.bukkit.World.class));
-        when(player.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+        when(player.getWorld()).thenReturn(mock(World.class));
+        when(player.getGameMode()).thenReturn(GameMode.SPECTATOR);
         NetworkLobbyHandler h = new NetworkLobbyHandler(plugin, messenger, "game1", "lobby", p -> false, false);
         h.onSendToLobby(event(PlayerSendToLobbyEvent.Reason.LEFT_ARENA));
         ArgumentCaptor<Runnable> first = ArgumentCaptor.forClass(Runnable.class);
@@ -171,8 +174,8 @@ class NetworkLobbyHandlerTest {
     @Test
     void retryStopsOnceThePlayerLeftOrIsNoLongerHidden() {
         bukkit.when(Bukkit::getWorlds).thenReturn(List.of());
-        when(player.getWorld()).thenReturn(mock(org.bukkit.World.class));
-        when(player.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+        when(player.getWorld()).thenReturn(mock(World.class));
+        when(player.getGameMode()).thenReturn(GameMode.SPECTATOR);
         NetworkLobbyHandler h = new NetworkLobbyHandler(plugin, messenger, "game1", "lobby", p -> false, false);
         h.onSendToLobby(event(PlayerSendToLobbyEvent.Reason.LEFT_ARENA));
         ArgumentCaptor<Runnable> first = ArgumentCaptor.forClass(Runnable.class);
@@ -180,10 +183,10 @@ class NetworkLobbyHandlerTest {
         first.getValue().run();
         ArgumentCaptor<Runnable> retry = ArgumentCaptor.forClass(Runnable.class);
         verify(scheduler).runTaskLater(eq(plugin), retry.capture(), eq(NetworkLobbyHandler.RETRY_TICKS));
-        when(player.getGameMode()).thenReturn(org.bukkit.GameMode.SURVIVAL);
+        when(player.getGameMode()).thenReturn(GameMode.SURVIVAL);
         assertFalse(h.awaitingLobby(player));
         retry.getValue().run();
-        when(player.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+        when(player.getGameMode()).thenReturn(GameMode.SPECTATOR);
         when(player.isOnline()).thenReturn(false);
         assertFalse(h.awaitingLobby(player));
         verify(messenger, times(1)).connect(player, "lobby");
@@ -193,7 +196,7 @@ class NetworkLobbyHandlerTest {
     @Test
     void withLocalLobbyThereIsNoRetry() {
         NetworkLobbyHandler h = new NetworkLobbyHandler(plugin, messenger, "game1", "lobby", p -> false);
-        when(player.getGameMode()).thenReturn(org.bukkit.GameMode.SPECTATOR);
+        when(player.getGameMode()).thenReturn(GameMode.SPECTATOR);
         h.onSendToLobby(event(PlayerSendToLobbyEvent.Reason.LEFT_ARENA));
         scheduled().run();
         verify(messenger, times(1)).connect(player, "lobby");

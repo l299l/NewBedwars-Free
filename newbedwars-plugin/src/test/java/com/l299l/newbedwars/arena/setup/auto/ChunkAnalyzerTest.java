@@ -1,6 +1,6 @@
 package com.l299l.newbedwars.arena.setup.auto;
 
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +56,7 @@ class ChunkAnalyzerTest {
         ScanData data = ChunkAnalyzer.analyze(source, 2, -1);
         assertEquals(1, data.beds().size());
         assertEquals(new Pos(34, 50, -14), data.beds().get(0).pos());
-        assertEquals(ChatColor.RED, data.beds().get(0).color());
+        assertEquals(TeamColorId.RED, data.beds().get(0).color());
         assertEquals(4, data.blocks().size());
         assertEquals(40, data.lowestSolidY());
     }

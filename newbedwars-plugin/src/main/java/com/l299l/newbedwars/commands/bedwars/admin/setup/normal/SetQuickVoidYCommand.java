@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.normal;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import org.bukkit.entity.Player;
@@ -9,9 +10,11 @@ import java.util.List;
 public class SetQuickVoidYCommand extends BwCommand {
 
     @Override public String getName() { return "setQuickVoidY"; }
-    @Override public String getDescription() { return "Set the Y level at which players instantly die (quick void)."; }
-    @Override public String getSyntax() { return "/bw setQuickVoidY (<y>)"; }
-    @Override public String getExample() { return "/bw setQuickVoidY -40"; }
+
+    @Override
+    public String getSyntax() {
+        return "/bw setQuickVoidY (<y>)";
+    }
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -27,7 +30,7 @@ public class SetQuickVoidYCommand extends BwCommand {
             y = player.getLocation().getBlockY();
         }
         arena.setQuickVoidY(y);
-        player.sendMessage(msg.getMsg(player, "QuickVoidYSet") + y);
+        msg.sendValue(player, Msg.QUICK_VOID_Y_SET, y);
     }
 
     @Override

@@ -18,6 +18,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipException;
 import java.util.zip.ZipFile;
 
 public final class UpdateDownloader {
@@ -89,7 +90,7 @@ public final class UpdateDownloader {
                     else if (line.startsWith("version:")) version = value(line);
                 }
             }
-        } catch (java.util.zip.ZipException e) {
+        } catch (ZipException e) {
             throw new IOException("the download is not a jar file");
         }
         if (!PLUGIN_NAME.equals(name)) throw new IOException("the download is not NewBedwars");

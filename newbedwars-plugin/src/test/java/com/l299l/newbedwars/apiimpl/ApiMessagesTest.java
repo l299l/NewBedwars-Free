@@ -1,7 +1,6 @@
 package com.l299l.newbedwars.apiimpl;
 
 import com.l299l.newbedwars.api.view.StatType;
-import com.l299l.newbedwars.config.Language;
 import com.l299l.newbedwars.player.PlayerStats;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.Test;
@@ -17,28 +16,28 @@ class ApiMessagesTest {
 
     @Test
     void theChosenLanguageWinsAndFallsBackToEnglish() {
-        messages.register(addon, Language.English, Map.of("Hello", "&aHello", "Bye", "Bye"));
-        messages.register(addon, Language.Polish, Map.of("Hello", "Cześć"));
+        messages.register(addon, "en", Map.of("Hello", "&aHello", "Bye", "Bye"));
+        messages.register(addon, "pl", Map.of("Hello", "Cześć"));
 
-        assertEquals("Cześć", messages.find(Language.Polish, "Hello"));
-        assertEquals("Bye", messages.find(Language.Polish, "Bye"));
-        assertEquals("§aHello", messages.find(Language.German, "Hello"));
-        assertNull(messages.find(Language.English, "Unknown"));
+        assertEquals("Cześć", messages.find("pl", "Hello"));
+        assertEquals("Bye", messages.find("pl", "Bye"));
+        assertEquals("&aHello", messages.find("de", "Hello"));
+        assertNull(messages.find("en", "Unknown"));
     }
 
     @Test
     void registeringALanguageAgainReplacesIt() {
-        messages.register(addon, Language.English, Map.of("A", "1"));
-        messages.register(addon, Language.English, Map.of("B", "2"));
-        assertNull(messages.find(Language.English, "A"));
-        assertEquals("2", messages.find(Language.English, "B"));
+        messages.register(addon, "en", Map.of("A", "1"));
+        messages.register(addon, "en", Map.of("B", "2"));
+        assertNull(messages.find("en", "A"));
+        assertEquals("2", messages.find("en", "B"));
     }
 
     @Test
     void releasedMessagesAreGone() {
-        messages.register(addon, Language.English, Map.of("A", "1"));
+        messages.register(addon, "en", Map.of("A", "1"));
         messages.release(addon);
-        assertNull(messages.find(Language.English, "A"));
+        assertNull(messages.find("en", "A"));
     }
 
     @Test

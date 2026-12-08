@@ -8,7 +8,9 @@ import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import org.bukkit.entity.*;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.team.Team;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
@@ -40,8 +42,25 @@ public class InventoryListener implements Listener {
         if (arena.isPlayerInArena(p) && arena.status() == GameStatus.playing) {
             if (e.getItemDrop().getItemStack().getType().name().endsWith("_SWORD")) {
                 e.setCancelled(true);
+                return;
+            }
+            if (arena.getGamerules() != null && Boolean.TRUE.equals(arena.getGamerules().PreventVoidDrops)
+                    && !hasGroundBelow(p.getLocation(), arena)) {
+                e.setCancelled(true);
             }
         }
+    }
+
+    static boolean hasGroundBelow(Location location, IArena arena) {
+        World world = location.getWorld();
+        Integer quickVoidY = arena.getQuickVoidY();
+        int floor = quickVoidY != null ? quickVoidY : world.getMinHeight();
+        int x = location.getBlockX();
+        int z = location.getBlockZ();
+        for (int y = location.getBlockY(); y >= floor; y--) {
+            if (world.getBlockAt(x, y, z).isSolid()) return true;
+        }
+        return false;
     }
 
     @EventHandler

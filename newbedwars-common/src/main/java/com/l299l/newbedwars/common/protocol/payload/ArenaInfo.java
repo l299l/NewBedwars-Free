@@ -1,5 +1,9 @@
 package com.l299l.newbedwars.common.protocol.payload;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
 public class ArenaInfo {
     public enum State { WAITING, STARTING, PLAYING, ENDING, RESTARTING, DISABLED }
 
@@ -11,7 +15,7 @@ public class ArenaInfo {
     public int maxInTeam;
     public int teams;
     public boolean allowParties;
-    public java.util.List<RejoinSlot> rejoin = new java.util.ArrayList<>();
+    public List<RejoinSlot> rejoin = new ArrayList<>();
 
     public ArenaInfo() {}
 
@@ -27,7 +31,7 @@ public class ArenaInfo {
         this.allowParties = allowParties;
     }
 
-    public RejoinSlot rejoinSlot(java.util.UUID player, long now) {
+    public RejoinSlot rejoinSlot(UUID player, long now) {
         if (rejoin == null || player == null) return null;
         for (RejoinSlot s : rejoin) {
             if (s != null && player.equals(s.player) && (s.expiresAt <= 0 || s.expiresAt > now)) return s;

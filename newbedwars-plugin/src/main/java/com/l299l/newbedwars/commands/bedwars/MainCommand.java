@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.commands.bedwars;
 
+import com.l299l.newbedwars.text.TextRenderer;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
@@ -29,6 +32,7 @@ import com.l299l.newbedwars.commands.bedwars.main.RejoinCommand;
 import com.l299l.newbedwars.commands.bedwars.main.SpectateCommand;
 import com.l299l.newbedwars.commands.bedwars.main.StatsCommand;
 import com.l299l.newbedwars.config.Messages;
+import com.l299l.newbedwars.config.lang.MessageKey;
 import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -143,15 +147,17 @@ public class MainCommand implements TabExecutor {
             if (setupMode == null || setupMode == Setup.NO_SETUP || setupMode == Setup.READY) {
                 Route route = routeFor(p);
                 boolean handled = route.adminCmds() != null && subCmd(route.adminCmds(), args, p, route.adminNeedsArena(), false, true);
-                if (!handled) {
-                    subCmd(route.publicCmds(), args, p, false, route.adminNeedsArena());
+                if (!handled && !subCmd(route.publicCmds(), args, p, false, route.adminNeedsArena())) {
+                    rejectCommand(p, args[0], route.adminNeedsArena(), false);
                 }
             } else {
                 if (!canSetup(p)) {
-                    msg.send(p, "NoPermissions");
+                    msg.send(p, Msg.NO_PERMISSIONS);
                     return true;
                 }
-                subCmd(setupCommandsFor(setupMode), args, p, true, false, true);
+                if (!subCmd(setupCommandsFor(setupMode), args, p, true, false, true)) {
+                    rejectCommand(p, args[0], true, true);
+                }
                 if (setupMode == Setup.AUTOMATIC_SETUP && !args[0].equalsIgnoreCase("startAutomaticSetup")) {
                     notifyAutoSetup(p);
                 }
@@ -160,6 +166,38 @@ public class MainCommand implements TabExecutor {
             helpCommand.perform(p, args, null);
         }
         return true;
+    }
+
+    @SafeVarargs
+    private boolean listed(String name, List<SubCommand>... buckets) {
+        for (List<SubCommand> bucket : buckets) {
+            for (SubCommand command : bucket) {
+                if (command.getName().equalsIgnoreCase(name)) return true;
+            }
+        }
+        return false;
+    }
+
+    private void rejectCommand(Player p, String name, boolean inArena, boolean setupNow) {
+        MessageKey key = Msg.UNKNOWN_SUBCOMMAND;
+        if (setupNow) {
+            if (listed(name, subCommandsLobbyPublic, subCommandsLobbyAdmin, subCommandsGamePublic, subCommandsGameAdmin,
+                    setupSubBasicCommands, setupSubNormalCommands, setupSubAdvancedCommands, setupSubAutomaticCommands)) {
+                key = Msg.COMMAND_NOT_AVAILABLE_HERE;
+            }
+        } else if (listed(name, setupSubBasicCommands, setupSubNormalCommands, setupSubAdvancedCommands, setupSubAutomaticCommands)) {
+            key = canSetup(p) ? Msg.COMMAND_ONLY_IN_SETUP : Msg.NO_PERMISSIONS;
+        } else if (inArena) {
+            if (listed(name, subCommandsLobbyPublic, subCommandsLobbyAdmin)) key = Msg.COMMAND_ONLY_OUTSIDE_ARENA;
+            else if (listed(name, subCommandsGameAdmin)) key = Msg.NO_PERMISSIONS;
+        } else if (listed(name, subCommandsLobbyAdmin)) {
+            key = Msg.NO_PERMISSIONS;
+        } else if (listed(name, subCommandsGamePublic)) {
+            key = Msg.COMMAND_ONLY_IN_ARENA;
+        } else if (listed(name, subCommandsGameAdmin)) {
+            key = isAdmin(p) || p.hasPermission("newbedwars.bw.managegame") ? Msg.COMMAND_ONLY_IN_ARENA : Msg.NO_PERMISSIONS;
+        }
+        msg.send(p, key, RenderContext.of(p).withText("command", name));
     }
 
     private void notifyAutoSetup(Player p) {
@@ -179,12 +217,12 @@ public class MainCommand implements TabExecutor {
             }
         }
         if (consoleCommands.isEmpty()) {
-            sender.sendMessage(msg.getMsgToConsole("OnlyPlayer"));
+            sender.sendMessage(msg.render(null, Msg.ONLY_PLAYER, RenderContext.server()));
             return;
         }
         String names = consoleCommands.stream().map(SubCommand::getName).sorted(String.CASE_INSENSITIVE_ORDER)
                 .collect(Collectors.joining(", "));
-        sender.sendMessage(msg.getMsgToConsole("ConsoleCommands").replace("/commands/", names));
+        sender.sendMessage(TextRenderer.render(msg.rawText(null, null, Msg.CONSOLE_COMMANDS), RenderContext.server().withText("commands", names)));
     }
 
     private List<String> consoleTabComplete(CommandSender sender, String[] args) {
@@ -404,7 +442,7 @@ public class MainCommand implements TabExecutor {
         for (SubCommand subCommand : sub) {
             if (args[0].equalsIgnoreCase(subCommand.getName())) {
                 if (restricted && !addonAllowed(p, subCommand, set)) {
-                    msg.send(p, "NoPermissions");
+                    msg.send(p, Msg.NO_PERMISSIONS);
                     return true;
                 }
                 if (set) {
@@ -491,7 +529,7 @@ public class MainCommand implements TabExecutor {
         World world = player.getWorld();
         IArena arena = ArenaRegistry.byWorld(world);
         if (arena == null) {
-            msg.send(player, "NotInArena");
+            msg.send(player, Msg.NOT_IN_ARENA);
         }
         return arena;
     }

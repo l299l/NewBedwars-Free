@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.configuration.setup.listener;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
@@ -30,7 +31,7 @@ public class BasicConfigurationGUISettings implements Listener {
         e.setCancelled(true);
         IArena arena = ArenaRegistry.byWorld(player.getWorld());
         if (arena == null) {
-            msg.send(player, "ArenaNotExists");
+            msg.send(player, Msg.ARENA_NOT_EXISTS);
             return;
         }
         if (e.getSlot() == 11) {
@@ -55,7 +56,7 @@ public class BasicConfigurationGUISettings implements Listener {
         if (e.getInventory().getHolder() instanceof BasicConfigurationGUI) {
             IArena arena = ArenaRegistry.byWorld(player.getWorld());
             if (arena != null && arena.getSetupMode() == Setup.NO_SETUP && player.isOnline()) {
-                NewBedwars.plugin.getMessages().send(player, "SetupModeNotChosen");
+                NewBedwars.plugin.getMessages().send(player, Msg.SETUP_MODE_NOT_CHOSEN);
                 Bukkit.getScheduler().runTaskLater(NewBedwars.plugin, () -> {
                     player.openInventory(e.getInventory());
                 }, 1L);

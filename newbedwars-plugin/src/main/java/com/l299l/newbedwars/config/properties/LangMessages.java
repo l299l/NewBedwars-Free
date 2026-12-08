@@ -1,105 +1,103 @@
 package com.l299l.newbedwars.config.properties;
 
-import com.l299l.newbedwars.config.Language;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.config.Languages;
+import com.l299l.newbedwars.config.MessageChannel;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.text.TextParser;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 
-import java.util.EnumMap;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class LangMessages {
-    private final Map<Language, HashMap<String, String>> messages = new EnumMap<>(Language.class);
-    private final Map<Language, FileConfiguration> configs;
+    private final Map<String, FileConfiguration> configs;
+    private volatile Map<String, Map<String, String>> raw = Map.of();
 
-    public LangMessages(Map<Language, FileConfiguration> configs) {
+    public LangMessages(Map<String, FileConfiguration> configs) {
         this.configs = configs;
-        for (Language lang : Language.values()) {
-            messages.put(lang, new HashMap<>());
-        }
     }
 
     public LangMessages(FileConfiguration polishConf, FileConfiguration englishConf) {
-        Map<Language, FileConfiguration> map = new EnumMap<>(Language.class);
-        map.put(Language.English, englishConf);
-        map.put(Language.Polish, polishConf);
+        Map<String, FileConfiguration> map = new LinkedHashMap<>();
+        map.put("en", englishConf);
+        map.put("pl", polishConf);
         this.configs = map;
-        for (Language lang : Language.values()) {
-            messages.put(lang, new HashMap<>());
-        }
+    }
+
+    public Set<String> codes() {
+        return Set.copyOf(configs.keySet());
     }
 
     public void reloadMessages() {
-        for (Language lang : Language.values()) {
-            messages.get(lang).clear();
-        }
-
-        for (Language lang : Language.values()) {
-            FileConfiguration conf = configs.get(lang);
-            if (conf == null) continue;
-            for (String key : conf.getKeys(false)) {
-                if (!key.equals("CustomItemsNames")) {
-                    messages.get(lang).put(key, getString(key, conf));
+        Map<String, Map<String, String>> next = new LinkedHashMap<>();
+        for (Map.Entry<String, FileConfiguration> entry : configs.entrySet()) {
+            Map<String, String> map = new ConcurrentHashMap<>();
+            FileConfiguration conf = entry.getValue();
+            if (conf != null) {
+                for (String key : conf.getKeys(false)) {
+                    if (key.equals("CustomItemsNames")) continue;
+                    String value = conf.getString(key);
+                    map.put(key, value == null ? "" : value);
+                }
+                ConfigurationSection section = conf.getConfigurationSection("CustomItemsNames");
+                if (section != null) {
+                    for (String key : section.getKeys(false)) {
+                        String value = section.getString(key);
+                        if (value != null) map.put(key, value);
+                    }
                 }
             }
+            next.put(entry.getKey(), map);
         }
-
-        setFromCustomItemsNames();
+        for (String code : Languages.BUNDLED) next.computeIfAbsent(code, c -> new ConcurrentHashMap<>());
+        raw = next;
     }
 
-    public String getMsg(Language lang, String text) {
-        HashMap<String, String> map = messages.get(lang);
-        String result = map != null ? map.get(text) : null;
+    public String getRaw(String code, String key) {
+        String result = getOwn(code, key);
         if (result == null || result.isEmpty()) {
-            HashMap<String, String> english = messages.get(Language.English);
-            String fallback = english != null ? english.get(text) : null;
+            String fallback = getOwn(Languages.ENGLISH, key);
             if (fallback != null) return fallback;
         }
         return result != null ? result : "";
     }
 
+    public String getOwn(String code, String key) {
+        if (code == null || key == null) return null;
+        Map<String, String> map = raw.get(code);
+        return map == null ? null : map.get(key);
+    }
+
+    public String getMsg(String code, String text) {
+        MessageChannel.Parsed parsed = MessageChannel.parse(getRaw(code, text));
+        return TextOut.legacy(TextParser.parse(parsed.body()));
+    }
+
     public String getMsgEnglish(String text) {
-        HashMap<String, String> map = messages.get(Language.English);
-        return map != null ? map.get(text) : null;
+        return getOwn("en", text);
     }
 
     public String getMsgPolish(String text) {
-        HashMap<String, String> map = messages.get(Language.Polish);
-        return map != null ? map.get(text) : null;
+        return getOwn("pl", text);
     }
 
     public void addCustomItemProperty(String name, String suffix) {
-        HashMap<String, String> map = messages.get(Language.English);
+        Map<String, String> map = raw.get(Languages.ENGLISH);
         if (map != null) {
             map.putIfAbsent(name + suffix, name);
         }
     }
 
-    public void setText(Language lang, String key, String value) {
-        HashMap<String, String> map = messages.get(lang);
+    public void setText(String code, String key, String value) {
+        Map<String, String> map = raw.get(code);
         if (map == null) return;
-        if (value == null || value.isEmpty()) map.remove(key);
-        else map.put(key, ChatColor.translateAlternateColorCodes('&', value));
-    }
-
-    private String getString(String text, FileConfiguration configuration) {
-        String value = configuration.getString(text);
-        if (value == null) return "";
-        return ChatColor.translateAlternateColorCodes('&', value);
-    }
-
-    private void setFromCustomItemsNames() {
-        for (Language lang : Language.values()) {
-            FileConfiguration conf = configs.get(lang);
-            if (conf == null) continue;
-            ConfigurationSection section = conf.getConfigurationSection("CustomItemsNames");
-            if (section == null) continue;
-            HashMap<String, String> langMap = messages.get(lang);
-            section.getValues(false).forEach((key, value) ->
-                    langMap.put(key, ChatColor.translateAlternateColorCodes('&',
-                            Objects.requireNonNull(section.getString(key)))));
+        if (value == null || value.isEmpty()) {
+            map.remove(key);
+        } else {
+            map.put(key, value);
         }
     }
 }

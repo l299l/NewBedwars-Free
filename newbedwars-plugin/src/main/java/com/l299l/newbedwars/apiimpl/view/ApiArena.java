@@ -14,6 +14,7 @@ import com.l299l.newbedwars.arena.team.Team;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -191,7 +192,7 @@ public final class ApiArena implements ArenaView {
     }
 
     @Override
-    public ExtraData getExtra(org.bukkit.plugin.Plugin owner) {
+    public ExtraData getExtra(Plugin owner) {
         return new ApiExtra(arena::getExtra, owner.getName(), () -> ApiPersistence.requestSave(arena));
     }
 

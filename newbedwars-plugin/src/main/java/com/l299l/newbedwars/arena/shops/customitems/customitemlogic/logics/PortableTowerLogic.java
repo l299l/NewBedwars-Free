@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.utils.TeamColor;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.Arena;
@@ -9,6 +10,7 @@ import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.LogicType;
 import com.l299l.newbedwars.arena.team.Team;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Ladder;
@@ -23,7 +25,7 @@ public class PortableTowerLogic implements CustomLogic {
         if (team == null) return false;
 
         Material wool = TeamColor.wool(team.getColor());
-        org.bukkit.World world = arena.getArenaWorld();
+        World world = arena.getArenaWorld();
 
         Block target = player.getTargetBlock(null, 6);
         int cx, floorY, cz;
@@ -43,7 +45,7 @@ public class PortableTowerLogic implements CustomLogic {
                     for (int dy = 0; dy <= 6; dy++) {
                         Location check = new Location(world, cx + dx, floorY + dy, cz + dz);
                         if (arenaImpl.isInTeamBase(check) || arenaImpl.isNearIslandGenerator(check)) {
-                            NewBedwars.plugin.getMessages().send(player, "PortableTowerProtectedArea");
+                            NewBedwars.plugin.getMessages().send(player, Msg.PORTABLE_TOWER_PROTECTED_AREA);
                             return false;
                         }
                     }
@@ -116,7 +118,7 @@ public class PortableTowerLogic implements CustomLogic {
         return BlockFace.EAST;
     }
 
-    private void setTracked(IArena arena, Material mat, org.bukkit.World world, int x, int y, int z) {
+    private void setTracked(IArena arena, Material mat, World world, int x, int y, int z) {
         Location loc = new Location(world, x, y, z);
         Block b = loc.getBlock();
         if (!b.getType().isAir() && !arena.isPlacedBlock(loc)) return;

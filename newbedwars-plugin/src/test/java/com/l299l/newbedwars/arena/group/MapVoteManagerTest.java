@@ -1,23 +1,30 @@
 package com.l299l.newbedwars.arena.group;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.config.Messages;
+import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.parties.Party;
 import com.l299l.newbedwars.parties.PartyManager;
+import com.l299l.newbedwars.testsupport.MockServerExtension;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
+import org.bukkit.inventory.ItemFactory;
 import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.PluginManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
@@ -31,6 +38,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+@ExtendWith(MockServerExtension.class)
 class MapVoteManagerTest {
     private MockedStatic<Bukkit> bukkit;
     private PluginManager pluginManager;
@@ -63,7 +71,7 @@ class MapVoteManagerTest {
         when(p.isOnline()).thenReturn(true);
         when(p.getInventory()).thenReturn(mock(PlayerInventory.class));
         InventoryView view = mock(InventoryView.class);
-        when(view.getTopInventory()).thenReturn(mock(org.bukkit.inventory.Inventory.class));
+        when(view.getTopInventory()).thenReturn(mock(Inventory.class));
         when(p.getOpenInventory()).thenReturn(view);
         return p;
     }
@@ -73,8 +81,8 @@ class MapVoteManagerTest {
         bukkit = mockStatic(Bukkit.class);
         pluginManager = mock(PluginManager.class);
         bukkit.when(Bukkit::getPluginManager).thenReturn(pluginManager);
-        org.bukkit.inventory.ItemFactory items = mock(org.bukkit.inventory.ItemFactory.class);
-        when(items.getItemMeta(any())).thenAnswer(inv -> mock(org.bukkit.inventory.meta.ItemMeta.class));
+        ItemFactory items = mock(ItemFactory.class);
+        when(items.getItemMeta(any())).thenAnswer(inv -> mock(ItemMeta.class));
         bukkit.when(Bukkit::getItemFactory).thenReturn(items);
         NewBedwars plugin = mock(NewBedwars.class);
         NewBedwars.plugin = plugin;
@@ -116,7 +124,7 @@ class MapVoteManagerTest {
         assertTrue(votes.isOpen(ended));
         verify(alice.getInventory()).setItem(eq(2), any());
         verify(bob.getInventory()).setItem(eq(2), any());
-        verify(ended).broadcast("MapVoteOpen");
+        verify(ended).broadcast(Msg.MAP_VOTE_OPEN);
     }
 
     @Test
@@ -166,7 +174,7 @@ class MapVoteManagerTest {
         when(desert.status()).thenReturn(GameStatus.restarting);
         MapVoteManager.gameEnded(ended);
         assertNull(MapVoteManager.closeEndVote(ended));
-        verify(ended).broadcast("MapVoteNoArena");
+        verify(ended).broadcast(Msg.MAP_VOTE_NO_ARENA);
     }
 
     @Test
@@ -208,16 +216,16 @@ class MapVoteManagerTest {
 
     @Test
     void itemSlotAvoidsSpectatorItems() {
-        Integer old = com.l299l.newbedwars.config.properties.Properties.MapVoteItemSlot;
+        Integer old = Properties.MapVoteItemSlot;
         try {
             for (int taken : new int[]{0, 4, 8, -1, 9}) {
-                com.l299l.newbedwars.config.properties.Properties.MapVoteItemSlot = taken;
+                Properties.MapVoteItemSlot = taken;
                 assertEquals(2, MapVoteManager.itemSlot(), "slot " + taken);
             }
-            com.l299l.newbedwars.config.properties.Properties.MapVoteItemSlot = 6;
+            Properties.MapVoteItemSlot = 6;
             assertEquals(6, MapVoteManager.itemSlot());
         } finally {
-            com.l299l.newbedwars.config.properties.Properties.MapVoteItemSlot = old;
+            Properties.MapVoteItemSlot = old;
         }
     }
 

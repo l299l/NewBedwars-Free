@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.model;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.Arena;
@@ -9,7 +10,9 @@ import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.arena.shops.upgrades.UpgradePurchase;
 import com.l299l.newbedwars.arena.shops.upgrades.UpgradeTier;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.gui.GuiText;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -25,10 +28,6 @@ public record GUIUpgrade(String id, CustomItem icon) implements GUIEntry {
         } catch (IllegalArgumentException e) {
             return null;
         }
-    }
-
-    private static String text(Player player, String key) {
-        return NewBedwars.plugin.getMessages().getMsg(player, key);
     }
 
     @Override
@@ -47,14 +46,17 @@ public record GUIUpgrade(String id, CustomItem icon) implements GUIEntry {
         UpgradeTier next = UpgradePurchase.nextTier(arena, upgrade, currentLevel);
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return item;
-        List<String> lore = meta.getLore() != null ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-        lore.add(ChatColor.GRAY + text(player, "GuiUpgradeLevel") + ": " + ChatColor.WHITE + currentLevel + "/" + maxLevel);
+        List<Component> lore = meta.lore() != null ? new ArrayList<>(meta.lore()) : new ArrayList<>();
+        lore.add(GuiText.line(GuiText.keyIn(player, Msg.GUI_UPGRADE_LEVEL, NamedTextColor.GRAY), GuiText.text(": ", NamedTextColor.GRAY),
+                GuiText.text(currentLevel + "/" + maxLevel, NamedTextColor.WHITE)));
         if (next != null) {
-            lore.add(ChatColor.GRAY + text(player, "GuiUpgradePrice") + ": " + ChatColor.YELLOW + next.price() + " " + next.currency().name());
+            lore.add(GuiText.line(GuiText.keyIn(player, Msg.GUI_UPGRADE_PRICE, NamedTextColor.GRAY), GuiText.text(": ", NamedTextColor.GRAY),
+                    GuiText.text(next.price() + " ", NamedTextColor.YELLOW),
+                    GuiText.keyIn(player, "Currency-" + next.currency().name(), NamedTextColor.YELLOW)));
         } else {
-            lore.add(ChatColor.GREEN + text(player, "GuiUpgradeMaxed"));
+            lore.add(GuiText.keyIn(player, Msg.GUI_UPGRADE_MAXED, NamedTextColor.GREEN));
         }
-        meta.setLore(lore);
+        meta.lore(lore);
         item.setItemMeta(meta);
         return item;
     }

@@ -1,7 +1,7 @@
 name: NewBedwarsEventLogger
 version: 1.0
 main: com.example.nbwlogger.EventLoggerPlugin
-api-version: "1.17"
+api-version: "1.21"
 depend: [NewBedwars]
 description: Logs every NewBedwars API event for testing.
 commands:

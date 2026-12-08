@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.team;
 
+import com.google.gson.JsonObject;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.Generator;
@@ -7,8 +8,16 @@ import com.l299l.newbedwars.arena.player.inventory.ArmorContents;
 import com.l299l.newbedwars.arena.shops.TeamShop;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.config.data.json.JsonUtils;
+import com.l299l.newbedwars.display.TeamStyle;
+import com.l299l.newbedwars.display.TeamStyles;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.utils.TeamColorId;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,12 +25,12 @@ import java.util.UUID;
 
 public class Team {
     private HashMap<UUID, ArmorContents> armorContents;
-    private ChatColor color;
+    private TeamColorId color;
     private String displayName;
     private final String name;
     private final IArena arena;
     private final ArrayList<Player> players;
-    private com.google.gson.JsonObject extra = new com.google.gson.JsonObject();
+    private JsonObject extra = new JsonObject();
     private TeamBed teamBed;
     private Location teamSpawn;
 
@@ -33,10 +42,11 @@ public class Team {
     private TeamShop teamShop;
     private TeamUpgrades teamUpgrades;
     private boolean isAlive;
+    private ArmorTrim trimOverride;
 
     private Generator generator;
 
-    public Team(ChatColor color, String name, IArena arena) {
+    public Team(TeamColorId color, String name, IArena arena) {
         this.color = color;
         this.name = name;
         this.arena = arena;
@@ -57,7 +67,7 @@ public class Team {
             player.setFoodLevel(20);
             player.setInvulnerable(false);
             player.setGameMode(GameMode.SURVIVAL);
-            player.setBedSpawnLocation(teamSpawn, true);
+            player.setRespawnLocation(teamSpawn, true);
         }
         teamBed.respawn();
         teamShop.start();
@@ -69,6 +79,7 @@ public class Team {
         new ArrayList<>(players).forEach(this::removePlayer);
         players.clear();
         isAlive = false;
+        trimOverride = null;
         if (teamBed != null) teamBed.destroy();
         if (teamShop != null) teamShop.stop();
         if (teamUpgrades != null) teamUpgrades.stop();
@@ -237,15 +248,55 @@ public class Team {
     }
 
     public String colored(String text) {
-        return color + text + ChatColor.RESET;
+        return TextOut.legacy(style().name(text)) + TextOut.RESET;
     }
 
-    public ChatColor getColor() {
+    public Component coloredName() {
+        return coloredName(getDisplayName());
+    }
+
+    public Component coloredName(String name) {
+        return style().name(name);
+    }
+
+    public ArmorTrim getArmorTrim() {
+        return trimOverride != null ? trimOverride : style().trim();
+    }
+
+    public void setArmorTrimOverride(ArmorTrim trim) {
+        trimOverride = trim;
+        refreshWornTrim();
+    }
+
+    public void clearArmorTrimOverride() {
+        trimOverride = null;
+        refreshWornTrim();
+    }
+
+    private void refreshWornTrim() {
+        ArmorTrim trim = getArmorTrim();
+        for (Player player : new ArrayList<>(players)) {
+            if (!player.isOnline() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR) continue;
+            ItemStack[] worn = player.getInventory().getArmorContents();
+            ArmorContents.trim(worn, trim);
+            player.getInventory().setArmorContents(worn);
+        }
+    }
+
+    public TeamStyle style() {
+        return TeamStyles.of(color);
+    }
+
+    public TextColor textColor() {
+        return style().text();
+    }
+
+    public TeamColorId getColor() {
         return color;
     }
 
-    public void setColor(ChatColor color) {
-        if (color == null || !color.isColor()) throw new IllegalArgumentException("not a color: " + color);
+    public void setColor(TeamColorId color) {
+        if (color == null) throw new IllegalArgumentException("not a color: " + color);
         GameStatus status = arena.status();
         if (status == GameStatus.playing || status == GameStatus.ending) {
             throw new IllegalStateException("the team color can not be changed during a game");
@@ -319,12 +370,12 @@ public class Team {
         if (generator != null) generator.getLocation().setWorld(world);
     }
 
-    public com.google.gson.JsonObject getExtra() {
+    public JsonObject getExtra() {
         return extra;
     }
 
-    public void setExtra(com.google.gson.JsonObject extra) {
-        this.extra = extra != null ? extra : new com.google.gson.JsonObject();
+    public void setExtra(JsonObject extra) {
+        this.extra = extra != null ? extra : new JsonObject();
     }
 
     public String toJson() {

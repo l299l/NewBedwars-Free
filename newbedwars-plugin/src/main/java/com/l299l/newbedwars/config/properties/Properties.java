@@ -1,22 +1,35 @@
 package com.l299l.newbedwars.config.properties;
 
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.arena.CountdownDisplay;
+import com.l299l.newbedwars.arena.dragon.DragonSettings;
 import com.l299l.newbedwars.arena.phases.GamePhases;
 import com.l299l.newbedwars.arena.phases.Phase;
 import com.l299l.newbedwars.arena.phases.PhaseAction;
 import com.l299l.newbedwars.common.sql.JdbcConnector;
+import com.l299l.newbedwars.api.game.ArenaCommandMode;
+import com.l299l.newbedwars.commands.CommandLabels;
+import com.l299l.newbedwars.config.ModesFile;
 import com.l299l.newbedwars.config.StorageType;
+import com.l299l.newbedwars.text.ChatTags;
+import com.l299l.newbedwars.text.TextParser;
+import com.l299l.newbedwars.text.TextRenderer;
+import com.l299l.newbedwars.update.UpdateSettings;
 import org.bukkit.Material;
+import org.bukkit.configuration.Configuration;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
 public class Properties{
     public static String ServerName;
+    public static Boolean ClockTimeFormat = false;
     public static Integer DefaultMinPlayers;
     public static Integer DefaultMaxInTeam;
     public static Integer DefaultWaitingTime;
@@ -32,21 +45,28 @@ public class Properties{
     public static Boolean BedLeaveConfirmEnabled;
     public static Integer BedLeaveConfirmDelay;
     public static Integer AfterGameWatchTime;
-    public static com.l299l.newbedwars.arena.CountdownDisplay StartCountdownTitle;
-    public static com.l299l.newbedwars.arena.CountdownDisplay StartCountdownChat;
-    public static com.l299l.newbedwars.arena.CountdownDisplay StartCountdownSound;
+    public static CountdownDisplay StartCountdownTitle;
+    public static CountdownDisplay StartCountdownChat;
+    public static CountdownDisplay StartCountdownSound;
     public static Boolean TntParticlesEnabled;
     public static Integer DragonSpawnHeight;
-    public static com.l299l.newbedwars.arena.dragon.DragonSettings Dragon = com.l299l.newbedwars.arena.dragon.DragonSettings.DEFAULTS;
-    public static com.l299l.newbedwars.update.UpdateSettings Updates = com.l299l.newbedwars.update.UpdateSettings.DEFAULTS;
+    public static DragonSettings Dragon = DragonSettings.DEFAULTS;
+    public static UpdateSettings Updates = UpdateSettings.DEFAULTS;
     public static Set<Material> DragonIndestructibleBlocks = new HashSet<>();
     public static HashMap<String, Boolean> DefaultGamerules = new HashMap<>();
     public static HashMap<String, GamePhases> GamePhases = new HashMap<>();
-    public static Map<String, GameMode> Modes = new java.util.LinkedHashMap<>();
+    public static Map<String, GameMode> Modes = new LinkedHashMap<>();
     public static String DefaultLanguage;
     public static StorageType StorageType;
     public static Boolean ArenaChatEnabled;
+    public static ArenaCommandMode ArenaCommandsMode = ArenaCommandMode.OFF;
+    public static List<String> ArenaCommands = new ArrayList<>();
     public static Boolean LobbyJoinMessages = true;
+    public static boolean UseClientLocale = false;
+    public static boolean BareHexColors = false;
+    public static boolean MiniMessageInPlaceholders = true;
+    public static boolean LobbyChatEnabled = false;
+    public static List<String> ChatAllowedTags = new ArrayList<>(ChatTags.DEFAULT_NAMES);
     public static Boolean TablistIsolationEnabled;
     public static boolean TablistEnabled = true;
     public static String DefaultTablist = "Default";
@@ -93,6 +113,7 @@ public class Properties{
     public Properties() {
         NewBedwars.plugin.reloadConfig();
         ServerName = text("ServerName");
+        ClockTimeFormat = get("TimeFormat") instanceof String tf && tf.trim().equalsIgnoreCase("CLOCK");
         StorageType = com.l299l.newbedwars.config.StorageType.JSON;
         if (get("Storage.Type") instanceof String st && st.trim().equalsIgnoreCase("MYSQL")) {
             StorageType = com.l299l.newbedwars.config.StorageType.MYSQL;
@@ -106,7 +127,19 @@ public class Properties{
         MySQLAllowPublicKeyRetrieval = get("MySQL.AllowPublicKeyRetrieval") instanceof Boolean b && b;
         Object ace = get("ArenaChatEnabled");
         ArenaChatEnabled = ace instanceof Boolean b ? b : true;
+        loadArenaCommands();
         LobbyJoinMessages = get("LobbyJoinMessages") instanceof Boolean b ? b : true;
+        UseClientLocale = get("Language.UseClientLocale") instanceof Boolean b && b;
+        BareHexColors = get("Text.BareHexColors") instanceof Boolean b && b;
+        MiniMessageInPlaceholders = !(get("Text.MiniMessageInPlaceholders") instanceof Boolean b) || b;
+        LobbyChatEnabled = get("LobbyChat.Enabled") instanceof Boolean b && b;
+        ChatAllowedTags = new ArrayList<>(ChatTags.DEFAULT_NAMES);
+        if (get("Chat.AllowedTags") instanceof List<?> tags) {
+            ChatAllowedTags = new ArrayList<>();
+            for (Object tag : tags) ChatAllowedTags.add(String.valueOf(tag));
+        }
+        TextParser.bareHex(BareHexColors);
+        TextRenderer.miniMessageInPlaceholders(MiniMessageInPlaceholders);
         Object tie = get("TablistIsolationEnabled");
         TablistIsolationEnabled = tie instanceof Boolean b ? b : true;
         TablistEnabled = !(get("Tablist.Enabled") instanceof Boolean te) || te;
@@ -145,6 +178,8 @@ public class Properties{
         DefaultGamerules.put("AllowSpectatingOtherTeams", dsot instanceof Boolean b ? b : true);
         Object dtcd = get("DefaultGamerules.TeamChatByDefault");
         DefaultGamerules.put("TeamChatByDefault", dtcd instanceof Boolean b ? b : false);
+        Object dpvd = get("DefaultGamerules.PreventVoidDrops");
+        DefaultGamerules.put("PreventVoidDrops", dpvd instanceof Boolean b ? b : false);
         DefaultLanguage = text("DefaultLanguage");
 
         RejoinTimeEnabled = typed("RejoinTimeLimitEnabled", Boolean.class);
@@ -164,8 +199,8 @@ public class Properties{
         TntParticlesEnabled = tpe instanceof Boolean b ? b : true;
         Object dsh = get("DragonSpawnHeight");
         DragonSpawnHeight = dsh instanceof Integer i ? i : 20;
-        Dragon = com.l299l.newbedwars.arena.dragon.DragonSettings.read(this::get);
-        Updates = com.l299l.newbedwars.update.UpdateSettings.read(this::get);
+        Dragon = DragonSettings.read(this::get);
+        Updates = UpdateSettings.read(this::get);
 
         Object igl = get("IronGolemLifetime");
         IronGolemLifetime = igl instanceof Integer i ? i : 120;
@@ -235,8 +270,8 @@ public class Properties{
 
     public static void reloadModes() {
         GamePhases = new HashMap<>();
-        Map<String, Object> own = com.l299l.newbedwars.config.ModesFile.current();
-        Map<String, Object> builtIn = com.l299l.newbedwars.config.ModesFile.bundled();
+        Map<String, Object> own = ModesFile.current();
+        Map<String, Object> builtIn = ModesFile.bundled();
         Set<String> configured = new HashSet<>();
         Object ownPhases = own.get("GamePhases");
         if (ownPhases instanceof List<?> phaseLists) {
@@ -251,7 +286,7 @@ public class Properties{
     }
 
     private static void loadModes(Map<String, Object> own, Map<String, Object> builtIn) {
-        Map<String, GameMode> modes = new java.util.LinkedHashMap<>();
+        Map<String, GameMode> modes = new LinkedHashMap<>();
         Object section = own.get("Modes");
         if (section instanceof Map<?, ?> map) {
             readModes(map, modes, true);
@@ -275,8 +310,18 @@ public class Properties{
             modes.put(id, new GameMode(id, modeText(mode, "Generators"), modeText(mode, "GamePhases"),
                     modeText(mode, "ShopGui"), modeText(mode, "UpgradeGui"),
                     mode.get("MaxInTeam") instanceof Integer i && i > 0 ? i : 0,
-                    mode.get("Teams") instanceof Integer i && i > 0 ? i : 0, modeText(mode, "Tablist")));
+                    mode.get("Teams") instanceof Integer i && i > 0 ? i : 0, modeText(mode, "Tablist"), modeScoreboards(mode)));
         }
+    }
+
+    private static Map<String, String> modeScoreboards(Map<?, ?> mode) {
+        Map<String, String> out = new LinkedHashMap<>();
+        if (mode.get("Scoreboards") instanceof Map<?, ?> boards) {
+            for (String state : new String[]{"Waiting", "InGame", "Ending"}) {
+                if (boards.get(state) instanceof String id && !id.isBlank()) out.put(state, id.trim());
+            }
+        }
+        return out;
     }
 
     private static String modeText(Map<?, ?> mode, String key) {
@@ -316,6 +361,26 @@ public class Properties{
         }
     }
 
+    private void loadArenaCommands() {
+        ArenaCommandsMode = ArenaCommandMode.OFF;
+        Object mode = get("ArenaCommands.Mode");
+        if (mode instanceof String str) {
+            try {
+                ArenaCommandsMode = ArenaCommandMode.valueOf(str.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                NewBedwars.plugin.getLogger().warning("config.yml: ArenaCommands.Mode '" + str + "' should be OFF, BLACKLIST or WHITELIST, using OFF");
+            }
+        }
+        ArenaCommands = new ArrayList<>();
+        if (get("ArenaCommands.Commands") instanceof List<?> list) {
+            for (Object entry : list) {
+                String name = CommandLabels.name(String.valueOf(entry).trim());
+                if (name.startsWith("/")) name = name.substring(1);
+                if (!name.isEmpty()) ArenaCommands.add(name);
+            }
+        }
+    }
+
     private void loadNetwork() {
         Object mode = get("Network.Mode");
         NetworkMode = com.l299l.newbedwars.api.view.NetworkMode.NONE;
@@ -341,10 +406,10 @@ public class Properties{
         return value instanceof Integer i && i > 0 ? i : fallback;
     }
 
-    private com.l299l.newbedwars.arena.CountdownDisplay countdownDisplay(String name) {
+    private CountdownDisplay countdownDisplay(String name) {
         Object enabled = get("StartCountdown." + name + ".Enabled");
         Object last = get("StartCountdown." + name + ".LastSeconds");
-        return new com.l299l.newbedwars.arena.CountdownDisplay(!Boolean.FALSE.equals(enabled),
+        return new CountdownDisplay(!Boolean.FALSE.equals(enabled),
                 last instanceof Integer i && i >= 0 ? i : 0);
     }
 
@@ -355,7 +420,7 @@ public class Properties{
     private <T> T typed(String key, Class<T> type) {
         Object value = get(key);
         if (type.isInstance(value)) return type.cast(value);
-        org.bukkit.configuration.Configuration defaults = NewBedwars.plugin.getConfig().getDefaults();
+        Configuration defaults = NewBedwars.plugin.getConfig().getDefaults();
         Object fallback = defaults == null ? null : defaults.get(key);
         if (value != null) {
             NewBedwars.plugin.getLogger().warning("config.yml: " + key + " should be " + (type == Boolean.class ? "true or false" : "a whole number")

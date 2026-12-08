@@ -1,5 +1,10 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.config.Messages;
+import com.l299l.newbedwars.arena.player.inventory.ArmorContents;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
@@ -7,12 +12,18 @@ import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.IronGolemLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.SilverfishLogic;
+import net.kyori.adventure.text.Component;
+import org.bukkit.GameRule;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.*;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.team.Team;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.Silverfish;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -24,7 +35,6 @@ import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import java.util.ArrayList;
-import java.util.Map;
 import java.util.List;
 import java.util.UUID;
 
@@ -66,9 +76,10 @@ public class CombatListener implements Listener {
         boolean spectator = arena.getSpectators().contains(p);
         if (!arena.isPlayerInArena(p) && !spectator) return;
         e.setCancelled(true);
-        e.setDeathMessage(null);
-        e.setReviveHealth(p.getMaxHealth());
-        p.setHealth(p.getMaxHealth());
+        e.deathMessage(null);
+        double maxHealth = p.getAttribute(Attribute.MAX_HEALTH).getValue();
+        e.setReviveHealth(maxHealth);
+        p.setHealth(maxHealth);
         if (arena.status() == GameStatus.playing && !spectator) {
             handleDeath(p, arena, p.getLastDamageCause(), null);
         } else {
@@ -77,11 +88,11 @@ public class CombatListener implements Listener {
     }
 
     static void keepDeathMessageOutOfArenas(PlayerDeathEvent e) {
-        String message = e.getDeathMessage();
-        if (message == null || message.isEmpty()) return;
+        Component message = e.deathMessage();
+        if (message == null || message.equals(Component.empty())) return;
         Player dead = e.getEntity();
         if (dead != null && dead.getWorld() != null
-                && Boolean.FALSE.equals(dead.getWorld().getGameRuleValue(org.bukkit.GameRule.SHOW_DEATH_MESSAGES))) return;
+                && Boolean.FALSE.equals(dead.getWorld().getGameRuleValue(GameRule.SHOW_DEATH_MESSAGES))) return;
         boolean anyInArena = false;
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (ArenaRegistry.byWorld(online.getWorld()) != null) {
@@ -90,7 +101,7 @@ public class CombatListener implements Listener {
             }
         }
         if (!anyInArena) return;
-        e.setDeathMessage(null);
+        e.deathMessage(null);
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (ArenaRegistry.byWorld(online.getWorld()) == null) online.sendMessage(message);
         }
@@ -171,7 +182,7 @@ public class CombatListener implements Listener {
             } else {
                 final Player finalKiller = killer;
                 for (ItemStack stack : resources) {
-                    com.l299l.newbedwars.arena.player.inventory.ArmorContents.giveOrDrop(finalKiller, stack);
+                    ArmorContents.giveOrDrop(finalKiller, stack);
                 }
             }
         }
@@ -182,29 +193,30 @@ public class CombatListener implements Listener {
         boolean isVoid = cause == EntityDamageEvent.DamageCause.VOID;
         ApiEvents.playerKill(arena, p, killer != null && arena.isPlayerInArena(killer) ? killer : null,
                 dyingTeam != null && dyingTeam.isBedDestroyed(), cause, dragonTeam);
-        final String victimName = arena.coloredName(p);
+        final Component victimName = arena.coloredName(p);
         arena.killPlayer(p);
+        final Player killerPlayer = killer != null && arena.isPlayerInArena(killer) ? killer : null;
         if (killer != null && arena.isPlayerInArena(killer)) {
-            final String killerName = arena.coloredName(killer);
-            arena.broadcast("PlayerDeath", Map.of(
-                    "/player/", victimName,
-                    "/killer/", killerName));
+            final Component killerName = arena.coloredName(killer);
+            arena.broadcast(Msg.PLAYER_DEATH, viewer -> RenderContext.kill(viewer, p, killerPlayer)
+                    .with("player", victimName)
+                    .with("killer", killerName));
         } else if (isVoid) {
             if (lastGround != null && !resources.isEmpty() && lastGround.getWorld() != null) {
                 for (ItemStack stack : resources) {
                     lastGround.getWorld().dropItemNaturally(lastGround, stack);
                 }
             }
-            arena.broadcast("PlayerDeathByVoid", Map.of("/player/", victimName));
+            arena.broadcast(Msg.PLAYER_DEATH_BY_VOID, viewer -> RenderContext.kill(viewer, p, killerPlayer).with("player", victimName));
         } else if (dragonTeam != null) {
-            arena.broadcast("PlayerDeathByDragon", Map.of(
-                    "/player/", victimName,
-                    "/team/", dragonTeam.getColor() + dragonTeam.getDisplayName()));
+            arena.broadcast(Msg.PLAYER_DEATH_BY_DRAGON, viewer -> RenderContext.kill(viewer, p, killerPlayer)
+                    .with("player", victimName)
+                    .with("team", dragonTeam.coloredName()));
         } else {
             String causeKey = "DeathCause-" + cause.name();
-            arena.broadcastEach("PlayerDeath", viewer -> Map.of(
-                    "/player/", victimName,
-                    "/killer/", causeText(viewer, causeKey)));
+            arena.broadcast(Msg.PLAYER_DEATH, viewer -> RenderContext.kill(viewer, p, killerPlayer)
+                    .with("player", victimName)
+                    .with("killer", causeText(viewer, causeKey)));
         }
     }
 
@@ -218,14 +230,15 @@ public class CombatListener implements Listener {
                 || p.getInventory().getItemInOffHand().getType() == Material.TOTEM_OF_UNDYING;
     }
 
-    private static String causeText(Player viewer, String key) {
-        String text = NewBedwars.plugin.getMessages().getMsg(viewer, key);
-        return text.isEmpty() ? NewBedwars.plugin.getMessages().getMsg(viewer, "DeathCause-OTHER") : text;
+    private static Component causeText(Player viewer, String key) {
+        Messages messages = NewBedwars.plugin.getMessages();
+        Component text = messages.render(viewer, key, RenderContext.of(viewer));
+        return TextOut.plain(text).isEmpty() ? messages.component(viewer, Msg.DEATH_CAUSE_OTHER, RenderContext.of(viewer)) : text;
     }
 
     @EventHandler
     public void onTeamDamage(EntityDamageByEntityEvent e) {
-        if (e.getEntity() instanceof org.bukkit.entity.IronGolem || e.getEntity() instanceof org.bukkit.entity.Silverfish) {
+        if (e.getEntity() instanceof IronGolem || e.getEntity() instanceof Silverfish) {
             Player mobAttacker = GameplayUtil.playerDamager(e.getDamager());
             IArena mobArena = mobAttacker == null ? null : ArenaRegistry.byWorld(mobAttacker.getWorld());
             if (mobArena != null && mobArena.getSpectators().contains(mobAttacker)) e.setCancelled(true);
@@ -239,7 +252,7 @@ public class CombatListener implements Listener {
             return;
         }
         if (!arena.isPlayerInArena(victim)) return;
-        if (e.getDamager() instanceof org.bukkit.entity.TNTPrimed) return;
+        if (e.getDamager() instanceof TNTPrimed) return;
         Attack attack = attackOf(e.getDamager());
         Player attacker = attack.attacker();
         if (attacker != null && arena.getSpectators().contains(attacker)) {
@@ -283,15 +296,15 @@ public class CombatListener implements Listener {
     private record Attack(Player attacker, boolean byMob) {}
 
     private static Attack attackOf(Entity damager) {
-        if (damager instanceof org.bukkit.entity.TNTPrimed tnt) {
+        if (damager instanceof TNTPrimed tnt) {
             return new Attack(tnt.getSource() instanceof Player owner ? owner : null, false);
         }
         Player attacker = playerDamager(damager);
         if (attacker != null) return new Attack(attacker, false);
         String ownerUuid = null;
-        if (damager instanceof org.bukkit.entity.IronGolem ig && IronGolemLogic.getGolemKey(ig) != null) {
+        if (damager instanceof IronGolem ig && IronGolemLogic.getGolemKey(ig) != null) {
             ownerUuid = ig.getPersistentDataContainer().get(IronGolemLogic.GOLEM_OWNER_KEY, PersistentDataType.STRING);
-        } else if (damager instanceof org.bukkit.entity.Silverfish sf
+        } else if (damager instanceof Silverfish sf
                 && SilverfishLogic.activeSilverfish.contains(sf.getUniqueId())) {
             ownerUuid = SilverfishLogic.getSfOwner(sf);
         }

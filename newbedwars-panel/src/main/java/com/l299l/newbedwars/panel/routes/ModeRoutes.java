@@ -22,6 +22,8 @@ import com.l299l.newbedwars.panel.web.Router;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -200,15 +202,19 @@ public final class ModeRoutes {
     private Response saveMode(Request r) throws Exception {
         String id = id(r);
         JsonObject j = r.json();
-        String tablist = j.has("tablist") ? optional(j, "tablist") : currentTablist(id);
+        ModeInfo current = current(id);
+        String tablist = j.has("tablist") ? optional(j, "tablist") : current == null ? null : current.tablist();
         ModeInfo info = new ModeInfo(id, optional(j, "generators"), optional(j, "gamePhases"), optional(j, "shopGui"),
-                optional(j, "upgradeGui"), number(j, "maxInTeam", 64), number(j, "teams", 64), false, tablist);
+                optional(j, "upgradeGui"), number(j, "maxInTeam", 64), number(j, "teams", 64), false, tablist,
+                current == null ? null : current.scoreboards());
         return result(r, "modes.save", id, await(modes.saveMode(info)));
     }
 
-    private String currentTablist(String id) throws Exception {
-        for (ModeInfo mode : await(modes.getModes())) {
-            if (mode.id().equalsIgnoreCase(id)) return mode.tablist();
+    private ModeInfo current(String id) throws Exception {
+        List<ModeInfo> all = await(modes.getModes());
+        if (all == null) return null;
+        for (ModeInfo mode : all) {
+            if (mode.id().equalsIgnoreCase(id)) return mode;
         }
         return null;
     }
@@ -292,7 +298,7 @@ public final class ModeRoutes {
         return result(r, "generators.save", id, await(modes.saveGeneratorConfig(id, yaml)));
     }
 
-    private Response delete(Request r, String action, java.util.function.Function<String, CompletableFuture<EditResult>> call) throws Exception {
+    private Response delete(Request r, String action, Function<String, CompletableFuture<EditResult>> call) throws Exception {
         String id = id(r);
         return result(r, action, id, await(call.apply(id)));
     }
@@ -314,7 +320,7 @@ public final class ModeRoutes {
             case IN_USE, BUILT_IN -> 409;
             default -> 500;
         };
-        if (status != 200) o.addProperty("error", "edit_" + result.code().name().toLowerCase(java.util.Locale.ROOT));
+        if (status != 200) o.addProperty("error", "edit_" + result.code().name().toLowerCase(Locale.ROOT));
         return Response.json(status, o);
     }
 

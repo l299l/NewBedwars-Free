@@ -14,8 +14,8 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import static org.mockito.Mockito.*;
 
@@ -26,7 +26,7 @@ class SpectatorMobAndShopTest {
 
     SpectatorMobAndShopTest() {
         when(spectator.getWorld()).thenReturn(world);
-        when(arena.getSpectators()).thenReturn(new java.util.ArrayList<>(List.of(spectator)));
+        when(arena.getSpectators()).thenReturn(new ArrayList<>(List.of(spectator)));
         when(arena.status()).thenReturn(GameStatus.playing);
         when(arena.isPlayerInArena(spectator)).thenReturn(true);
     }

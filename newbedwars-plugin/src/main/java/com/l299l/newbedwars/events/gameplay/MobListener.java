@@ -1,10 +1,13 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.dragon.DragonController;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.IronGolemLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.SilverfishLogic;
 import org.bukkit.entity.*;
+import org.bukkit.entity.IronGolem;
+import org.bukkit.entity.Silverfish;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import com.l299l.newbedwars.arena.team.Team;
 import org.bukkit.event.EventHandler;
@@ -37,10 +40,10 @@ public class MobListener implements Listener {
     }
 
     private boolean spectatorHitsMob(EntityDamageByEntityEvent e) {
-        if (!(e.getEntity() instanceof org.bukkit.entity.IronGolem) && !(e.getEntity() instanceof org.bukkit.entity.Silverfish)) return false;
+        if (!(e.getEntity() instanceof IronGolem) && !(e.getEntity() instanceof Silverfish)) return false;
         Player attacker = playerDamager(e.getDamager());
         if (attacker == null) return false;
-        IArena arena = com.l299l.newbedwars.arena.ArenaRegistry.byWorld(attacker.getWorld());
+        IArena arena = ArenaRegistry.byWorld(attacker.getWorld());
         return arena != null && arena.getSpectators().contains(attacker);
     }
 
@@ -60,7 +63,7 @@ public class MobListener implements Listener {
     }
 
     private boolean golemHitsOwnTeam(EntityDamageByEntityEvent e) {
-        if (!(e.getDamager() instanceof org.bukkit.entity.IronGolem golem)) return false;
+        if (!(e.getDamager() instanceof IronGolem golem)) return false;
         MobKey key = MobKey.parse(IronGolemLogic.getGolemKey(golem));
         if (key == null) return false;
         IArena arena = key.arena();
@@ -71,13 +74,13 @@ public class MobListener implements Listener {
     }
 
     private boolean isOwnSilverfish(EntityDamageByEntityEvent e) {
-        if (!(e.getEntity() instanceof org.bukkit.entity.Silverfish sf)) return false;
+        if (!(e.getEntity() instanceof Silverfish sf)) return false;
         if (!SilverfishLogic.activeSilverfish.contains(sf.getUniqueId())) return false;
         return attackedByOwnSide(e, SilverfishLogic.getSilverfishKey(sf), SilverfishLogic.getSfOwner(sf));
     }
 
     private boolean isOwnGolem(EntityDamageByEntityEvent e) {
-        if (!(e.getEntity() instanceof org.bukkit.entity.IronGolem golem)) return false;
+        if (!(e.getEntity() instanceof IronGolem golem)) return false;
         return attackedByOwnSide(e, IronGolemLogic.getGolemKey(golem),
                 golem.getPersistentDataContainer().get(IronGolemLogic.GOLEM_OWNER_KEY, PersistentDataType.STRING));
     }
@@ -98,7 +101,7 @@ public class MobListener implements Listener {
 
     @EventHandler
     public void onGolemDeath(EntityDeathEvent e) {
-        if (!(e.getEntity() instanceof org.bukkit.entity.IronGolem golem)) return;
+        if (!(e.getEntity() instanceof IronGolem golem)) return;
         if (IronGolemLogic.getGolemKey(golem) == null) return;
         e.getDrops().clear();
         e.setDroppedExp(0);
@@ -107,7 +110,7 @@ public class MobListener implements Listener {
 
     @EventHandler
     public void onGolemTarget(EntityTargetLivingEntityEvent e) {
-        if (!(e.getEntity() instanceof org.bukkit.entity.IronGolem)) return;
+        if (!(e.getEntity() instanceof IronGolem)) return;
         MobKey key = MobKey.parse(IronGolemLogic.getGolemKey(e.getEntity()));
         if (key == null) return;
         IArena arena = key.arena();
@@ -129,7 +132,7 @@ public class MobListener implements Listener {
 
     @EventHandler
     public void onSilverfishTarget(EntityTargetLivingEntityEvent e) {
-        if (!(e.getEntity() instanceof org.bukkit.entity.Silverfish)) return;
+        if (!(e.getEntity() instanceof Silverfish)) return;
         if (!SilverfishLogic.activeSilverfish.contains(e.getEntity().getUniqueId())) return;
         MobKey key = MobKey.parse(SilverfishLogic.getSilverfishKey(e.getEntity()));
         if (key == null) { e.setCancelled(true); return; }

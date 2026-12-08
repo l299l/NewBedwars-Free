@@ -4,6 +4,7 @@ import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.arena.setup.DecoUtils;
 import com.l299l.newbedwars.world.template.ArenaMaps;
+import com.l299l.newbedwars.world.template.ArenaResetPipeline;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.scheduler.BukkitScheduler;
@@ -129,8 +130,8 @@ class ArenaResetCoordinatorTest {
     void retryTaskRunsThePipelineAgain() {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class);
              MockedStatic<ArenaMaps> maps = mockStatic(ArenaMaps.class);
-             MockedStatic<com.l299l.newbedwars.world.template.ArenaResetPipeline> pipeline =
-                     mockStatic(com.l299l.newbedwars.world.template.ArenaResetPipeline.class)) {
+             MockedStatic<ArenaResetPipeline> pipeline =
+                     mockStatic(ArenaResetPipeline.class)) {
             bukkit.when(Bukkit::getScheduler).thenReturn(scheduler);
             maps.when(() -> ArenaMaps.hasTemplate("Castle")).thenReturn(true);
             when(scheduler.runTaskLater(any(), any(Runnable.class), eq(200L))).thenAnswer(inv -> {
@@ -140,7 +141,7 @@ class ArenaResetCoordinatorTest {
 
             coordinator.failReset("boom");
 
-            pipeline.verify(() -> com.l299l.newbedwars.world.template.ArenaResetPipeline.retry(arena));
+            pipeline.verify(() -> ArenaResetPipeline.retry(arena));
         }
     }
 }

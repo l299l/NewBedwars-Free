@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.google.gson.JsonParser;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.Messages;
@@ -7,6 +9,8 @@ import com.l299l.newbedwars.config.data.DataManager;
 import com.l299l.newbedwars.config.data.json.arenas.ArenaDataManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,12 +63,12 @@ class ArenaMaintenanceCommandTest {
         bukkit = mockStatic(Bukkit.class);
         bukkit.when(Bukkit::getWorldContainer).thenReturn(tempDir.resolve("worlds").toFile());
         bukkit.when(Bukkit::getWorlds).thenReturn(Collections.emptyList());
-        org.bukkit.scheduler.BukkitScheduler scheduler = mock(org.bukkit.scheduler.BukkitScheduler.class);
-        when(scheduler.runTaskAsynchronously(any(org.bukkit.plugin.Plugin.class), any(Runnable.class))).thenAnswer(i -> {
+        BukkitScheduler scheduler = mock(BukkitScheduler.class);
+        when(scheduler.runTaskAsynchronously(any(Plugin.class), any(Runnable.class))).thenAnswer(i -> {
             ((Runnable) i.getArgument(1)).run();
             return null;
         });
-        when(scheduler.runTask(any(org.bukkit.plugin.Plugin.class), any(Runnable.class))).thenAnswer(i -> {
+        when(scheduler.runTask(any(Plugin.class), any(Runnable.class))).thenAnswer(i -> {
             ((Runnable) i.getArgument(1)).run();
             return null;
         });
@@ -100,7 +104,7 @@ class ArenaMaintenanceCommandTest {
     }
 
     private void assertReply(String key) {
-        verify(messages).send(eq(player), eq(key), ArgumentMatchers.<Map<String, String>>any());
+        verify(messages).sendTemplate(eq(player), eq(key), any(RenderContext.class));
     }
 
     private boolean importTempLeft() throws IOException {
@@ -154,7 +158,7 @@ class ArenaMaintenanceCommandTest {
         command.doImport(player, "ok.zip");
         assertReply("ImportDone");
         String json = Files.readString(tempDir.resolve("data/arenas/castle.json"));
-        assertFalse(com.google.gson.JsonParser.parseString(json).getAsJsonObject().get("enabled").getAsBoolean());
+        assertFalse(JsonParser.parseString(json).getAsJsonObject().get("enabled").getAsBoolean());
         Path template = tempDir.resolve("data/maps/castle/template");
         assertTrue(Files.exists(template.resolve("level.dat")));
         assertFalse(Files.exists(template.resolve("uid.dat")));

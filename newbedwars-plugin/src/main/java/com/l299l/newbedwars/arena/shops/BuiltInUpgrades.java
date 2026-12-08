@@ -1,16 +1,21 @@
 package com.l299l.newbedwars.arena.shops;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
+import net.kyori.adventure.title.Title;
+import org.bukkit.enchantments.Enchantment;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.Generator;
 import com.l299l.newbedwars.arena.team.Team;
-import com.l299l.newbedwars.version.VersionCompat;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+
+import java.time.Duration;
 
 final class BuiltInUpgrades {
     private BuiltInUpgrades() {}
@@ -24,7 +29,7 @@ final class BuiltInUpgrades {
                     if (piece != null && piece.getType() != Material.AIR) {
                         ItemMeta meta = piece.getItemMeta();
                         if (meta != null) {
-                            VersionCompat.addProtection(meta, level);
+                            if (level > 0) meta.addEnchant(Enchantment.PROTECTION, level, true);
                             piece.setItemMeta(meta);
                         }
                     }
@@ -42,8 +47,8 @@ final class BuiltInUpgrades {
                     ItemStack item = player.getInventory().getItem(i);
                     if (item != null && item.getType().name().endsWith("_SWORD")) {
                         ItemMeta meta = item.getItemMeta();
-                        if (meta != null && VersionCompat.SHARPNESS != null) {
-                            meta.addEnchant(VersionCompat.SHARPNESS, level, true);
+                        if (meta != null) {
+                            meta.addEnchant(Enchantment.SHARPNESS, level, true);
                             item.setItemMeta(meta);
                         }
                         player.getInventory().setItem(i, item);
@@ -62,7 +67,7 @@ final class BuiltInUpgrades {
         return new UpgradeHandler() {
             @Override
             public void apply(Player player, Team team, int level) {
-                player.addPotionEffect(new PotionEffect(VersionCompat.HASTE, Integer.MAX_VALUE, level - 1, true, false));
+                player.addPotionEffect(new PotionEffect(PotionEffectType.HASTE, Integer.MAX_VALUE, level - 1, true, false));
             }
 
             @Override
@@ -103,15 +108,15 @@ final class BuiltInUpgrades {
             public void trigger(Player enemy, Team team, IArena arena) {
                 String enemyName = enemy.getName();
                 for (Player ally : team.getPlayers()) {
-                    ally.sendTitle(
-                            NewBedwars.plugin.getMessages().getMsg(ally, "AlarmTrapTitle"),
-                            NewBedwars.plugin.getMessages().getMsg(ally, "AlarmTrapSubtitle").replace("/player/", enemyName),
-                            10, 60, 20
-                    );
+                    ally.showTitle(Title.title(
+                            NewBedwars.plugin.getMessages().component(ally, Msg.ALARM_TRAP_TITLE, RenderContext.of(ally)),
+                            NewBedwars.plugin.getMessages().render(ally, Msg.ALARM_TRAP_SUBTITLE,
+                                    RenderContext.about(ally, enemy).withText("player", enemyName)),
+                            Title.Times.times(Duration.ofMillis(500),
+                                    Duration.ofSeconds(3), Duration.ofSeconds(1))));
                 }
                 for (Player ally : team.getPlayers()) {
-                    String alarmMsg = NewBedwars.plugin.getMessages().getMsg(ally, "AlarmTrapTriggered");
-                    if (alarmMsg != null) ally.sendMessage(alarmMsg.replace("/team/", team.getDisplayName()));
+                    NewBedwars.plugin.getMessages().send(ally, Msg.ALARM_TRAP_TRIGGERED, RenderContext.of(ally).withText("team", team.getDisplayName()));
                 }
             }
         };
@@ -127,7 +132,7 @@ final class BuiltInUpgrades {
             @Override
             public void trigger(Player enemy, Team team, IArena arena) {
                 enemy.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 120, 0, true, false));
-                enemy.addPotionEffect(new PotionEffect(VersionCompat.SLOWNESS, 120, 1, true, false));
+                enemy.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 120, 1, true, false));
             }
         };
     }
@@ -141,7 +146,7 @@ final class BuiltInUpgrades {
 
             @Override
             public void trigger(Player enemy, Team team, IArena arena) {
-                enemy.addPotionEffect(new PotionEffect(VersionCompat.MINING_FATIGUE, 200, 2, true, false));
+                enemy.addPotionEffect(new PotionEffect(PotionEffectType.MINING_FATIGUE, 200, 2, true, false));
             }
         };
     }

@@ -1,15 +1,20 @@
 package com.l299l.newbedwars.apiimpl.edit;
 
+import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.apiimpl.ApiPersistence;
 import com.l299l.newbedwars.api.edit.ArenaEditor;
 import com.l299l.newbedwars.api.view.GeneratorKind;
 import com.l299l.newbedwars.api.edit.TeamEditor;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.arena.generators.CustomGenerator;
 import com.l299l.newbedwars.arena.generators.DiamondGenerator;
 import com.l299l.newbedwars.arena.generators.EmeraldGenerator;
 import com.l299l.newbedwars.arena.generators.Generator;
 import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.tablist.TablistLayout;
+import com.l299l.newbedwars.tablist.TablistManager;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -70,12 +75,21 @@ public final class ApiEditor implements ArenaEditor {
     }
 
     @Override
+    @Deprecated
     public TeamEditor createTeam(String name, ChatColor color) {
         requireEditable();
-        if (name == null || name.isBlank()) throw new IllegalArgumentException("the team needs a name");
         if (color == null || !color.isColor()) throw new IllegalArgumentException("not a color: " + color);
+        return createTeam(name, color.name());
+    }
+
+    @Override
+    public TeamEditor createTeam(String name, String colorId) {
+        requireEditable();
+        if (name == null || name.isBlank()) throw new IllegalArgumentException("the team needs a name");
+        TeamColorId id = TeamColorId.byName(colorId);
+        if (id == null) throw new IllegalArgumentException("not a color: " + colorId);
         if (arena.getTeam(name) != null) throw new IllegalArgumentException("team " + name + " already exists");
-        arena.createTeam(name, color);
+        arena.createTeam(name, id);
         changed();
         return new ApiTeamEditor(this, arena.getTeam(name));
     }
@@ -115,7 +129,7 @@ public final class ApiEditor implements ArenaEditor {
             throw new IllegalArgumentException("the generator file of the arena has no custom generator '" + id + "'");
         }
         String stored = arena.getGeneratorsLeveling().getCustomGenerator(id).id();
-        arena.addGenerator(new com.l299l.newbedwars.arena.generators.CustomGenerator(location.clone(), stored));
+        arena.addGenerator(new CustomGenerator(location.clone(), stored));
         changed();
     }
 
@@ -150,9 +164,9 @@ public final class ApiEditor implements ArenaEditor {
     public void setTablist(String layoutId) {
         requireEditable();
         String stored = null;
-        com.l299l.newbedwars.tablist.TablistManager manager = com.l299l.newbedwars.NewBedwars.plugin.getTablistManager();
+        TablistManager manager = NewBedwars.plugin.getTablistManager();
         if (layoutId != null) {
-            com.l299l.newbedwars.tablist.TablistLayout layout = manager == null ? null : manager.getConfig().find(layoutId);
+            TablistLayout layout = manager == null ? null : manager.getConfig().find(layoutId);
             if (layout == null) throw new IllegalArgumentException("there is no tab list layout " + layoutId);
             stored = layout.id();
         }
@@ -162,7 +176,7 @@ public final class ApiEditor implements ArenaEditor {
     }
 
     private static String requireGui(String guiId) {
-        if (guiId == null || com.l299l.newbedwars.NewBedwars.plugin.getGuiManager().getGui(guiId) == null) {
+        if (guiId == null || NewBedwars.plugin.getGuiManager().getGui(guiId) == null) {
             throw new IllegalArgumentException("there is no GUI with the id " + guiId);
         }
         return guiId;

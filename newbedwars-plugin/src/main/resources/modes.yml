@@ -15,6 +15,8 @@
 #   ShopGui / UpgradeGui - GUI IDs from data/guis/ (left out = the arena keeps its GUI)
 #   MaxInTeam   - players per team (left out = unchanged)
 #   Tablist     - tab list layout from tablists.yml (left out = the arena keeps its layout)
+#   Scoreboards - sidebars from scoreboards.yml per game state: Waiting, InGame, Ending
+#                 (each optional; a player's own override from an addon wins, then this, then the default boards)
 #   Teams       - team count the mode is made for; only a warning when the arena has a different number
 Modes:
   Solo:

@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.common.protocol.payload;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public class JoinRequest {
@@ -7,7 +9,7 @@ public class JoinRequest {
     public TargetKind kind;
     public String target;
     public String server;
-    public java.util.List<UUID> players = new java.util.ArrayList<>();
+    public List<UUID> players = new ArrayList<>();
 
     public JoinRequest() {}
 
@@ -17,9 +19,9 @@ public class JoinRequest {
         this.target = target;
     }
 
-    public JoinRequest(UUID player, TargetKind kind, String target, String server, java.util.List<UUID> players) {
+    public JoinRequest(UUID player, TargetKind kind, String target, String server, List<UUID> players) {
         this(player, kind, target);
         this.server = server;
-        this.players = players == null ? new java.util.ArrayList<>() : players;
+        this.players = players == null ? new ArrayList<>() : players;
     }
 }

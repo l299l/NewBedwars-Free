@@ -3,6 +3,7 @@ package com.l299l.newbedwars.arena.phases;
 import com.l299l.newbedwars.arena.IArena;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class GamePhases {
@@ -40,7 +41,7 @@ public class GamePhases {
     }
 
     public List<Phase> getPhases() {
-        return java.util.Collections.unmodifiableList(phases);
+        return Collections.unmodifiableList(phases);
     }
 
     public Phase getCurrentPhase() {

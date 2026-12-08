@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.configuration.setup.listener;
 
+import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService;
 import com.l299l.newbedwars.config.Messages;
@@ -35,6 +36,6 @@ public class DeleteConfirmGUISettings implements Listener {
 
     private void deleteArena(String arenaName, Player player) {
         ArenaMaintenanceService.delete(arenaName)
-                .thenAccept(outcome -> msg.send(player, outcome.key(), outcome.replacements()));
+                .thenAccept(outcome -> msg.sendTemplate(player, outcome.key(), outcome.context(RenderContext.of(player))));
     }
 }

@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.configuration.game.guis;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.gui.model.GUIEntry;
 
 import com.l299l.newbedwars.gui.ItemBuilder;
@@ -12,7 +13,10 @@ import com.l299l.newbedwars.gui.GUISave;
 import com.l299l.newbedwars.gui.model.GUICategory;
 import com.l299l.newbedwars.player.PlayerProfile;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.gui.GuiText;
+import com.l299l.newbedwars.text.RenderContext;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -55,8 +59,7 @@ public class FastBuyCustomizerGUI extends BasicGUI {
             selection.put(cat.id(), saved1 != null ? new ArrayList<>(saved1) : new ArrayList<>());
         }
 
-        inv = Bukkit.createInventory(this, 54,
-                ChatColor.AQUA + "" + ChatColor.BOLD + text("GuiFastBuyTitle"));
+        inv = Bukkit.createInventory(this, 54, GuiText.title(player, Msg.GUI_FAST_BUY_TITLE, NamedTextColor.AQUA));
         redraw();
     }
 
@@ -108,12 +111,12 @@ public class FastBuyCustomizerGUI extends BasicGUI {
         inv.clear();
 
         ItemStack header = pane(Material.CYAN_STAINED_GLASS_PANE,
-                ChatColor.AQUA + "" + ChatColor.BOLD + text("GuiFastBuyTitle"),
-                ChatColor.GRAY + text("GuiFastBuyInfo1"),
-                ChatColor.GRAY + text("GuiFastBuyInfo2"));
+                GuiText.bold(GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_TITLE, NamedTextColor.AQUA)),
+                GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_INFO1, NamedTextColor.GRAY),
+                GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_INFO2, NamedTextColor.GRAY));
         for (int i = 0; i < 9; i++) inv.setItem(i, header);
 
-        ItemStack sep = pane(Material.GRAY_STAINED_GLASS_PANE, ChatColor.DARK_GRAY + "───");
+        ItemStack sep = pane(Material.GRAY_STAINED_GLASS_PANE, GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_SEPARATOR, NamedTextColor.DARK_GRAY));
         for (int c = 0; c < categories.size(); c++) {
             GUICategory cat = categories.get(c);
             int row = rowForPair(c / 2);
@@ -125,18 +128,20 @@ public class FastBuyCustomizerGUI extends BasicGUI {
             ItemStack icon = cat.getIcon(getPlayer());
             ItemMeta iconMeta = icon.getItemMeta();
             if (iconMeta != null) {
-                List<String> lore = iconMeta.getLore() != null
-                        ? new ArrayList<>(iconMeta.getLore()) : new ArrayList<>();
+                List<Component> lore = iconMeta.lore() != null
+                        ? new ArrayList<>(iconMeta.lore()) : new ArrayList<>();
                 List<String> current = selection.getOrDefault(cat.id(), List.of());
-                lore.add("");
-                lore.add(ChatColor.YELLOW + text("GuiFastBuyCount").replace("/count/", String.valueOf(current.size())).replace("/max/", String.valueOf(SLOTS_PER_CAT)));
+                lore.add(Component.empty());
+                RenderContext countCtx = RenderContext.of(getPlayer()).with("count", current.size()).with("max", SLOTS_PER_CAT);
+                lore.add(GuiText.color(GuiText.key(getPlayer(), Msg.GUI_FAST_BUY_COUNT, countCtx), NamedTextColor.YELLOW));
                 for (int f = 0; f < SLOTS_PER_CAT; f++) {
                     String item = f < current.size() ? current.get(f) : null;
-                    lore.add("  " + (item != null ? ChatColor.GREEN + item : ChatColor.DARK_GRAY + text("GuiFastBuyEmpty")));
+                    lore.add(GuiText.line(GuiText.text("  "), item != null ? GuiText.text(item, NamedTextColor.GREEN)
+                            : GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_EMPTY, NamedTextColor.DARK_GRAY)));
                 }
-                lore.add("");
-                lore.add(ChatColor.GRAY + text("GuiFastBuyOpenPicker"));
-                iconMeta.setLore(lore);
+                lore.add(Component.empty());
+                lore.add(GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_OPEN_PICKER, NamedTextColor.GRAY));
+                iconMeta.lore(lore);
                 icon.setItemMeta(iconMeta);
             }
             inv.setItem(slot(row, colBase), icon);
@@ -150,9 +155,9 @@ public class FastBuyCustomizerGUI extends BasicGUI {
                         ItemStack it = ci.getIcon(getPlayer());
                         ItemMeta m = it.getItemMeta();
                         if (m != null) {
-                            List<String> l = m.getLore() != null ? new ArrayList<>(m.getLore()) : new ArrayList<>();
-                            l.add(ChatColor.RED + text("GuiClickRemove"));
-                            m.setLore(l);
+                            List<Component> l = m.lore() != null ? new ArrayList<>(m.lore()) : new ArrayList<>();
+                            l.add(GuiText.keyIn(getPlayer(), Msg.GUI_CLICK_REMOVE, NamedTextColor.RED));
+                            m.lore(l);
                             it.setItemMeta(m);
                         }
                         inv.setItem(s, it);
@@ -165,18 +170,18 @@ public class FastBuyCustomizerGUI extends BasicGUI {
             }
         }
 
-        ItemStack rowSep = pane(Material.GRAY_STAINED_GLASS_PANE, "");
+        ItemStack rowSep = pane(Material.GRAY_STAINED_GLASS_PANE, Component.empty());
         for (int i = 45; i < 53; i++) inv.setItem(i, rowSep);
 
         ItemStack reset = pane(Material.RED_STAINED_GLASS_PANE,
-                ChatColor.RED + "" + ChatColor.BOLD + text("GuiFastBuyReset"),
-                ChatColor.GRAY + text("GuiFastBuyResetInfo1"),
-                ChatColor.GRAY + text("GuiFastBuyResetInfo2"));
+                GuiText.bold(GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_RESET, NamedTextColor.RED)),
+                GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_RESET_INFO1, NamedTextColor.GRAY),
+                GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_RESET_INFO2, NamedTextColor.GRAY));
         inv.setItem(resetSlot(), reset);
 
         ItemStack save = pane(Material.LIME_STAINED_GLASS_PANE,
-                ChatColor.GREEN + "" + ChatColor.BOLD + text("GuiFastBuySave"),
-                ChatColor.GRAY + text("GuiFastBuySaveInfo"));
+                GuiText.bold(GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_SAVE, NamedTextColor.GREEN)),
+                GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_SAVE_INFO, NamedTextColor.GRAY));
         inv.setItem(53, save);
     }
 
@@ -228,11 +233,11 @@ public class FastBuyCustomizerGUI extends BasicGUI {
 
     private ItemStack emptySlot(int index) {
         return pane(Material.LIGHT_GRAY_STAINED_GLASS_PANE,
-                ChatColor.GRAY + text("GuiFastBuySlotEmpty").replace("/slot/", String.valueOf(index + 1)),
-                ChatColor.DARK_GRAY + text("GuiFastBuySlotEmptyInfo"));
+                GuiText.color(GuiText.key(getPlayer(), Msg.GUI_FAST_BUY_SLOT_EMPTY, RenderContext.of(getPlayer()).with("slot", index + 1)), NamedTextColor.GRAY),
+                GuiText.keyIn(getPlayer(), Msg.GUI_FAST_BUY_SLOT_EMPTY_INFO, NamedTextColor.DARK_GRAY));
     }
 
-    private static ItemStack pane(Material mat, String name, String... lore) {
+    private static ItemStack pane(Material mat, Component name, Component... lore) {
         return ItemBuilder.of(mat).name(name).lore(lore).build();
     }
 

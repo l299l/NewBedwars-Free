@@ -16,6 +16,8 @@ import com.l299l.newbedwars.config.data.IOExecutor;
 import com.l299l.newbedwars.config.data.json.arenas.AtomicFileWriter;
 import com.l299l.newbedwars.config.properties.GameMode;
 import com.l299l.newbedwars.config.properties.Properties;
+import com.l299l.newbedwars.scoreboard.ScoreboardManager;
+import com.l299l.newbedwars.tablist.TablistManager;
 import org.bukkit.Bukkit;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
@@ -26,12 +28,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
@@ -154,13 +159,33 @@ final class ModeEdits {
     }
 
     private static boolean tablistExists(String id) {
-        com.l299l.newbedwars.tablist.TablistManager manager = NewBedwars.plugin.getTablistManager();
+        TablistManager manager = NewBedwars.plugin.getTablistManager();
         return manager != null && manager.getConfig().find(id.trim()) != null;
     }
 
     private static String canonicalTablist(String id) {
         if (blank(id)) return null;
         return NewBedwars.plugin.getTablistManager().getConfig().find(id.trim()).id();
+    }
+
+    private static String canonicalState(String state) {
+        if (state == null) return null;
+        for (String known : ModesFile.SCOREBOARD_STATES) if (known.equalsIgnoreCase(state.trim())) return known;
+        return null;
+    }
+
+    private static String canonicalScoreboard(String id) {
+        ScoreboardManager boards = NewBedwars.plugin.getScoreboardManager();
+        return boards == null ? null : boards.find(id.trim());
+    }
+
+    private static Map<String, String> canonicalScoreboards(Map<String, String> chosen) {
+        Map<String, String> out = new LinkedHashMap<>();
+        for (Map.Entry<String, String> e : chosen.entrySet()) {
+            if (blank(e.getValue())) continue;
+            out.put(canonicalState(e.getKey()), canonicalScoreboard(e.getValue()));
+        }
+        return out;
     }
 
     static List<String> validateMode(ModeInfo mode) {
@@ -181,6 +206,13 @@ final class ModeEdits {
             problems.add("unknown upgrade GUI: " + mode.upgradeGui());
         }
         if (!blank(mode.tablist()) && !tablistExists(mode.tablist())) problems.add("unknown tablist: " + mode.tablist());
+        for (Map.Entry<String, String> e : mode.scoreboards().entrySet()) {
+            if (canonicalState(e.getKey()) == null) {
+                problems.add("unknown scoreboard state: " + e.getKey() + " (use " + String.join(", ", ModesFile.SCOREBOARD_STATES) + ")");
+            } else if (!blank(e.getValue()) && canonicalScoreboard(e.getValue()) == null) {
+                problems.add("unknown scoreboard: " + e.getValue());
+            }
+        }
         if (mode.maxInTeam() < 0 || mode.maxInTeam() > MAX_VALUE) problems.add("maxInTeam must be 0-" + MAX_VALUE);
         if (mode.teams() < 0 || mode.teams() > MAX_VALUE) problems.add("teams must be 0-" + MAX_VALUE);
         return problems;
@@ -193,7 +225,7 @@ final class ModeEdits {
         String old = existing(Properties.Modes.keySet(), mode.id());
         String id = old != null ? old : mode.id();
         List<String> block = ModesFile.modeBlock(id, mode.generators(), mode.gamePhases(), mode.shopGui(), mode.upgradeGui(),
-                mode.maxInTeam(), mode.teams(), canonicalTablist(mode.tablist()));
+                mode.maxInTeam(), mode.teams(), canonicalTablist(mode.tablist()), canonicalScoreboards(mode.scoreboards()));
         return rewrite(text -> ModesFile.withMode(text, id, block), root -> ModesFile.hasMode(root, id));
     }
 
@@ -268,9 +300,9 @@ final class ModeEdits {
         return rewrite(text -> ModesFile.withoutPhaseList(text, old), root -> !ModesFile.hasPhaseList(root, old));
     }
 
-    private static Plan rewrite(UnaryOperator<String> change, java.util.function.Predicate<Map<String, Object>> check) {
+    private static Plan rewrite(UnaryOperator<String> change, Predicate<Map<String, Object>> check) {
         ModesFile file = modesFile();
-        java.util.concurrent.atomic.AtomicReference<Map<String, Object>> result = new java.util.concurrent.atomic.AtomicReference<>();
+        AtomicReference<Map<String, Object>> result = new AtomicReference<>();
         return new Plan(null, () -> {
             result.set(file.edit(change, check));
             return ok();

@@ -1,9 +1,12 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.arena.generators.BasicGenerator;
+import com.l299l.newbedwars.arena.generators.DiamondGenerator;
+import com.l299l.newbedwars.arena.generators.EmeraldGenerator;
+import com.l299l.newbedwars.utils.TeamColorId;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.apiimpl.edit.ApiEditor;
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.api.edit.ArenaEditor;
 import com.l299l.newbedwars.api.view.GeneratorKind;
 import com.l299l.newbedwars.api.edit.TeamEditor;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -59,14 +62,14 @@ class ApiEditorTest {
             String name = inv.getArgument(0);
             teams.put(name, new Team(inv.getArgument(1), name, arena));
             return null;
-        }).when(arena).createTeam(anyString(), any(ChatColor.class));
+        }).when(arena).createTeam(anyString(), any(TeamColorId.class));
         when(arena.removeTeam(anyString())).thenAnswer(inv -> teams.remove(inv.<String>getArgument(0)) != null);
         doAnswer(inv -> generators.add(inv.getArgument(0))).when(arena).addGenerator(any());
         when(arena.removeGenerator(anyInt())).thenAnswer(inv -> {
             int i = inv.getArgument(0);
             return i >= 0 && i < generators.size() ? generators.remove(i) : null;
         });
-        com.l299l.newbedwars.arena.ArenaRegistry.bindWorld(world, arena);
+        ArenaRegistry.bindWorld(world, arena);
         editor = new ApiEditor(arena);
     }
 
@@ -133,15 +136,29 @@ class ApiEditorTest {
         assertThrows(IllegalArgumentException.class, () -> editor.createTeam(" ", ChatColor.BLUE));
         assertThrows(IllegalArgumentException.class, () -> editor.createTeam(null, ChatColor.BLUE));
         assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Bold", ChatColor.BOLD));
-        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Null", null));
+        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Null", (ChatColor) null));
     }
 
     @Test
     void teamColorChangesThroughTheTeam() {
         editor.createTeam("Red", ChatColor.RED).setColor(ChatColor.GOLD);
-        assertEquals(ChatColor.GOLD, teams.get("Red").getColor());
+        assertEquals(TeamColorId.GOLD, teams.get("Red").getColor());
         TeamEditor team = editor.getTeam("Red").orElseThrow();
         assertThrows(IllegalArgumentException.class, () -> team.setColor(ChatColor.ITALIC));
+    }
+
+    @Test
+    void teamsCanBeCreatedAndRecoloredByColorId() {
+        TeamEditor lime = editor.createTeam("Lime", "light_purple");
+        assertEquals(TeamColorId.LIGHT_PURPLE, teams.get("Lime").getColor());
+        lime.setColorId("Gold");
+        assertEquals(TeamColorId.GOLD, teams.get("Lime").getColor());
+        assertThrows(IllegalArgumentException.class, () -> lime.setColorId("BOLD"));
+        assertThrows(IllegalArgumentException.class, () -> lime.setColorId(null));
+        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Bad", "ORANGE"));
+        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Bad", (String) null));
+        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Lime", "RED"));
+        assertFalse(teams.containsKey("Bad"));
     }
 
     @Test
@@ -151,7 +168,7 @@ class ApiEditorTest {
         team.setSpawn(spawn);
         assertSame(spawn, teams.get("Red").getTeamSpawn());
         Location gen = inArena();
-        try (var constructed = mockConstruction(com.l299l.newbedwars.arena.generators.BasicGenerator.class)) {
+        try (var constructed = mockConstruction(BasicGenerator.class)) {
             team.setGenerator(gen);
             assertEquals(1, constructed.constructed().size());
         }
@@ -204,9 +221,9 @@ class ApiEditorTest {
 
     @Test
     void mapGeneratorsOnlyDiamondAndEmerald() {
-        try (var diamond = mockConstruction(com.l299l.newbedwars.arena.generators.DiamondGenerator.class,
+        try (var diamond = mockConstruction(DiamondGenerator.class,
                      (m, c) -> when(m.getType()).thenReturn(GeneratorType.DIAMOND));
-             var emerald = mockConstruction(com.l299l.newbedwars.arena.generators.EmeraldGenerator.class,
+             var emerald = mockConstruction(EmeraldGenerator.class,
                      (m, c) -> when(m.getType()).thenReturn(GeneratorType.EMERALD))) {
             editor.addGenerator(GeneratorKind.DIAMOND, inArena());
             editor.addGenerator(GeneratorKind.EMERALD, inArena());

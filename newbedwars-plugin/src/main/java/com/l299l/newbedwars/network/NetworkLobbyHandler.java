@@ -6,6 +6,7 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.common.protocol.NetMessage;
 import com.l299l.newbedwars.common.protocol.payload.SendToLobby;
 import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -84,7 +85,7 @@ public final class NetworkLobbyHandler implements Listener {
     }
 
     boolean awaitingLobby(Player p) {
-        return shouldLeave(p) && p.getGameMode() == org.bukkit.GameMode.SPECTATOR;
+        return shouldLeave(p) && p.getGameMode() == GameMode.SPECTATOR;
     }
 
     boolean shouldLeave(Player p) {
@@ -92,7 +93,7 @@ public final class NetworkLobbyHandler implements Listener {
     }
 
     static void hide(Player p) {
-        if (p.isOnline()) p.setGameMode(org.bukkit.GameMode.SPECTATOR);
+        if (p.isOnline()) p.setGameMode(GameMode.SPECTATOR);
     }
 
     public void sendNow(Player p) {

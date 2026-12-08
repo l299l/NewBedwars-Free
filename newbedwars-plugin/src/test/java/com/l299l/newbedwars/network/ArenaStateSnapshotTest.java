@@ -7,6 +7,8 @@ import com.l299l.newbedwars.common.protocol.payload.ServerState;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import static com.l299l.newbedwars.network.NetTestArenas.arena;
 import static org.junit.jupiter.api.Assertions.*;
@@ -51,8 +53,8 @@ class ArenaStateSnapshotTest {
     @Test
     void rejoinSlotsArePublished() {
         IArena a = arena("x", GameStatus.playing, 2, 1, 1, true);
-        java.util.UUID id = java.util.UUID.randomUUID();
-        when(a.getRejoinSlots()).thenReturn(java.util.Map.of(id, 99L));
+        UUID id = UUID.randomUUID();
+        when(a.getRejoinSlots()).thenReturn(Map.of(id, 99L));
         ArenaInfo i = ArenaStateSnapshot.info(a, null);
         assertEquals(1, i.rejoin.size());
         assertEquals(id, i.rejoin.get(0).player);

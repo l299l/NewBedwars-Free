@@ -1,6 +1,6 @@
 package com.l299l.newbedwars.arena.setup.auto;
 
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -9,7 +9,7 @@ public final class ScanData {
 
     public enum Block { DIAMOND, EMERALD, IRON, GOLD }
 
-    public record Bed(Pos pos, ChatColor color) {}
+    public record Bed(Pos pos, TeamColorId color) {}
 
     public record GenBlock(Pos pos, Block type) {}
 

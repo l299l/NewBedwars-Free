@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.commands.bedwars.main;
 
+import com.l299l.newbedwars.config.Languages;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -9,21 +12,21 @@ import com.l299l.newbedwars.player.PlayerStats;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
 
 public class ProfileCommand extends BwCommand {
 
     @Override public String getName() { return "profile"; }
-    @Override public String getDescription() { return "View your or another player's profile."; }
-    @Override public String getSyntax() { return "/bw profile [player]"; }
-    @Override public String getExample() { return "/bw profile Steve"; }
+
+    @Override
+    public String getSyntax() {
+        return "/bw profile [player]";
+    }
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
         if (!player.hasPermission("newbedwars.bw.profile") && !player.isOp()) {
-            msg.send(player, "NoPermissions");
+            msg.send(player, Msg.NO_PERMISSIONS);
             return;
         }
         if (args.length < 2) {
@@ -37,8 +40,8 @@ public class ProfileCommand extends BwCommand {
         } else {
             PlayerStats stats = NewBedwars.plugin.getPlayerManager().getStats(targetName);
             PlayerProfile ins = NewBedwars.plugin.getPlayerManager().getPlayer(targetName);
-            String language = ins != null ? ins.language().name() : null;
-            msg.send(player, "StatsOffline", Map.of("/player/", targetName));
+            String language = ins != null ? Languages.name(ins.language()) : null;
+            msg.send(player, Msg.STATS_OFFLINE, RenderContext.named(player, targetName).withText("player", targetName));
             StatsCommand.sendStatsChat(player, targetName, stats, language);
         }
     }

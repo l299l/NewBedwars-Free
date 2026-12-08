@@ -1,10 +1,12 @@
 package com.l299l.newbedwars.network;
 
-import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.common.protocol.payload.ArenaInfo;
+import com.l299l.newbedwars.gui.GuiText;
 import com.l299l.newbedwars.gui.ItemBuilder;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -34,8 +36,8 @@ public final class NetworkArenaSelectGUI implements InventoryHolder {
                 .filter(a -> !spectate || isRunning(a))
                 .toList();
         int size = Math.min(54, Math.max(9, (int) Math.ceil(shown.size() / 9.0) * 9));
-        inv = Bukkit.createInventory(this, size, ChatColor.DARK_AQUA + "" + ChatColor.BOLD
-                + text(spectate ? "GuiSpectateArenaTitle" : "GuiSelectArenaTitle"));
+        inv = Bukkit.createInventory(this, size, GuiText.title(viewer, spectate ? Msg.GUI_SPECTATE_ARENA_TITLE : Msg.GUI_SELECT_ARENA_TITLE,
+                NamedTextColor.DARK_AQUA));
         for (int i = 0; i < shown.size() && i < size; i++) {
             inv.setItem(i, item(shown.get(i)));
             slotToArena.put(i, shown.get(i));
@@ -44,16 +46,16 @@ public final class NetworkArenaSelectGUI implements InventoryHolder {
 
     private ItemStack item(RemoteArena a) {
         ArenaInfo info = a.info();
-        String action = spectate ? ChatColor.GREEN + text("GuiClickSpectate")
-                : info.isJoinable() ? ChatColor.GREEN + text("GuiClickJoin") : ChatColor.RED + text("GuiGameInProgress");
+        Component action = spectate ? GuiText.keyIn(viewer, Msg.GUI_CLICK_SPECTATE, NamedTextColor.GREEN)
+                : info.isJoinable() ? GuiText.keyIn(viewer, Msg.GUI_CLICK_JOIN, NamedTextColor.GREEN)
+                : GuiText.keyIn(viewer, Msg.GUI_GAME_IN_PROGRESS, NamedTextColor.RED);
         return ItemBuilder.of(material(info.state))
-                .name(ChatColor.AQUA + "" + ChatColor.BOLD + a.getName())
-                .lore(ChatColor.GRAY + text("GuiStatus") + ": " + label(info.state),
-                        ChatColor.GRAY + text("GuiPlayers") + ": " + ChatColor.WHITE + info.players
-                                + ChatColor.GRAY + "/" + ChatColor.WHITE + info.maxPlayers,
-                        ChatColor.GRAY + text("GuiTeams") + ": " + ChatColor.WHITE + info.teams,
-                        ChatColor.GRAY + text("GuiServer") + ": " + ChatColor.WHITE + a.getServer(),
-                        "",
+                .name(GuiText.bold(GuiText.text(a.getName(), NamedTextColor.AQUA)))
+                .lore(GuiText.field(viewer, Msg.GUI_STATUS, label(info.state)),
+                        GuiText.field(viewer, Msg.GUI_PLAYERS, GuiText.countOf(viewer, info.players, info.maxPlayers)),
+                        GuiText.field(viewer, Msg.GUI_TEAMS, GuiText.text(String.valueOf(info.teams), NamedTextColor.WHITE)),
+                        GuiText.field(viewer, Msg.GUI_SERVER, GuiText.text(String.valueOf(a.getServer()), NamedTextColor.WHITE)),
+                        Component.empty(),
                         action)
                 .build();
     }
@@ -69,19 +71,15 @@ public final class NetworkArenaSelectGUI implements InventoryHolder {
         };
     }
 
-    private String label(ArenaInfo.State s) {
-        if (s == null) return ChatColor.GRAY + text("GuiStatusRestarting");
+    private Component label(ArenaInfo.State s) {
+        if (s == null) return GuiText.keyIn(viewer, Msg.GUI_STATUS_RESTARTING, NamedTextColor.GRAY);
         return switch (s) {
-            case WAITING -> ChatColor.GREEN + text("GuiStatusWaiting");
-            case STARTING -> ChatColor.YELLOW + text("GuiStatusStarting");
-            case PLAYING -> ChatColor.RED + text("GuiStatusPlaying");
-            case ENDING -> ChatColor.GOLD + text("GuiStatusEnding");
-            default -> ChatColor.GRAY + text("GuiStatusRestarting");
+            case WAITING -> GuiText.keyIn(viewer, Msg.GUI_STATUS_WAITING, NamedTextColor.GREEN);
+            case STARTING -> GuiText.keyIn(viewer, Msg.GUI_STATUS_STARTING, NamedTextColor.YELLOW);
+            case PLAYING -> GuiText.keyIn(viewer, Msg.GUI_STATUS_PLAYING, NamedTextColor.RED);
+            case ENDING -> GuiText.keyIn(viewer, Msg.GUI_STATUS_ENDING, NamedTextColor.GOLD);
+            default -> GuiText.keyIn(viewer, Msg.GUI_STATUS_RESTARTING, NamedTextColor.GRAY);
         };
-    }
-
-    private String text(String key) {
-        return NewBedwars.plugin.getMessages().getMsg(viewer, key);
     }
 
     static boolean isRunning(RemoteArena a) {

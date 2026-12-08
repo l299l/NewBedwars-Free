@@ -3,12 +3,15 @@ package com.l299l.newbedwars.network;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.common.protocol.payload.ArenaInfo;
+import com.l299l.newbedwars.common.protocol.payload.RejoinSlot;
 import com.l299l.newbedwars.common.protocol.payload.ServerState;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 public final class ArenaStateSnapshot {
@@ -28,12 +31,12 @@ public final class ArenaStateSnapshot {
         ArenaInfo info = new ArenaInfo(a.getArenaName(), group == null || group.isEmpty() ? null : group, state(a),
                 a.getActivePlayerCount(), a.getMaxPlayers(), a.getMaxInTeam(), a.getTeams().size(),
                 a.getGamerules() != null && Boolean.TRUE.equals(a.getGamerules().AllowParties));
-        java.util.Map<java.util.UUID, Long> slots = a.getRejoinSlots();
+        Map<UUID, Long> slots = a.getRejoinSlots();
         if (slots != null) {
-            for (java.util.Map.Entry<java.util.UUID, Long> e : slots.entrySet()) {
-                info.rejoin.add(new com.l299l.newbedwars.common.protocol.payload.RejoinSlot(e.getKey(), e.getValue()));
+            for (Map.Entry<UUID, Long> e : slots.entrySet()) {
+                info.rejoin.add(new RejoinSlot(e.getKey(), e.getValue()));
             }
-            info.rejoin.sort(java.util.Comparator.comparing(r -> r.player));
+            info.rejoin.sort(Comparator.comparing(r -> r.player));
         }
         return info;
     }

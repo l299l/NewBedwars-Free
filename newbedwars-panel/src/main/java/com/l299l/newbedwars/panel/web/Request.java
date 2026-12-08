@@ -8,6 +8,7 @@ import com.l299l.newbedwars.panel.auth.Role;
 import com.l299l.newbedwars.panel.auth.SessionManager;
 import com.sun.net.httpserver.HttpExchange;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -107,7 +108,7 @@ public final class Request {
     }
 
     public InputStream body() {
-        if (buffered != null) return new java.io.ByteArrayInputStream(buffered);
+        if (buffered != null) return new ByteArrayInputStream(buffered);
         return stream != null ? stream : exchange.getRequestBody();
     }
 

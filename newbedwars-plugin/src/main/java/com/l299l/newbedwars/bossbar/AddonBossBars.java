@@ -4,10 +4,11 @@ import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.bossbar.AddonBossBar;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
-import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -39,11 +40,19 @@ public final class AddonBossBars {
     }
 
     public AddonBossBar show(Plugin owner, Player player, String text, BarColor color, BarStyle style, double progress) {
+        return show(owner, player, text == null ? "" : text, null, color, style, progress);
+    }
+
+    public AddonBossBar show(Plugin owner, Player player, Component text, BarColor color, BarStyle style, double progress) {
+        return show(owner, player, "", text == null ? Component.empty() : text, color, style, progress);
+    }
+
+    private AddonBossBar show(Plugin owner, Player player, String text, Component fixed, BarColor color, BarStyle style, double progress) {
         if (owner == null) throw new IllegalArgumentException("owner is null");
         if (player == null) throw new IllegalArgumentException("player is null");
         if (color == null) throw new IllegalArgumentException("color is null");
         if (style == null) throw new IllegalArgumentException("style is null");
-        Bar bar = new Bar(owner, player, text == null ? "" : text, color, style, progress, arenaNameOf(player));
+        Bar bar = new Bar(owner, player, text, fixed, color, style, progress, arenaNameOf(player));
         bars.computeIfAbsent(player.getUniqueId(), id -> new ArrayList<>()).add(bar);
         return bar;
     }
@@ -107,33 +116,33 @@ public final class AddonBossBars {
         private final BossBar bar;
         private final String arenaName;
         private String raw;
+        private Component fixed;
         private boolean dynamic;
         private boolean removed;
 
-        Bar(Plugin owner, Player player, String text, BarColor color, BarStyle style, double progress, String arenaName) {
+        Bar(Plugin owner, Player player, String text, Component fixed, BarColor color, BarStyle style, double progress, String arenaName) {
             this.owner = owner;
             this.player = player;
             this.arenaName = arenaName;
             this.raw = text;
-            this.dynamic = hasPlaceholders(text);
-            this.bar = Bukkit.createBossBar(resolve(), color, style);
-            this.bar.setProgress(clamp(progress));
-            this.bar.addPlayer(player);
-            this.bar.setVisible(true);
+            this.fixed = fixed;
+            this.dynamic = fixed == null && hasPlaceholders(text);
+            this.bar = BossBar.bossBar(resolve(), clamp(progress), BossBarMapping.color(color), BossBarMapping.overlay(style));
+            player.showBossBar(bar);
         }
 
-        private String resolve() {
+        private Component resolve() {
+            if (fixed != null) return fixed;
             IArena arena = arenaName == null ? null : ArenaRegistry.byWorld(player.getWorld());
             return BossBarManager.render(raw, arena, player);
         }
 
         void render() {
-            bar.setTitle(resolve());
+            bar.name(resolve());
         }
 
-        private static double clamp(double value) {
-            if (Double.isNaN(value)) return 0;
-            return Math.max(0, Math.min(1, value));
+        private static float clamp(double value) {
+            return ProgressMode.clamp(value);
         }
 
         @Override
@@ -144,23 +153,31 @@ public final class AddonBossBars {
         @Override
         public void setText(String text) {
             raw = text == null ? "" : text;
+            fixed = null;
             dynamic = hasPlaceholders(raw);
             if (!removed) render();
         }
 
         @Override
+        public void setText(Component text) {
+            fixed = text == null ? Component.empty() : text;
+            dynamic = false;
+            if (!removed) render();
+        }
+
+        @Override
         public void setColor(BarColor color) {
-            if (color != null && !removed) bar.setColor(color);
+            if (color != null && !removed) bar.color(BossBarMapping.color(color));
         }
 
         @Override
         public void setStyle(BarStyle style) {
-            if (style != null && !removed) bar.setStyle(style);
+            if (style != null && !removed) bar.overlay(BossBarMapping.overlay(style));
         }
 
         @Override
         public void setProgress(double progress) {
-            if (!removed) bar.setProgress(clamp(progress));
+            if (!removed) bar.progress(clamp(progress));
         }
 
         @Override
@@ -172,8 +189,7 @@ public final class AddonBossBars {
         public void remove() {
             if (removed) return;
             removed = true;
-            bar.removeAll();
-            bar.setVisible(false);
+            player.hideBossBar(bar);
             List<Bar> list = bars.get(player.getUniqueId());
             if (list != null) {
                 list.remove(this);

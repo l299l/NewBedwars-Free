@@ -1,18 +1,21 @@
 package com.l299l.newbedwars.gui.configuration.setup.guis;
 
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.setup.ArenaInfo;
 import com.l299l.newbedwars.gui.ItemBuilder;
 import com.l299l.newbedwars.arena.team.Team;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.gui.GuiText;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -27,8 +30,9 @@ public class ArenaInfoTeamGUI implements InventoryHolder {
         this.viewer = viewer;
         this.arena = arena;
         this.team = team;
-        inv = Bukkit.createInventory(this, 27, team.getColor() + "" + ChatColor.BOLD + team.getName()
-                + ChatColor.GRAY + " - " + ArenaInfo.text(viewer, "Info-TeamDetails"));
+        inv = Bukkit.createInventory(this, 27, GuiText.bold(Component.text(team.getName(), team.textColor()))
+                .append(Component.text(" - ", NamedTextColor.GRAY))
+                .append(ArenaInfo.text(viewer, Msg.INFO_TEAM_DETAILS).colorIfAbsent(NamedTextColor.GRAY)));
         init();
     }
 
@@ -45,21 +49,22 @@ public class ArenaInfoTeamGUI implements InventoryHolder {
 
         for (ArenaInfo.TeamSetting setting : ArenaInfo.teamSettings(team)) {
             if (slot >= 27) break;
-            List<String> lore = !setting.set() ? List.of(ChatColor.RED + ArenaInfo.text(viewer, "Info-NotSet"))
-                    : setting.area() ? List.of(ChatColor.GRAY + ArenaInfo.text(viewer, "Info-Pos1") + ": " + ArenaInfo.loc(viewer, setting.pos1()),
-                            ChatColor.GRAY + ArenaInfo.text(viewer, "Info-Pos2") + ": " + ArenaInfo.loc(viewer, setting.pos2()))
-                    : List.of(ChatColor.GRAY + ArenaInfo.text(viewer, "Info-Location") + ": " + ArenaInfo.loc(viewer, setting.pos1()));
+            List<Component> lore = !setting.set() ? List.of(ArenaInfo.notSet(viewer))
+                    : setting.area() ? List.of(detail(Msg.INFO_POS1, setting.pos1()), detail(Msg.INFO_POS2, setting.pos2()))
+                    : List.of(detail(Msg.INFO_LOCATION, setting.pos1()));
+            NamedTextColor color = setting.set() ? NamedTextColor.GREEN : NamedTextColor.RED;
             inv.setItem(slot++, ItemBuilder.of(setting.icon())
-                    .name((setting.set() ? ChatColor.GREEN : ChatColor.RED) + setting.label(viewer) + " " + (setting.set() ? "✔" : "✘"))
+                    .name(GuiText.line(setting.labelText(viewer).colorIfAbsent(color), Component.text(" "), ArenaInfo.tickText(viewer, setting.set())))
                     .lore(lore)
                     .build());
         }
 
-        ItemStack backItem = new ItemStack(Material.ARROW);
-        ItemMeta backMeta = backItem.getItemMeta();
-        backMeta.setDisplayName(ChatColor.GRAY + ArenaInfo.text(viewer, "Info-Back"));
-        backItem.setItemMeta(backMeta);
-        inv.setItem(22, backItem);
+        inv.setItem(22, ItemBuilder.of(Material.ARROW).name(ArenaInfo.text(viewer, Msg.INFO_BACK).colorIfAbsent(NamedTextColor.GRAY)).build());
+    }
+
+    private Component detail(MessageKey key, Location location) {
+        return GuiText.line(ArenaInfo.text(viewer, key).colorIfAbsent(NamedTextColor.GRAY), Component.text(": ", NamedTextColor.GRAY),
+                ArenaInfo.loc(viewer, location));
     }
 
     public Team getTeam() {

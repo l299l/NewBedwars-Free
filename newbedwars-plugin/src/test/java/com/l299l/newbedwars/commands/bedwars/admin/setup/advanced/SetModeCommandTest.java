@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
@@ -15,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
 import org.mockito.InOrder;
 import org.mockito.MockedConstruction;
 
@@ -117,9 +120,9 @@ class SetModeCommandTest {
             order.verify(arena).setUpgradeGuiId("upgradeSquads");
             order.verify(arena).setMaxInTeam(4);
             order.verify(json.constructed().get(0)).save();
-            order.verify(messages).send(player, "ModeSet", Map.of("/mode/", "Squads"));
+            order.verify(messages).send(player, Msg.MODE_SET, RenderContext.of(player).withText("mode", "Squads"));
         }
-        verify(messages, never()).send(any(Player.class), org.mockito.ArgumentMatchers.eq("ModeTeamsDiffer"), any(Map.class));
+        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(RenderContext.class));
     }
 
     @Test
@@ -131,7 +134,7 @@ class SetModeCommandTest {
         verify(arena, never()).setShopGuiId(anyString());
         verify(arena, never()).setUpgradeGuiId(anyString());
         verify(arena, never()).setMaxInTeam(anyInt());
-        verify(messages).send(player, "ModeSet", Map.of("/mode/", "Squads"));
+        verify(messages).send(player, Msg.MODE_SET, RenderContext.of(player).withText("mode", "Squads"));
     }
 
     @Test
@@ -146,8 +149,8 @@ class SetModeCommandTest {
         verify(arena, never()).setShopGuiId(anyString());
         verify(arena, never()).setUpgradeGuiId(anyString());
         verify(arena, never()).setMaxInTeam(anyInt());
-        verify(messages).send(player, "ModeMissingParts", Map.of("/mode/", "Broken2", "/missing/", "NoGen, NoPhases, noShop, noUpgrade"));
-        verify(messages, never()).send(any(Player.class), org.mockito.ArgumentMatchers.eq("ModeSet"), any(Map.class));
+        verify(messages).send(player, Msg.MODE_MISSING_PARTS, RenderContext.of(player).withText("mode", "Broken2").withText("missing", "NoGen, NoPhases, noShop, noUpgrade"));
+        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_SET), any(RenderContext.class));
     }
 
     @Test
@@ -158,7 +161,7 @@ class SetModeCommandTest {
             assertTrue(json.constructed().isEmpty());
         }
         verify(arena, never()).setGeneratorsLeveling(any());
-        verify(messages).send(player, "ModeMissingParts", Map.of("/mode/", "Half", "/missing/", "gone"));
+        verify(messages).send(player, Msg.MODE_MISSING_PARTS, RenderContext.of(player).withText("mode", "Half").withText("missing", "gone"));
     }
 
     @Test
@@ -169,7 +172,7 @@ class SetModeCommandTest {
             command.perform(player, new String[]{"setMode", "Nope"}, arena);
             assertTrue(json.constructed().isEmpty());
         }
-        verify(messages).send(player, "ModeInvalid", Map.of("/mode/", "Nope", "/available/", "Solo, Squads"));
+        verify(messages).send(player, Msg.MODE_INVALID, RenderContext.of(player).withText("mode", "Nope").withText("available", "Solo, Squads"));
         verify(arena, never()).setMaxInTeam(anyInt());
     }
 
@@ -178,7 +181,7 @@ class SetModeCommandTest {
         mode(new GameMode("Squads", "Squads", null, null, null, 0, 0));
         run("setMode", "sQuAdS");
         verify(arena).setGeneratorsLeveling(leveling);
-        verify(messages).send(player, "ModeSet", Map.of("/mode/", "Squads"));
+        verify(messages).send(player, Msg.MODE_SET, RenderContext.of(player).withText("mode", "Squads"));
     }
 
     @Test
@@ -188,23 +191,23 @@ class SetModeCommandTest {
             command.perform(player, new String[]{"setMode", "Duels"}, arena);
         }
         InOrder order = inOrder(messages);
-        order.verify(messages).send(player, "ModeSet", Map.of("/mode/", "Duels"));
-        order.verify(messages).send(player, "ModeTeamsDiffer", Map.of("/mode/", "Duels", "/teams/", "2", "/arenaTeams/", "4"));
+        order.verify(messages).send(player, Msg.MODE_SET, RenderContext.of(player).withText("mode", "Duels"));
+        order.verify(messages).send(player, Msg.MODE_TEAMS_DIFFER, RenderContext.of(player).withText("mode", "Duels").withText("teams", "2").withText("arenaTeams", "4"));
     }
 
     @Test
     void matchingTeamCountDoesNotWarn() {
         mode(new GameMode("Squads", null, null, null, null, 4, 4));
         run("setMode", "Squads");
-        verify(messages, never()).send(any(Player.class), org.mockito.ArgumentMatchers.eq("ModeTeamsDiffer"), any(Map.class));
+        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(RenderContext.class));
     }
 
     @Test
     void zeroTeamsDoesNotWarn() {
         mode(new GameMode("Free", null, null, null, null, 0, 0));
         run("setMode", "Free");
-        verify(messages).send(player, "ModeSet", Map.of("/mode/", "Free"));
-        verify(messages, never()).send(any(Player.class), org.mockito.ArgumentMatchers.eq("ModeTeamsDiffer"), any(Map.class));
+        verify(messages).send(player, Msg.MODE_SET, RenderContext.of(player).withText("mode", "Free"));
+        verify(messages, never()).send(any(Player.class), ArgumentMatchers.eq(Msg.MODE_TEAMS_DIFFER), any(RenderContext.class));
     }
 
     @Test
@@ -213,7 +216,7 @@ class SetModeCommandTest {
         command.perform(player, new String[]{"setMode"}, arena);
         command.perform(player, new String[]{"setMode", "Squads", "x"}, arena);
         verify(arena, never()).setGeneratorsLeveling(any());
-        verify(player, times(2)).sendMessage("usage:" + command.getSyntax());
+        verify(messages, times(2)).sendUsage(player, command.getSyntax());
     }
 
     @Test

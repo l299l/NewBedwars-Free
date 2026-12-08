@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.group.ArenaGroup;
@@ -28,38 +30,31 @@ public class GroupCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Manage arena groups: players waiting in a grouped arena vote for one of the group's maps.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw group <create|delete|add|remove|list|info|setitem> ...";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw group add solo castle";
-    }
+
+
 
     @Override
     public void perform(Player p, String[] args, IArena arena) {
         if (args.length < 2 || !SUBCOMMANDS.contains(args[1].toLowerCase(Locale.ROOT))) {
             if (!hasPermission(p, "list")) {
-                msg.send(p, "NoPermissions");
+                msg.send(p, Msg.NO_PERMISSIONS);
                 return;
             }
-            msg.send(p, "GroupUsage");
+            msg.send(p, Msg.GROUP_USAGE);
             return;
         }
         String sub = args[1].toLowerCase(Locale.ROOT);
         if (!hasPermission(p, sub)) {
-            msg.send(p, "NoPermissions");
+            msg.send(p, Msg.NO_PERMISSIONS);
             return;
         }
         ArenaGroupManager groups = ArenaGroupManager.get();
         if (NetworkManager.isGame() && !sub.equals("list") && !sub.equals("info")) {
-            msg.send(p, "NetworkGroupOnLobby");
+            msg.send(p, Msg.NETWORK_GROUP_ON_LOBBY);
             return;
         }
         switch (sub) {
@@ -87,13 +82,13 @@ public class GroupCommand extends BwCommand {
 
     private void create(Player p, String[] args, ArenaGroupManager groups) {
         if (args.length < 3) {
-            msg.send(p, "GroupUsage");
+            msg.send(p, Msg.GROUP_USAGE);
             return;
         }
         String name = args[2];
         RemoteArenaRegistry remote = remote();
         if (ArenaRegistry.contains(name) || ArenaRegistry.find(name) != null || (remote != null && remote.byName(name) != null)) {
-            msg.send(p, "GroupNameIsArena", r("/group/", name));
+            msg.send(p, Msg.GROUP_NAME_IS_ARENA, RenderContext.of(p).withText("group", name));
             return;
         }
         String item = ArenaGroup.DEFAULT_ITEM;
@@ -102,22 +97,22 @@ public class GroupCommand extends BwCommand {
             if (item == null) return;
         }
         if (!groups.create(name, item)) {
-            msg.send(p, "GroupExists", r("/group/", name));
+            msg.send(p, Msg.GROUP_EXISTS, RenderContext.of(p).withText("group", name));
             return;
         }
-        msg.send(p, "GroupCreated", r("/group/", name));
+        msg.send(p, Msg.GROUP_CREATED, RenderContext.of(p).withText("group", name));
     }
 
     private void delete(Player p, String[] args, ArenaGroupManager groups) {
         ArenaGroup group = group(p, args, groups);
         if (group == null) return;
         groups.delete(group.getName());
-        msg.send(p, "GroupDeleted", r("/group/", group.getName()));
+        msg.send(p, Msg.GROUP_DELETED, RenderContext.of(p).withText("group", group.getName()));
     }
 
     private void add(Player p, String[] args, ArenaGroupManager groups) {
         if (args.length < 4) {
-            msg.send(p, "GroupUsage");
+            msg.send(p, Msg.GROUP_USAGE);
             return;
         }
         ArenaGroup group = group(p, args, groups);
@@ -129,34 +124,34 @@ public class GroupCommand extends BwCommand {
         }
         IArena arena = ArenaRegistry.find(args[3]);
         if (arena == null) {
-            msg.send(p, "ArenaNotExists");
+            msg.send(p, Msg.ARENA_NOT_EXISTS);
             return;
         }
         ArenaGroup current = groups.groupOf(arena);
         if (current == group) {
-            msg.send(p, "GroupArenaAlreadyIn", r2(group, arena.getArenaName()));
+            msg.send(p, Msg.GROUP_ARENA_ALREADY_IN, r2(p, group, arena.getArenaName()));
             return;
         }
         if (current != null) {
-            msg.send(p, "GroupArenaInOtherGroup", r2(current, arena.getArenaName()));
+            msg.send(p, Msg.GROUP_ARENA_IN_OTHER_GROUP, r2(p, current, arena.getArenaName()));
             return;
         }
         String reason = group.incompatibility(arena, ArenaRegistry::find);
         if (reason != null) {
-            HashMap<String, String> r = r2(group, arena.getArenaName());
-            r.put("/reason/", reason);
-            msg.send(p, "GroupArenaIncompatible", r);
+            RenderContext r = r2(p, group, arena.getArenaName());
+            r = r.withText("reason", reason);
+            msg.send(p, Msg.GROUP_ARENA_INCOMPATIBLE, r);
             return;
         }
         group.add(arena.getArenaName());
         groups.changed();
-        msg.send(p, "GroupArenaAdded", r2(group, arena.getArenaName()));
+        msg.send(p, Msg.GROUP_ARENA_ADDED, r2(p, group, arena.getArenaName()));
     }
 
     private void addNetwork(Player p, String entry, ArenaGroup group, ArenaGroupManager groups, RemoteArenaRegistry remote) {
         List<RemoteArena> found = remote.resolveEntry(entry);
         if (found.isEmpty()) {
-            msg.send(p, "ArenaNotExists");
+            msg.send(p, Msg.ARENA_NOT_EXISTS);
             return;
         }
 
@@ -164,23 +159,23 @@ public class GroupCommand extends BwCommand {
         entry = NetworkGroups.serverOf(entry) == null ? first.getName() : first.getServer() + ":" + first.getName();
         ArenaGroup current = groupWith(groups, entry);
         if (current == group) {
-            msg.send(p, "GroupArenaAlreadyIn", r2(group, entry));
+            msg.send(p, Msg.GROUP_ARENA_ALREADY_IN, r2(p, group, entry));
             return;
         }
         if (current != null) {
-            msg.send(p, "GroupArenaInOtherGroup", r2(current, entry));
+            msg.send(p, Msg.GROUP_ARENA_IN_OTHER_GROUP, r2(p, current, entry));
             return;
         }
         String reason = group.incompatibility(remote.members(entry), remote::members);
         if (reason != null) {
-            HashMap<String, String> r = r2(group, entry);
-            r.put("/reason/", reason);
-            msg.send(p, "GroupArenaIncompatible", r);
+            RenderContext r = r2(p, group, entry);
+            r = r.withText("reason", reason);
+            msg.send(p, Msg.GROUP_ARENA_INCOMPATIBLE, r);
             return;
         }
         group.add(entry);
         groups.changed();
-        msg.send(p, "GroupArenaAdded", r2(group, entry));
+        msg.send(p, Msg.GROUP_ARENA_ADDED, r2(p, group, entry));
     }
 
     private static ArenaGroup groupWith(ArenaGroupManager groups, String entry) {
@@ -205,48 +200,48 @@ public class GroupCommand extends BwCommand {
 
     private void remove(Player p, String[] args, ArenaGroupManager groups) {
         if (args.length < 4) {
-            msg.send(p, "GroupUsage");
+            msg.send(p, Msg.GROUP_USAGE);
             return;
         }
         ArenaGroup group = group(p, args, groups);
         if (group == null) return;
         if (!group.remove(args[3])) {
-            msg.send(p, "GroupArenaNotIn", r2(group, args[3]));
+            msg.send(p, Msg.GROUP_ARENA_NOT_IN, r2(p, group, args[3]));
             return;
         }
         groups.changed();
-        msg.send(p, "GroupArenaRemoved", r2(group, args[3]));
+        msg.send(p, Msg.GROUP_ARENA_REMOVED, r2(p, group, args[3]));
     }
 
     private void list(Player p, ArenaGroupManager groups) {
         if (groups.getGroups().isEmpty()) {
-            msg.send(p, "GroupListEmpty");
+            msg.send(p, Msg.GROUP_LIST_EMPTY);
             return;
         }
-        msg.send(p, "GroupListHeader", r("/count/", String.valueOf(groups.getGroups().size())));
+        msg.send(p, Msg.GROUP_LIST_HEADER, RenderContext.of(p).withText("count", String.valueOf(groups.getGroups().size())));
         for (ArenaGroup group : groups.getGroups()) {
-            HashMap<String, String> r = r("/group/", group.getName());
-            r.put("/arenas/", group.getArenas().isEmpty() ? "-" : String.join(", ", group.getArenas()));
-            r.put("/problems/", String.valueOf(problems(group).size()));
-            msg.send(p, "GroupListEntry", r);
+            RenderContext r = RenderContext.of(p).withText("group", group.getName());
+            r = r.withText("arenas", group.getArenas().isEmpty() ? "-" : String.join(", ", group.getArenas()));
+            r = r.withText("problems", String.valueOf(problems(group).size()));
+            msg.send(p, Msg.GROUP_LIST_ENTRY, r);
         }
     }
 
     private void info(Player p, String[] args, ArenaGroupManager groups) {
         ArenaGroup group = group(p, args, groups);
         if (group == null) return;
-        HashMap<String, String> r = r("/group/", group.getName());
-        r.put("/arenas/", group.getArenas().isEmpty() ? "-" : String.join(", ", group.getArenas()));
-        r.put("/item/", group.getDisplayItem());
-        msg.send(p, "GroupInfo", r);
+        RenderContext r = RenderContext.of(p).withText("group", group.getName());
+        r = r.withText("arenas", group.getArenas().isEmpty() ? "-" : String.join(", ", group.getArenas()));
+        r = r.withText("item", group.getDisplayItem());
+        msg.send(p, Msg.GROUP_INFO, r);
         for (String problem : problems(group)) {
-            msg.send(p, "GroupProblem", r("/problem/", problem));
+            msg.send(p, Msg.GROUP_PROBLEM, RenderContext.of(p).withText("problem", problem));
         }
     }
 
     private void setItem(Player p, String[] args, ArenaGroupManager groups) {
         if (args.length < 4) {
-            msg.send(p, "GroupUsage");
+            msg.send(p, Msg.GROUP_USAGE);
             return;
         }
         ArenaGroup group = group(p, args, groups);
@@ -255,40 +250,32 @@ public class GroupCommand extends BwCommand {
         if (item == null) return;
         group.setDisplayItem(item);
         groups.changed();
-        HashMap<String, String> r = r("/group/", group.getName());
-        r.put("/item/", item);
-        msg.send(p, "GroupItemSet", r);
+        RenderContext r = RenderContext.of(p).withText("group", group.getName());
+        r = r.withText("item", item);
+        msg.send(p, Msg.GROUP_ITEM_SET, r);
     }
 
     private ArenaGroup group(Player p, String[] args, ArenaGroupManager groups) {
         if (args.length < 3) {
-            msg.send(p, "GroupUsage");
+            msg.send(p, Msg.GROUP_USAGE);
             return null;
         }
         ArenaGroup group = groups.group(args[2]);
-        if (group == null) msg.send(p, "GroupNotFound", r("/group/", args[2]));
+        if (group == null) msg.send(p, Msg.GROUP_NOT_FOUND, RenderContext.of(p).withText("group", args[2]));
         return group;
     }
 
     private String material(Player p, String name) {
         Material m = Material.matchMaterial(name);
         if (m == null || m.isAir() || !m.isItem()) {
-            msg.send(p, "GroupInvalidItem", r("/item/", name));
+            msg.send(p, Msg.GROUP_INVALID_ITEM, RenderContext.of(p).withText("item", name));
             return null;
         }
         return m.name();
     }
 
-    private static HashMap<String, String> r(String key, String value) {
-        HashMap<String, String> r = new HashMap<>();
-        r.put(key, value);
-        return r;
-    }
-
-    private static HashMap<String, String> r2(ArenaGroup group, String arena) {
-        HashMap<String, String> r = r("/group/", group.getName());
-        r.put("/arena/", arena);
-        return r;
+    private static RenderContext r2(Player p, ArenaGroup group, String arena) {
+        return RenderContext.of(p).withText("group", group.getName()).withText("arena", arena);
     }
 
     @Override

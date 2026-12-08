@@ -140,7 +140,7 @@ class ServerRegistryTest {
     @Test
     void databaseRowsWithoutServerIdAreSkipped() {
         ServerState noId = state(null, 5, arena("a", 0));
-        reg.mergeFromDatabase(java.util.Arrays.asList(null, noId, state("game1", 5, arena("a", 0))), 100);
+        reg.mergeFromDatabase(Arrays.asList(null, noId, state("game1", 5, arena("a", 0))), 100);
         assertEquals(1, reg.snapshot(100).servers.size());
     }
 

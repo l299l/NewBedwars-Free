@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.generators.leveling;
 
+import com.l299l.newbedwars.NewBedwars;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.util.Locale;
@@ -14,8 +15,8 @@ public class GeneratorLeveling {
     private final Map<String, CustomGeneratorSettings> customGenerators;
 
     public GeneratorLeveling(FileConfiguration configuration) {
-        this(configuration, com.l299l.newbedwars.NewBedwars.plugin != null
-                ? com.l299l.newbedwars.NewBedwars.plugin.getLogger() : Logger.getLogger("NewBedwars"));
+        this(configuration, NewBedwars.plugin != null
+                ? NewBedwars.plugin.getLogger() : Logger.getLogger("NewBedwars"));
     }
 
     public GeneratorLeveling(FileConfiguration configuration, Logger log) {

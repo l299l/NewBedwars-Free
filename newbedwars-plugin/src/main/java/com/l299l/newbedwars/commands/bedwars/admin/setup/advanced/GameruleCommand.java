@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import org.bukkit.entity.Player;
@@ -10,7 +12,7 @@ import java.util.List;
 public class GameruleCommand extends BwCommand {
     private static final List<String> GAMERULE_NAMES = Arrays.asList(
             "RandomTeams", "AllowParties", "AllowSpectators", "AllowTeamChat",
-            "AllowGlobalChat", "AllowPrivateChat", "AllowTeamDamage", "MakeSwordsPermanent", "MakeToolsPermanent", "AllowMultipleGolems", "SplitPartiesToStart", "MapVote", "TeamSelection", "TeamSelectionBalanced", "TeamSelectionPartyLeader", "AllowSpectatingOtherTeams", "TeamChatByDefault"
+            "AllowGlobalChat", "AllowPrivateChat", "AllowTeamDamage", "MakeSwordsPermanent", "MakeToolsPermanent", "AllowMultipleGolems", "SplitPartiesToStart", "MapVote", "TeamSelection", "TeamSelectionBalanced", "TeamSelectionPartyLeader", "AllowSpectatingOtherTeams", "TeamChatByDefault", "PreventVoidDrops"
     );
 
     @Override
@@ -19,19 +21,12 @@ public class GameruleCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Set a gamerule for this arena.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw gamerule <name> <true|false>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw gamerule AllowParties true";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -47,15 +42,13 @@ public class GameruleCommand extends BwCommand {
         }
         boolean nameValid = GAMERULE_NAMES.stream().anyMatch(g -> g.equalsIgnoreCase(name));
         if (!nameValid) {
-            player.sendMessage(msg.getMsg(player, "GameruleInvalid"));
+            msg.send(player, Msg.GAMERULE_INVALID);
             return;
         }
         String canonicalName = GAMERULE_NAMES.stream().filter(g -> g.equalsIgnoreCase(name)).findFirst().get();
         boolean value = Boolean.parseBoolean(valueStr);
         arena.getGamerules().setGamerule(canonicalName, value);
-        player.sendMessage(msg.getMsg(player, "GameruleSet")
-                .replace("/gamerule/", name)
-                .replace("/value/", String.valueOf(value)));
+        msg.send(player, Msg.GAMERULE_SET, RenderContext.of(player).withText("gamerule", name).withText("value", String.valueOf(value)));
     }
 
     @Override

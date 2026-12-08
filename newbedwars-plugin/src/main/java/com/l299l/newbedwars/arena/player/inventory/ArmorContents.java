@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.player.inventory;
 
+import org.bukkit.enchantments.Enchantment;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.utils.TeamColor;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
@@ -10,13 +11,14 @@ import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.arena.setup.DecoUtils;
-import com.l299l.newbedwars.version.VersionCompat;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -142,8 +144,24 @@ public class ArmorContents {
         other.add(item);
     }
 
+    public static void trim(ItemStack[] items, ArmorTrim trim) {
+        for (ItemStack item : items) {
+            if (item == null || !(item.getItemMeta() instanceof ArmorMeta meta)) continue;
+            if (trim == null && meta.getTrim() == null) continue;
+            meta.setTrim(trim);
+            item.setItemMeta(meta);
+        }
+    }
+
     private ItemStack[] getArmorContents() {
-        ChatColor color = team.getColor();
+        ItemStack[] items = buildArmorContents();
+        ArmorTrim trim = team.getArmorTrim();
+        if (trim != null) trim(items, trim);
+        return items;
+    }
+
+    private ItemStack[] buildArmorContents() {
+        TeamColorId color = team.getColor();
         int protectionLevel = team.getTeamUpgrades().getUpgradeLevel(Upgrade.PROTECTION);
         boolean all = Properties.FullArmor;
         if (armor == ArmorTier.OTHER && otherArmorContents != null) return getOtherArmorContents(all, protectionLevel, color, player);
@@ -202,7 +220,7 @@ public class ArmorContents {
         return basic;
     }
 
-    private ItemStack[] getTierArmor(ArmorTier tier, boolean all, int protectionLevel, ChatColor color) {
+    private ItemStack[] getTierArmor(ArmorTier tier, boolean all, int protectionLevel, TeamColorId color) {
         ItemStack[] items = new ItemStack[]{
                 piece(tier.boots(), color),
                 piece(tier.leggings(), color),
@@ -217,11 +235,11 @@ public class ArmorContents {
         return items;
     }
 
-    private ItemStack piece(Material material, ChatColor color) {
+    private ItemStack piece(Material material, TeamColorId color) {
         return material.name().startsWith("LEATHER_") ? createLeatherArmor(material, color) : new ItemStack(material);
     }
 
-    private ItemStack[] getOtherArmorContents(boolean all, int protectionLevel, ChatColor color, Player player) {
+    private ItemStack[] getOtherArmorContents(boolean all, int protectionLevel, TeamColorId color, Player player) {
         ItemStack[] items;
         NewBedwars plugin = NewBedwars.plugin;
         if (all) {
@@ -247,7 +265,7 @@ public class ArmorContents {
         return items;
     }
 
-    private ItemStack createLeatherArmor(Material material, ChatColor color) {
+    private ItemStack createLeatherArmor(Material material, TeamColorId color) {
         ItemStack item = new ItemStack(material);
         LeatherArmorMeta meta = (LeatherArmorMeta) item.getItemMeta();
         meta.setColor(TeamColor.leather(color));
@@ -258,7 +276,7 @@ public class ArmorContents {
     private ItemStack addProtection(ItemStack item, int protectionLevel) {
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            VersionCompat.addProtection(meta, protectionLevel);
+            if (protectionLevel > 0) meta.addEnchant(Enchantment.PROTECTION, protectionLevel, true);
             item.setItemMeta(meta);
         }
         return item;

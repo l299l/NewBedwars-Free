@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.config;
 
 import com.l299l.newbedwars.NewBedwars;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
@@ -27,18 +28,46 @@ class UpdaterCustomEntriesTest {
         NewBedwars.plugin = null;
     }
 
-    @Test
-    void customTablistLayoutSurvivesReload(@TempDir Path dir) throws Exception {
+    private File setUp(Path dir, String name) throws Exception {
         NewBedwars plugin = mock(NewBedwars.class);
         NewBedwars.plugin = plugin;
         when(plugin.getDataFolder()).thenReturn(dir.toFile());
-        when(plugin.getDescription()).thenReturn(new org.bukkit.plugin.PluginDescriptionFile("NewBedwars", "test", "x.Main"));
+        PluginMeta meta = mock(PluginMeta.class);
+        when(meta.getVersion()).thenReturn("test");
+        when(plugin.getPluginMeta()).thenReturn(meta);
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         when(plugin.getResource(anyString())).thenAnswer(i -> getClass().getClassLoader().getResourceAsStream(i.getArgument(0, String.class)));
-        File file = new File(dir.toFile(), "tablists.yml");
-        try (InputStream in = getClass().getClassLoader().getResourceAsStream("tablists.yml")) {
+        File file = new File(dir.toFile(), name);
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream(name)) {
             Files.write(file.toPath(), in.readAllBytes());
         }
+        return file;
+    }
+
+    @Test
+    void optionalKeysInsideBuiltInEntriesSurviveReload(@TempDir Path dir) throws Exception {
+        File file = setUp(dir, "bossBars.yml");
+        YamlConfiguration user = YamlConfiguration.loadConfiguration(file);
+        user.set("BossBars.GameInProgress.Progress", "PHASE");
+        user.set("BossBars.GameInProgress.Value", 0.5);
+        user.set("BossBars.GameEnding.Progress", "COUNTDOWN");
+        user.save(file);
+
+        Updater updater = new Updater();
+        updater.reloadBossBars();
+        updater.reloadBossBars();
+
+        FileConfiguration conf = YamlConfiguration.loadConfiguration(file);
+        assertEquals("PHASE", conf.getString("BossBars.GameInProgress.Progress"));
+        assertEquals(0.5, conf.getDouble("BossBars.GameInProgress.Value"));
+        assertEquals("COUNTDOWN", conf.getString("BossBars.GameEnding.Progress"));
+        assertTrue(conf.contains("BossBars.WaitingBeforeStart.Progress"));
+        assertTrue(Files.readString(file.toPath(), StandardCharsets.UTF_8).startsWith("# ====="));
+    }
+
+    @Test
+    void customTablistLayoutSurvivesReload(@TempDir Path dir) throws Exception {
+        File file = setUp(dir, "tablists.yml");
         Files.writeString(file.toPath(), Files.readString(file.toPath(), StandardCharsets.UTF_8)
                 + "  Mine:\n    Playing:\n      Header:\n        - \"hello {player}\"\n", StandardCharsets.UTF_8);
 

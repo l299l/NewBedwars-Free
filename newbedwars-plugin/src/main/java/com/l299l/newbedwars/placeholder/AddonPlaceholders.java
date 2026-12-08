@@ -3,6 +3,8 @@ package com.l299l.newbedwars.placeholder;
 import com.l299l.newbedwars.api.text.TextPlaceholder;
 import com.l299l.newbedwars.apiimpl.view.ApiArena;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.placeholder.registry.PlaceholderRegistry;
+import com.l299l.newbedwars.placeholder.registry.PlaceholderScope;
 import org.bukkit.entity.Player;
 
 import java.util.HashSet;
@@ -29,7 +31,7 @@ public final class AddonPlaceholders {
         for (String n : new String[]{"server", "online", "player", "teamColor", "teamName", "teamShort", "arena", "players",
                 "maxPlayers", "minPlayers", "phase", "phaseTime", "gameTime", "kills", "finalKills", "bedsBroken",
                 "datetime", "date", "servername", "map", "status", "teams", "bed", "yourteam", "time",
-                "server_name", "arena_name", "max_players"}) {
+                "server_name", "arena_name", "max_players", "ping", "health", "team_hex", "team_players", "language", "currentphase"}) {
             names.add(n.toLowerCase(Locale.ROOT));
         }
         return Set.copyOf(names);
@@ -40,19 +42,32 @@ public final class AddonPlaceholders {
             throw new IllegalArgumentException("invalid placeholder name (use 1-32 letters, digits or _): " + name);
         }
         if (placeholder == null) throw new IllegalArgumentException("placeholder is null");
-        if (BUILT_IN.contains(name.toLowerCase(Locale.ROOT))) {
+        if (BUILT_IN.contains(name.toLowerCase(Locale.ROOT)) || PlaceholderRegistry.get().isBuiltIn(name)) {
             throw new IllegalArgumentException(name + " is a built-in NewBedwars placeholder");
         }
         if (REGISTERED.putIfAbsent(name, placeholder) != null) {
             throw new IllegalArgumentException("placeholder " + name + " is already registered");
         }
+        try {
+            PlaceholderRegistry.get().register(null, name, PlaceholderScope.SERVER, ctx -> {
+                Player player = ctx.subjectPlayer() != null ? ctx.subjectPlayer() : ctx.viewer();
+                return resolve(name, placeholder, player, ctx.arena());
+            });
+        } catch (IllegalArgumentException e) {
+            REGISTERED.remove(name, placeholder);
+            throw e;
+        }
     }
 
     public static void unregister(String name, TextPlaceholder placeholder) {
-        if (REGISTERED.remove(name, placeholder)) FAILED.remove(name);
+        if (REGISTERED.remove(name, placeholder)) {
+            FAILED.remove(name);
+            PlaceholderRegistry.get().unregister(name);
+        }
     }
 
     public static void clear() {
+        for (String name : REGISTERED.keySet()) PlaceholderRegistry.get().unregister(name);
         REGISTERED.clear();
         FAILED.clear();
     }

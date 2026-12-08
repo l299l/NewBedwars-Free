@@ -10,11 +10,14 @@ import com.l299l.newbedwars.bossbar.AddonBossBars;
 import com.l299l.newbedwars.bossbar.BossBarManager;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.placeholder.AddonPlaceholders;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
-import org.bukkit.boss.BossBar;
+import com.l299l.newbedwars.text.TextOut;
+import net.kyori.adventure.bossbar.BossBar;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -28,11 +31,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
+import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -88,16 +94,10 @@ class ApiBossBarsTest {
             if (e instanceof BossBarUpdateEvent b) listeners.forEach(l -> l.accept(b));
             return null;
         }).when(pm).callEvent(any(Event.class));
-        bukkit.when(() -> Bukkit.createBossBar(anyString(), any(BarColor.class), any(BarStyle.class))).thenAnswer(inv -> {
-            BossBar bar = mock(BossBar.class);
-            when(bar.getTitle()).thenReturn(inv.getArgument(0));
-            created.add(bar);
-            return bar;
-        });
         NewBedwars plugin = mock(NewBedwars.class);
         NewBedwars.plugin = plugin;
-        when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getLogger("test"));
-        manager = new BossBarManager(YamlConfiguration.loadConfiguration(new java.io.StringReader(YAML)));
+        when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
+        manager = new BossBarManager(YamlConfiguration.loadConfiguration(new StringReader(YAML)));
         manager.loadBossBars();
         when(plugin.getBossBarManager()).thenReturn(manager);
         bars = new AddonBossBars();
@@ -109,6 +109,10 @@ class ApiBossBarsTest {
         player = mock(Player.class);
         when(player.getUniqueId()).thenReturn(id);
         when(player.isOnline()).thenReturn(true);
+        doAnswer(inv -> {
+            created.add(inv.getArgument(0));
+            return null;
+        }).when(player).showBossBar(any(BossBar.class));
         world = mock(World.class);
         when(player.getWorld()).thenReturn(world);
         arena = mock(IArena.class);
@@ -159,37 +163,70 @@ class ApiBossBarsTest {
     void showUpdateAndRemove() {
         AddonBossBar handle = api.show(addon, player, "&aHello", BarColor.GREEN, BarStyle.SOLID, 0.5);
         BossBar bar = created.get(0);
-        verify(bar).addPlayer(player);
-        verify(bar).setProgress(0.5);
+        assertEquals(0.5f, bar.progress(), 0.0001f);
+        assertEquals("Hello", TextOut.plain(bar.name()));
         assertSame(player, handle.getPlayer());
         assertTrue(handle.isVisible());
         handle.setText("&bNew");
-        verify(bar).setTitle("§bNew");
+        assertEquals("New", TextOut.plain(bar.name()));
         handle.setColor(BarColor.RED);
         handle.setStyle(BarStyle.SEGMENTED_6);
-        verify(bar).setColor(BarColor.RED);
-        verify(bar).setStyle(BarStyle.SEGMENTED_6);
+        assertEquals(BossBar.Color.RED, bar.color());
+        assertEquals(BossBar.Overlay.NOTCHED_6, bar.overlay());
         handle.remove();
         assertFalse(handle.isVisible());
-        verify(bar).removeAll();
+        verify(player).hideBossBar(bar);
         handle.remove();
-        verify(bar, times(1)).removeAll();
+        verify(player, times(1)).hideBossBar(bar);
         assertEquals(0, bars.count());
         handle.setProgress(1);
-        verify(bar, never()).setProgress(1);
+        assertEquals(0.5f, bar.progress(), 0.0001f);
+    }
+
+    @Test
+    void componentTextIsShownAsIsAndNotResolved() {
+        Component fixed = Component.text("/players/ %x%", NamedTextColor.GOLD);
+        AddonBossBar handle = api.show(addon, player, fixed, BarColor.GREEN, BarStyle.SOLID, 1);
+        BossBar bar = created.get(0);
+        assertEquals(fixed, bar.name());
+        bars.refresh();
+        assertEquals(fixed, bar.name());
+        Component next = Component.text("next");
+        handle.setText(next);
+        assertEquals(next, bar.name());
+        handle.setText("&aback");
+        assertEquals("back", TextOut.plain(bar.name()));
+        handle.setText((Component) null);
+        assertEquals(Component.empty(), bar.name());
+        handle.remove();
+        assertThrows(IllegalArgumentException.class, () -> api.show(null, player, next, BarColor.GREEN, BarStyle.SOLID, 1));
+    }
+
+    @Test
+    void componentComesBackThroughTheUpdateEventForSharedBars() {
+        inArena();
+        Component styled = Component.text("styled", NamedTextColor.AQUA);
+        AtomicReference<Player> viewer = new AtomicReference<>(player);
+        listeners.add(e -> {
+            viewer.set(e.getViewer());
+            e.setText(styled);
+        });
+        BossBar bar = manager.createBossBar("Cycle", arena).getSharedBar();
+        assertEquals(styled, bar.name());
+        assertNull(viewer.get());
     }
 
     @Test
     void progressIsClamped() {
         AddonBossBar handle = api.show(addon, player, "x", BarColor.WHITE, BarStyle.SOLID, 5);
         BossBar bar = created.get(0);
-        verify(bar).setProgress(1.0);
+        assertEquals(1.0f, bar.progress(), 0.0001f);
         handle.setProgress(-3);
-        verify(bar).setProgress(0.0);
+        assertEquals(0.0f, bar.progress(), 0.0001f);
         handle.setProgress(Double.NaN);
-        verify(bar, times(2)).setProgress(0.0);
+        assertEquals(0.0f, bar.progress(), 0.0001f);
         handle.setProgress(0.25);
-        verify(bar).setProgress(0.25);
+        assertEquals(0.25f, bar.progress(), 0.0001f);
     }
 
     @Test
@@ -209,11 +246,11 @@ class ApiBossBarsTest {
         AddonBossBar fixed = api.show(addon, player, "static", BarColor.WHITE, BarStyle.SOLID, 1);
         BossBar dynamicBar = created.get(0);
         BossBar fixedBar = created.get(1);
-        bukkit.verify(() -> Bukkit.createBossBar(eq("castle 3 TAG"), any(BarColor.class), any(BarStyle.class)));
+        assertEquals("castle 3 TAG", TextOut.plain(dynamicBar.name()));
         when(arena.getActivePlayerCount()).thenReturn(4);
         bars.refresh();
-        verify(dynamicBar).setTitle("castle 4 TAG");
-        verify(fixedBar, never()).setTitle(anyString());
+        assertEquals("castle 4 TAG", TextOut.plain(dynamicBar.name()));
+        assertEquals("static", TextOut.plain(fixedBar.name()));
         assertTrue(dynamic.isVisible() && fixed.isVisible());
     }
 
@@ -263,7 +300,7 @@ class ApiBossBarsTest {
         inArena();
         List<BossBarUpdateEvent> seen = new ArrayList<>();
         listeners.add(seen::add);
-        BossBar bar = manager.createBossBar("Cycle", arena);
+        BossBar bar = manager.createBossBar("Cycle", arena).getSharedBar();
         assertEquals(1, events);
         BossBarUpdateEvent first = seen.get(0);
         assertEquals("Cycle", first.getBossBar());
@@ -274,7 +311,7 @@ class ApiBossBarsTest {
         assertEquals(2, events);
         assertEquals("Two /tag/", seen.get(1).getText());
         assertEquals(BarStyle.SEGMENTED_10, seen.get(1).getStyle());
-        verify(bar).setColor(BarColor.BLUE);
+        assertEquals(BossBar.Color.BLUE, bar.color());
         api.show(addon, player, "x", BarColor.WHITE, BarStyle.SOLID, 1);
         assertEquals(2, events);
     }
@@ -297,31 +334,31 @@ class ApiBossBarsTest {
             e.setStyle(BarStyle.SEGMENTED_20);
             e.setColor(null);
         });
-        BossBar bar = manager.createBossBar("Cycle", arena);
-        verify(bar).setTitle("custom Cycle");
-        verify(bar).setColor(BarColor.PURPLE);
-        verify(bar).setStyle(BarStyle.SEGMENTED_20);
+        BossBar bar = manager.createBossBar("Cycle", arena).getSharedBar();
+        assertEquals("custom Cycle", TextOut.plain(bar.name()));
+        assertEquals(BossBar.Color.PURPLE, bar.color());
+        assertEquals(BossBar.Overlay.NOTCHED_20, bar.overlay());
         cycleStep().run();
-        verify(bar, times(2)).setTitle("custom Cycle");
+        assertEquals("custom Cycle", TextOut.plain(bar.name()));
     }
 
     @Test
     void cancelledStepKeepsPreviousDisplay() {
         inArena();
-        BossBar bar = manager.createBossBar("Cycle", arena);
-        verify(bar).setColor(BarColor.RED);
+        BossBar bar = manager.createBossBar("Cycle", arena).getSharedBar();
+        assertEquals(BossBar.Color.RED, bar.color());
         listeners.add(e -> e.setCancelled(true));
         cycleStep().run();
-        verify(bar, never()).setColor(BarColor.BLUE);
-        verify(bar, never()).setTitle("Two /tag/");
+        assertEquals(BossBar.Color.RED, bar.color());
+        assertEquals("One 3", TextOut.plain(bar.name()));
     }
 
     @Test
     void cancelledFirstDisplayIsShownAsConfigured() {
         inArena();
         listeners.add(e -> e.setCancelled(true));
-        BossBar bar = manager.createBossBar("Cycle", arena);
-        verify(bar).setTitle("One 3");
-        verify(bar).setColor(BarColor.RED);
+        BossBar bar = manager.createBossBar("Cycle", arena).getSharedBar();
+        assertEquals("One 3", TextOut.plain(bar.name()));
+        assertEquals(BossBar.Color.RED, bar.color());
     }
 }

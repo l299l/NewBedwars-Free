@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
@@ -21,19 +23,12 @@ public class SetTablistCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Set which tab list layout (tablists.yml) this arena uses.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setTablist <layout>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setTablist Default";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -45,14 +40,12 @@ public class SetTablistCommand extends BwCommand {
         TablistConfig config = manager == null ? null : manager.getConfig();
         TablistLayout layout = config == null ? null : config.find(args[1]);
         if (layout == null) {
-            msg.send(player, "TablistInvalid", Map.of(
-                    "/id/", args[1],
-                    "/available/", String.join(", ", available())));
+            msg.send(player, Msg.TABLIST_INVALID, RenderContext.of(player).withText("id", args[1]).withText("available", String.join(", ", available())));
             return;
         }
         arena.setTablistId(layout.id());
         new ArenaDataJson(arena).save();
-        msg.send(player, "TablistSet", Map.of("/id/", layout.id()));
+        msg.send(player, Msg.TABLIST_SET, RenderContext.of(player).withText("id", layout.id()));
     }
 
     private static TreeSet<String> available() {

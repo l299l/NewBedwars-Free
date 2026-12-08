@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.common.routing;
 
+import com.l299l.newbedwars.common.protocol.payload.RejoinSlot;
 import com.l299l.newbedwars.common.routing.ServerSelector.Candidate;
 import com.l299l.newbedwars.common.routing.ServerSelector.Choice;
 import com.l299l.newbedwars.common.protocol.payload.ArenaInfo;
@@ -7,8 +8,10 @@ import com.l299l.newbedwars.common.protocol.payload.ServerState;
 import com.l299l.newbedwars.common.protocol.payload.TargetKind;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -106,14 +109,14 @@ class ServerSelectorTest {
 
     @Test
     void rejoinIsFoundBySlotAndNeverByTarget() {
-        java.util.UUID me = java.util.UUID.randomUUID();
+        UUID me = UUID.randomUUID();
         ArenaInfo running = arena("r", "solo", ArenaInfo.State.PLAYING, 3, 8, 1, true);
-        running.rejoin.add(new com.l299l.newbedwars.common.protocol.payload.RejoinSlot(me, 10_000));
+        running.rejoin.add(new RejoinSlot(me, 10_000));
         Candidate g2 = new Candidate("g2", new ServerState("g2", "GAME", false, 0, List.of(running)), false);
         Choice c = ServerSelector.findRejoin(List.of(server("g1", arena("a", null, ArenaInfo.State.WAITING, 0, 8, 1, true)), g2), me, 5_000);
         assertEquals("g2/r", c.toString());
         assertNull(ServerSelector.findRejoin(List.of(g2), me, 10_001), "expired");
-        assertNull(ServerSelector.findRejoin(List.of(g2), java.util.UUID.randomUUID(), 0));
+        assertNull(ServerSelector.findRejoin(List.of(g2), UUID.randomUUID(), 0));
         assertTrue(ServerSelector.choose(List.of(g2), TargetKind.REJOIN, null, 1, Set.of()).stream().noneMatch(x -> !x.isBlind()));
     }
 
@@ -148,10 +151,10 @@ class ServerSelectorTest {
     @Test
     void manyStarsAreLinearNotCatastrophic() {
         String pattern = "*a".repeat(5_000) + "b";
-        assertTimeoutPreemptively(java.time.Duration.ofSeconds(2), () ->
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () ->
                 assertFalse(ServerSelector.glob(pattern, "a".repeat(200))));
         List<Candidate> s = List.of(server("g1", arena("a".repeat(200), null, ArenaInfo.State.WAITING, 0, 8, 1, true)));
-        assertTimeoutPreemptively(java.time.Duration.ofSeconds(2), () ->
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () ->
                 assertTrue(ServerSelector.choose(s, TargetKind.GROUP, pattern, 1, Set.of()).isEmpty()));
     }
 

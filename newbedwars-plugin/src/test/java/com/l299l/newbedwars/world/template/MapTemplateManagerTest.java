@@ -9,6 +9,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -88,8 +90,8 @@ class MapTemplateManagerTest {
     @Test
     void unzipRejectsZipSlip() throws IOException {
         Path zip = tmp.resolve("evil.zip");
-        try (var out = new java.util.zip.ZipOutputStream(Files.newOutputStream(zip))) {
-            out.putNextEntry(new java.util.zip.ZipEntry("../evil.txt"));
+        try (var out = new ZipOutputStream(Files.newOutputStream(zip))) {
+            out.putNextEntry(new ZipEntry("../evil.txt"));
             out.write(1);
             out.closeEntry();
         }
@@ -120,11 +122,11 @@ class MapTemplateManagerTest {
     @Test
     void unzipRejectsEntriesLargerThanTheLimit() throws IOException {
         Path zip = tmp.resolve("big.zip");
-        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(zip))) {
-            out.putNextEntry(new java.util.zip.ZipEntry("a.bin"));
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+            out.putNextEntry(new ZipEntry("a.bin"));
             out.write(new byte[600]);
             out.closeEntry();
-            out.putNextEntry(new java.util.zip.ZipEntry("b.bin"));
+            out.putNextEntry(new ZipEntry("b.bin"));
             out.write(new byte[600]);
             out.closeEntry();
         }
@@ -136,9 +138,9 @@ class MapTemplateManagerTest {
     @Test
     void unzipRejectsTooManyEntries() throws IOException {
         Path zip = tmp.resolve("many.zip");
-        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(zip))) {
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
             for (int i = 0; i < 4; i++) {
-                out.putNextEntry(new java.util.zip.ZipEntry("f" + i));
+                out.putNextEntry(new ZipEntry("f" + i));
                 out.closeEntry();
             }
         }
@@ -150,8 +152,8 @@ class MapTemplateManagerTest {
     @Test
     void unzipRejectsPathTraversal() throws IOException {
         Path zip = tmp.resolve("evil.zip");
-        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(Files.newOutputStream(zip))) {
-            out.putNextEntry(new java.util.zip.ZipEntry("../escape.txt"));
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+            out.putNextEntry(new ZipEntry("../escape.txt"));
             out.write(1);
             out.closeEntry();
         }
@@ -183,7 +185,7 @@ class MapTemplateManagerTest {
         MapTemplateManager.createTemplate(maps, "castle", world, List.of());
         Path zip = tmp.resolve("backups").resolve("a.zip");
         assertThrows(IOException.class, () -> MapTemplateManager.writeZip(zip, out -> {
-            out.putNextEntry(new java.util.zip.ZipEntry("x"));
+            out.putNextEntry(new ZipEntry("x"));
             throw new IOException("disk full");
         }));
         assertFalse(Files.exists(zip));

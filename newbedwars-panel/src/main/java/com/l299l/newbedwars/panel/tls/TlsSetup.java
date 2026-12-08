@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.panel.tls;
 
+import java.nio.file.StandardCopyOption;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import java.io.IOException;
@@ -80,7 +81,7 @@ public final class TlsSetup {
         try (OutputStream out = Files.newOutputStream(tmp)) {
             store.store(out, password);
         }
-        Files.move(tmp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
         X509Certificate certificate = generated.certificate();
         return new Result(context(store, password), certificate, true, true, SelfSignedCertificate.fingerprint(certificate));
     }

@@ -1,0 +1,155 @@
+# =====================================================
+#  NewBedwars - Team names and colours
+#
+#  One entry per wool colour: the colour you type in /bw createTeam <name> <COLOR>.
+#  An empty value keeps the standard look of the team (its text colour and the name from the language files).
+#  Teams with the same wool share one entry (for example red and dark red text both use RED).
+#  Blocks, wool, armour and beds always keep the vanilla dye colour.
+#
+#  Name       - the global name of the colour, used by the {teamGlobalName} placeholder (%newbedwars_team_global_name%).
+#               {lang:Key} is translated per viewer (keys TeamName-<COLOR> in the language files).
+#               Empty = the name from the language files.
+#               The name shown for a team is still its display name (/bw setTeamDisplayName) or the name chosen at /bw createTeam.
+#  Short      - the short tag ({teamShort}); empty = the first letter of the team's name.
+#  Color      - the text colour of the team: a named colour (red, dark_blue, ...) or #RRGGBB. Empty = the standard colour.
+#               Used for scoreboard, tab list, name tags, chat, boss bars, NPC names and menus.
+#  Gradient   - optional MiniMessage gradient applied to the team's name text, e.g. "<gradient:#1E3A8A:#3B82F6>".
+#               Leave empty for a solid Color.
+#  NameColor  - a named colour (no hex) used for the scoreboard team colour (glowing outline, name tag name).
+#               Empty = the standard colour.
+#
+#  Trim       - optional armour trim for the team's armour in games (not in the waiting lobby). Both fields must be set.
+#                Pattern  - a trim pattern: silence, coast, eye, dune, wild, ... (or namespace:key). Empty = no trim.
+#                Material - a trim material: gold, diamond, amethyst, redstone, ... (or namespace:key).
+#               One field empty, or an unknown value, means no trim and a warning in the console.
+#
+#  Keys: WHITE, LIGHT_GRAY, GRAY, BLACK, RED, ORANGE, YELLOW, LIME, GREEN, CYAN, LIGHT_BLUE, BLUE, PURPLE, PINK.
+# =====================================================
+
+Teams:
+  WHITE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  LIGHT_GRAY:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  GRAY:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  BLACK:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  RED:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  ORANGE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  YELLOW:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  LIME:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  GREEN:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  CYAN:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  LIGHT_BLUE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  BLUE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  PURPLE:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""
+  PINK:
+    Name: ""
+    Short: ""
+    Color: ""
+    Gradient: ""
+    NameColor: ""
+    Trim:
+      Pattern: ""
+      Material: ""

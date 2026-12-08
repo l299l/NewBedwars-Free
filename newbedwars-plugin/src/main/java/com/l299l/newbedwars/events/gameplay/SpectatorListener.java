@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.api.events.LeaveReason;
 import com.l299l.newbedwars.NewBedwars;
@@ -10,6 +12,7 @@ import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.gui.configuration.game.guis.spectator.SpectatorEffectsGUI;
 import com.l299l.newbedwars.gui.configuration.game.guis.spectator.SpectatorPlayersGUI;
 import org.bukkit.Material;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -21,6 +24,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+import net.kyori.adventure.title.Title;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.UUID;
 
@@ -40,8 +45,8 @@ public class SpectatorListener implements Listener {
         IArena arena = ArenaRegistry.byWorld(p.getWorld());
         if (arena == null || !arena.getSpectators().contains(p)) return;
         if (arena.status() != GameStatus.playing && arena.status() != GameStatus.ending) return;
-        e.setUseItemInHand(org.bukkit.event.Event.Result.DENY);
-        e.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
+        e.setUseItemInHand(Event.Result.DENY);
+        e.setUseInteractedBlock(Event.Result.DENY);
     }
 
     @EventHandler
@@ -83,12 +88,12 @@ public class SpectatorListener implements Listener {
         }
         if (pendingLeave.containsKey(p.getUniqueId())) {
             pendingLeave.remove(p.getUniqueId()).cancel();
-            plugin.getMessages().send(p, "BedLeaveCancelled");
+            plugin.getMessages().send(p, Msg.BED_LEAVE_CANCELLED);
             return;
         }
         int delay = Properties.BedLeaveConfirmDelay;
         int[] secondsLeft = {delay};
-        BukkitTask task = new org.bukkit.scheduler.BukkitRunnable() {
+        BukkitTask task = new BukkitRunnable() {
             @Override
             public void run() {
                 if (!p.isOnline() || (!arena.isPlayerInArena(p) && !arena.getSpectators().contains(p))) {
@@ -102,10 +107,11 @@ public class SpectatorListener implements Listener {
                     doLeave(p, arena, isSpectator);
                     return;
                 }
-                String msg = plugin.getMessages().getMsg(p, "BedLeaveConfirmTitle")
-                        .replace("/seconds/", String.valueOf(secondsLeft[0]));
-                String sub = plugin.getMessages().getMsg(p, "BedLeaveConfirmSubtitle");
-                p.sendMessage(msg + " " + sub);
+                p.showTitle(Title.title(
+                        plugin.getMessages().render(p, Msg.BED_LEAVE_CONFIRM_TITLE,
+                                RenderContext.of(p).withText("seconds", String.valueOf(secondsLeft[0]))),
+                        plugin.getMessages().render(p, Msg.BED_LEAVE_CONFIRM_SUBTITLE, RenderContext.of(p)),
+                        Title.Times.times(Duration.ZERO, Duration.ofMillis(1100), Duration.ZERO)));
                 secondsLeft[0]--;
             }
         }.runTaskTimer(plugin, 0L, 20L);

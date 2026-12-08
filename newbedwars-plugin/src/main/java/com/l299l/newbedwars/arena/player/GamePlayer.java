@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.player;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.player.inventory.ArmorContents;
@@ -7,6 +8,7 @@ import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.gui.GUISave;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.gui.GuiText;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -97,7 +99,7 @@ public class GamePlayer {
     public Inventory getVirtualEnderChest() {
         if (virtualEnderChest == null) {
             virtualEnderChest = Bukkit.createInventory(null, 27,
-                    NewBedwars.plugin.getMessages().getMsg(player, "EnderChestTitle"));
+                    GuiText.titleKey(player, Msg.ENDER_CHEST_TITLE));
         }
         return virtualEnderChest;
     }

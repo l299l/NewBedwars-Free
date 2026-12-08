@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -109,7 +110,7 @@ class PeerPinningTest {
     @Test
     void aDamagedPinFileRefusesFirstUseUntilForgotten() throws Exception {
         Node node = startNode("node");
-        java.nio.file.Files.writeString(dir.resolve("peers.json"), "{not json");
+        Files.writeString(dir.resolve("peers.json"), "{not json");
         PeerPins pins = new PeerPins(dir.resolve("peers.json"), logger);
         PeerClient client = new PeerClient(new NetworkConfig.Peer("game1", "https://127.0.0.1:" + node.port(), ""), SECRET, pins, logger);
         assertEquals(PeerException.Kind.UNTRUSTED, assertThrows(PeerException.class, () -> call(client)).kind());
@@ -123,7 +124,7 @@ class PeerPinningTest {
     void aDamagedPinFileStillRefusesFirstUseAfterARestart() throws Exception {
         Node node = startNode("node");
         Node other = startNode("other");
-        java.nio.file.Files.writeString(dir.resolve("peers.json"), "{not json");
+        Files.writeString(dir.resolve("peers.json"), "{not json");
         new PeerPins(dir.resolve("peers.json"), logger);
 
         PeerPins restarted = new PeerPins(dir.resolve("peers.json"), logger);

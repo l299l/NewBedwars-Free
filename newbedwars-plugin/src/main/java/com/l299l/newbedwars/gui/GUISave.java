@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui;
 
+import com.l299l.newbedwars.config.data.yaml.guis.GuiDefinition;
 import com.l299l.newbedwars.gui.model.GUICategory;
 import com.l299l.newbedwars.gui.model.GUIEntry;
 
@@ -18,7 +19,7 @@ public class GUISave {
     private int size;
     private int headerSize;
     private int footerSize;
-    private com.l299l.newbedwars.config.data.yaml.guis.GuiDefinition definition;
+    private GuiDefinition definition;
     private List<String> problems = List.of();
 
     public GUISave(Class<?> guiClass, String id, String name, int size) {
@@ -89,11 +90,11 @@ public class GUISave {
         this.name = name;
     }
 
-    public com.l299l.newbedwars.config.data.yaml.guis.GuiDefinition getDefinition() {
+    public GuiDefinition getDefinition() {
         return definition;
     }
 
-    public void setDefinition(com.l299l.newbedwars.config.data.yaml.guis.GuiDefinition definition) {
+    public void setDefinition(GuiDefinition definition) {
         this.definition = definition;
     }
 

@@ -1,7 +1,6 @@
 package com.l299l.newbedwars.config.data.json;
 
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.config.Language;
 import com.l299l.newbedwars.config.data.IOExecutor;
 import com.l299l.newbedwars.player.PlayerProfile;
 import com.l299l.newbedwars.player.PlayerManager;
@@ -87,12 +86,12 @@ class PlayerDataJsonTest {
         when(players.getPlayers()).thenReturn(map);
         UUID id = UUID.randomUUID();
         for (int i = 0; i < 20; i++) {
-            map.put(id, new PlayerProfile(id, "Leo", i % 2 == 0 ? Language.English : Language.Polish, new HashMap<>()));
+            map.put(id, new PlayerProfile(id, "Leo", i % 2 == 0 ? "en" : "pl", new HashMap<>()));
             json.save();
         }
         IOExecutor.flush();
         String written = Files.readString(file().toPath());
-        assertTrue(written.contains("\"Polish\""));
+        assertTrue(written.contains("\"pl\""));
         try (Stream<Path> s = Files.list(tempDir.resolve("data"))) {
             assertEquals(1, s.count());
         }

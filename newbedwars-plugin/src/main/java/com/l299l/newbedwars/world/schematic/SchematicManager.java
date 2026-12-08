@@ -16,6 +16,7 @@ import com.sk89q.worldedit.session.ClipboardHolder;
 import com.l299l.newbedwars.NewBedwars;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
+import org.bukkit.plugin.Plugin;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -38,7 +39,7 @@ public class SchematicManager {
     }
 
     private static File getWorldEditSchematicsDir() {
-        org.bukkit.plugin.Plugin we = Bukkit.getPluginManager().getPlugin("FastAsyncWorldEdit");
+        Plugin we = Bukkit.getPluginManager().getPlugin("FastAsyncWorldEdit");
         if (we == null) we = Bukkit.getPluginManager().getPlugin("WorldEdit");
         if (we == null) return null;
         return new File(we.getDataFolder(), "schematics");
@@ -90,7 +91,7 @@ public class SchematicManager {
         if (file == null) throw new SchematicNotFoundException(name);
 
         ClipboardFormat format = ClipboardFormats.findByFile(file);
-        if (format == null) format = BuiltInClipboardFormat.SPONGE_SCHEMATIC;
+        if (format == null) format = BuiltInClipboardFormat.SPONGE_V2_SCHEMATIC;
 
         Clipboard clipboard;
         try (ClipboardReader reader = format.getReader(new FileInputStream(file))) {

@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.normal;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.team.Team;
@@ -20,19 +21,12 @@ public class SetTeamsUpgradesCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Command to set team upgrades.";
-    }
-
-    @Override
     public String getSyntax() {
-        return "/bw <teamName> <entityType> (<x> <y> <z>)";
+        return "/bw setTeamUpgrades <teamName> <entityType> (<x> <y> <z>)";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setTeamShop Red VILLAGER";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -46,10 +40,10 @@ public class SetTeamsUpgradesCommand extends BwCommand {
                 if (team != null) {
                     EntityType entityType = EntityType.valueOf(args[2].toUpperCase());
                     if(!(TabArgsUtils.wrongEntities().contains(entityType))) {
-                        if (team.isUpgradesSet()) DecoUtils.removeArmorStandAt(team.getTeamUpgrades().getLocation(), team.getColor() + "Upgrades");
+                        if (team.isUpgradesSet()) DecoUtils.removeArmorStandAt(team.getTeamUpgrades().getLocation(), DecoUtils.tag(team.textColor(), "Upgrades"));
                         team.setTeamUpgrades(new TeamUpgrades(loc, entityType, team));
-                        player.sendMessage(msg.getMsg(player, "setTeamUpgradesSuccess") + team.getTeamUpgrades().getLocation().getBlockX() + " " + team.getTeamUpgrades().getLocation().getBlockY() + " " + team.getTeamUpgrades().getLocation().getBlockZ());
-                        DecoUtils.summonSetupArmorStand(team.getTeamUpgrades().getLocation(), team.getColor() + "Upgrades");
+                        msg.sendValue(player, Msg.SET_TEAM_UPGRADES_SUCCESS, team.getTeamUpgrades().getLocation().getBlockX() + " " + team.getTeamUpgrades().getLocation().getBlockY() + " " + team.getTeamUpgrades().getLocation().getBlockZ());
+                        DecoUtils.summonSetupArmorStand(team.getTeamUpgrades().getLocation(), DecoUtils.tag(team.textColor(), "Upgrades"));
                     }else {
                         usage(player);
                     }

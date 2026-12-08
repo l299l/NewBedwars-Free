@@ -3,6 +3,10 @@ package com.l299l.newbedwars.arena.generators.leveling;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
+import java.util.List;
+import java.util.function.Function;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class GeneratorSettingsTest {
@@ -40,14 +44,14 @@ class GeneratorSettingsTest {
     }
 
     private static GeneratorSettings shipped(String section) {
-        YamlConfiguration conf = YamlConfiguration.loadConfiguration(new java.io.File("src/main/resources/generators/defaultGenerators.yml"));
+        YamlConfiguration conf = YamlConfiguration.loadConfiguration(new File("src/main/resources/generators/defaultGenerators.yml"));
         return new GeneratorSettings(conf.getConfigurationSection(section));
     }
 
-    private static double income(GeneratorSettings s, int level, java.util.function.Function<GeneratorSettings, java.util.List<Double>> rate,
-                                 java.util.function.Function<GeneratorSettings, java.util.List<Integer>> amount) {
+    private static double income(GeneratorSettings s, int level, Function<GeneratorSettings, List<Double>> rate,
+                                 Function<GeneratorSettings, List<Integer>> amount) {
         double total = 0;
-        for (var r : java.util.List.of(s.getIronSpawnRate(), s.getGoldSpawnRate(), s.getEmeraldSpawnRate(), s.getDiamondSpawnRate())) {
+        for (var r : List.of(s.getIronSpawnRate(), s.getGoldSpawnRate(), s.getEmeraldSpawnRate(), s.getDiamondSpawnRate())) {
             if (r != null) total += r.get(level);
         }
         double share = rate.apply(s).get(level) / total;
@@ -98,7 +102,7 @@ class GeneratorSettingsTest {
 
     @Test
     void islandGeneratorsKeepTheHypixelIntervals() {
-        assertEquals(java.util.List.of(30.0, 24.0, 12.0), shipped("DiamondGenerator").getSpawnDelay());
-        assertEquals(java.util.List.of(56.0, 40.0, 28.0), shipped("EmeraldGenerator").getSpawnDelay());
+        assertEquals(List.of(30.0, 24.0, 12.0), shipped("DiamondGenerator").getSpawnDelay());
+        assertEquals(List.of(56.0, 40.0, 28.0), shipped("EmeraldGenerator").getSpawnDelay());
     }
 }

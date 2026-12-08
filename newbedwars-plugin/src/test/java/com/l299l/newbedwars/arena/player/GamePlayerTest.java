@@ -11,6 +11,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.logging.Logger;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -30,7 +32,7 @@ class GamePlayerTest {
         GUIManager mockGm = mock(GUIManager.class);
         CustomItemManager mockCim = mock(CustomItemManager.class);
 
-        when(mockPlugin.getLogger()).thenReturn(java.util.logging.Logger.getLogger("GamePlayerTest"));
+        when(mockPlugin.getLogger()).thenReturn(Logger.getLogger("GamePlayerTest"));
         when(mockPlugin.getPlayerManager()).thenReturn(mockPm);
         when(mockPlugin.getGuiManager()).thenReturn(mockGm);
         when(mockPlugin.getCustomItemManager()).thenReturn(mockCim);

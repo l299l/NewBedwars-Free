@@ -6,6 +6,7 @@ import com.l299l.newbedwars.api.bossbar.BossBarService;
 import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
 import com.l299l.newbedwars.bossbar.AddonBossBars;
 import com.l299l.newbedwars.bossbar.BossBarManager;
+import net.kyori.adventure.text.Component;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.Player;
@@ -41,9 +42,23 @@ public final class ApiBossBars implements BossBarService {
 
     @Override
     public AddonBossBar show(Plugin owner, Player player, String text, BarColor color, BarStyle style, double progress) {
+        AddonBossBars bars = bars();
+        return track(owner, bars, bars.show(owner, player, text, color, style, progress));
+    }
+
+    @Override
+    public AddonBossBar show(Plugin owner, Player player, Component text, BarColor color, BarStyle style, double progress) {
+        AddonBossBars bars = bars();
+        return track(owner, bars, bars.show(owner, player, text, color, style, progress));
+    }
+
+    private static AddonBossBars bars() {
         AddonBossBars bars = NewBedwars.plugin == null ? null : NewBedwars.plugin.getAddonBossBars();
         if (bars == null) throw new IllegalStateException("NewBedwars is not enabled");
-        AddonBossBar bar = bars.show(owner, player, text, color, style, progress);
+        return bars;
+    }
+
+    private AddonBossBar track(Plugin owner, AddonBossBars bars, AddonBossBar bar) {
         if (tracked.add(owner)) {
             registrations.add(owner, () -> {
                 tracked.remove(owner);

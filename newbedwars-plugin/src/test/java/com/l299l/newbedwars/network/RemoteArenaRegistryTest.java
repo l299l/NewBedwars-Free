@@ -3,12 +3,14 @@ package com.l299l.newbedwars.network;
 import com.l299l.newbedwars.api.view.ArenaState;
 import com.l299l.newbedwars.common.protocol.payload.ArenaInfo;
 import com.l299l.newbedwars.common.protocol.payload.NetworkState;
+import com.l299l.newbedwars.common.protocol.payload.RejoinSlot;
 import com.l299l.newbedwars.common.protocol.payload.ServerState;
 import com.l299l.newbedwars.common.protocol.payload.TargetKind;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -75,13 +77,13 @@ class RemoteArenaRegistryTest {
 
     @Test
     void findRejoinAndSlotChangesCount() {
-        java.util.UUID me = java.util.UUID.randomUUID();
+        UUID me = UUID.randomUUID();
         RemoteArenaRegistry r = new RemoteArenaRegistry();
         ArenaInfo running = info("b", "solo", ArenaInfo.State.PLAYING, 3);
         r.update(state(running));
         assertNull(r.findRejoin(me, 0));
         ArenaInfo withSlot = info("b", "solo", ArenaInfo.State.PLAYING, 3);
-        withSlot.rejoin.add(new com.l299l.newbedwars.common.protocol.payload.RejoinSlot(me, 1000));
+        withSlot.rejoin.add(new RejoinSlot(me, 1000));
         assertTrue(r.update(state(withSlot)), "a new rejoin slot is a change");
         assertEquals("b", r.findRejoin(me, 500).getName());
         assertNull(r.findRejoin(me, 1000));

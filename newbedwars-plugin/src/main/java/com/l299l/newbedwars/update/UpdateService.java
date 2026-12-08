@@ -7,6 +7,7 @@ import com.l299l.newbedwars.common.update.Product;
 import com.l299l.newbedwars.common.update.ReleaseInfo;
 import com.l299l.newbedwars.common.update.UpdateChecker;
 import com.l299l.newbedwars.config.properties.Properties;
+import com.l299l.newbedwars.version.GameVersion;
 import org.bukkit.Bukkit;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -35,7 +36,7 @@ public final class UpdateService {
 
     public UpdateService(NewBedwars plugin) {
         this.plugin = plugin;
-        HttpFetcher fetcher = new HttpFetcher(UpdateChecker.userAgent("NewBedwars", plugin.getDescription().getVersion()));
+        HttpFetcher fetcher = new HttpFetcher(UpdateChecker.userAgent("NewBedwars", plugin.getPluginMeta().getVersion()));
         this.checker = new UpdateChecker(fetcher);
         this.downloader = new UpdateDownloader(fetcher);
     }
@@ -105,7 +106,7 @@ public final class UpdateService {
         if (automatic && settings.notifyAdmins() && !version.equals(loggedVersion)) {
             loggedVersion = version;
             plugin.getLogger().info("NewBedwars " + version + " is available (this server has "
-                    + plugin.getDescription().getVersion() + "): " + release.pageUrl());
+                    + plugin.getPluginMeta().getVersion() + "): " + release.pageUrl());
             if (!settings.autoDownload()) {
                 plugin.getLogger().info("Install it with /bw update download, or set Updates.AutoDownload: true in config.yml.");
             }
@@ -153,13 +154,22 @@ public final class UpdateService {
     }
 
     public PluginVersion currentVersion() {
-        return PluginVersion.parse(plugin.getDescription().getVersion());
+        return PluginVersion.parse(plugin.getPluginMeta().getVersion());
     }
 
     static PluginVersion serverVersion() {
-        String bukkit = Bukkit.getBukkitVersion();
-        int dash = bukkit.indexOf('-');
-        return PluginVersion.parse(dash < 0 ? bukkit : bukkit.substring(0, dash));
+        return serverVersion(Bukkit.getBukkitVersion());
+    }
+
+    static PluginVersion serverVersion(String bukkitVersion) {
+        int[] numbers = GameVersion.parse(bukkitVersion);
+        if (numbers.length == 0) return null;
+        StringBuilder out = new StringBuilder();
+        for (int number : numbers) {
+            if (out.length() > 0) out.append('.');
+            out.append(number);
+        }
+        return PluginVersion.parse(out.toString());
     }
 
     public static final class IncompatibleException extends IOException {

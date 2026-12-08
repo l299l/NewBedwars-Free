@@ -3,6 +3,7 @@ package com.l299l.newbedwars.arena.phases;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.GeneratorType;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -42,7 +43,7 @@ public final class PhaseActionRegistry {
     }
 
     public static synchronized Collection<String> names() {
-        return Collections.unmodifiableList(new java.util.ArrayList<>(ACTIONS.keySet()));
+        return Collections.unmodifiableList(new ArrayList<>(ACTIONS.keySet()));
     }
 
     private static String normalize(String name) {

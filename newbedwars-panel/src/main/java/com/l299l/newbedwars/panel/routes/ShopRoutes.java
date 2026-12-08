@@ -22,10 +22,12 @@ import com.l299l.newbedwars.panel.web.Response;
 import com.l299l.newbedwars.panel.web.Router;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -179,12 +181,12 @@ public final class ShopRoutes {
 
     private void requireNoNewPowerItems(Request r, ShopGui gui, String oldId) throws Exception {
         if (mayCommands(r)) return;
-        Set<String> power = new java.util.HashSet<>();
+        Set<String> power = new HashSet<>();
         for (ShopItem i : await(shop.getItems())) {
             if (isPowerAction(normalizeAction(i.onBuy()))) power.add(i.name());
         }
         if (power.isEmpty()) return;
-        Set<String> existing = new java.util.HashSet<>();
+        Set<String> existing = new HashSet<>();
         Map<String, ItemPrice> oldPrices = Map.of();
         if (oldId != null) {
             Optional<ShopGui> old = await(shop.getGui(oldId));
@@ -196,7 +198,7 @@ public final class ShopRoutes {
         }
         if (gui.itemPrices() != null) {
             for (String name : power) {
-                if (!java.util.Objects.equals(gui.itemPrices().get(name), oldPrices.get(name))) {
+                if (!Objects.equals(gui.itemPrices().get(name), oldPrices.get(name))) {
                     throw new HttpError(403, "commands_forbidden");
                 }
             }

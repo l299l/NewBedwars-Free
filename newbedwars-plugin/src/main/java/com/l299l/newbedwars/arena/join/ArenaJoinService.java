@@ -1,9 +1,10 @@
 package com.l299l.newbedwars.arena.join;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.game.JoinResult;
-import com.l299l.newbedwars.arena.Arena;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.Messages;
@@ -13,9 +14,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.Collection;
-import java.util.Map;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Predicate;
 
 public final class ArenaJoinService {
@@ -27,7 +28,7 @@ public final class ArenaJoinService {
 
     public static boolean mayJoin(Player p) {
         if (!p.hasPermission("newbedwars.bw.join") && !p.isOp()) {
-            NewBedwars.plugin.getMessages().send(p, "NoPermissions");
+            NewBedwars.plugin.getMessages().send(p, Msg.NO_PERMISSIONS);
             return false;
         }
         return check(p) == null;
@@ -45,13 +46,13 @@ public final class ArenaJoinService {
             Player admin = Bukkit.getPlayer(party.getAdmin());
 
             String adminName = admin != null ? admin.getName()
-                    : java.util.Objects.requireNonNullElse(NewBedwars.plugin.getPartyManager().nameOf(party.getAdmin()), "?");
-            msg.send(p, "PartyOnlyAdminCanJoin", Map.of("/player/", adminName));
+                    : Objects.requireNonNullElse(NewBedwars.plugin.getPartyManager().nameOf(party.getAdmin()), "?");
+            msg.send(p, Msg.PARTY_ONLY_ADMIN_CAN_JOIN, RenderContext.named(p, adminName).withText("player", adminName));
             return JoinResult.NOT_PARTY_LEADER;
         }
         IArena current = pendingArena(p);
         if (current != null && ArenaRegistry.byWorld(p.getWorld()) == current) {
-            msg.send(p, "ArenaJoinError");
+            msg.send(p, Msg.ARENA_JOIN_ERROR);
             return JoinResult.ALREADY_IN_ARENA;
         }
         return null;
@@ -60,16 +61,16 @@ public final class ArenaJoinService {
     public static JoinResult joinArena(Player p, IArena arena) {
         Messages msg = NewBedwars.plugin.getMessages();
         if (!arena.isEnabled()) {
-            msg.send(p, "ArenaNotEnabled", Map.of("/arenaname/", arena.getArenaName()));
+            msg.send(p, Msg.ARENA_NOT_ENABLED, RenderContext.of(p).withText("arenaname", arena.getArenaName()));
             return JoinResult.NOT_ENABLED;
         }
 
         if (pendingArena(p) == arena) {
             if (arena.rejoin(p)) {
-                msg.send(p, "Rejoined");
+                msg.send(p, Msg.REJOINED);
                 return JoinResult.REJOINED;
             }
-            msg.send(p, "RejoinFailed");
+            msg.send(p, Msg.REJOIN_FAILED);
             return JoinResult.FAILED;
         }
         GameStatus status = arena.status();
@@ -79,52 +80,52 @@ public final class ArenaJoinService {
             if (party != null && arena.getGamerules().AllowParties) {
                 List<Player> members = pm.getOnlineMembers(party);
                 if (members.size() > arena.getMaxInTeam()) {
-                    msg.send(p, "PartyTooBig", Map.of("/maxteam/", String.valueOf(arena.getMaxInTeam())));
+                    msg.send(p, Msg.PARTY_TOO_BIG, RenderContext.of(p).withText("maxteam", String.valueOf(arena.getMaxInTeam())));
                     return JoinResult.PARTY_TOO_BIG;
                 }
                 if (!arena.joinParty(members)) {
-                    msg.send(p, "ArenaIsFullError");
+                    msg.send(p, Msg.ARENA_IS_FULL_ERROR);
                     return freeSlots(arena) >= members.size() ? JoinResult.CANCELLED : JoinResult.FULL;
                 }
                 return JoinResult.JOINED;
             } else if (party != null) {
-                msg.send(p, "PartyNotAllowedInArena");
+                msg.send(p, Msg.PARTY_NOT_ALLOWED_IN_ARENA);
                 return JoinResult.PARTIES_NOT_ALLOWED;
             } else if (!arena.join(p)) {
-                msg.send(p, "ArenaIsFullError");
+                msg.send(p, Msg.ARENA_IS_FULL_ERROR);
                 return freeSlots(arena) > 0 ? JoinResult.CANCELLED : JoinResult.FULL;
             }
             return JoinResult.JOINED;
         } else if (status == GameStatus.playing) {
-            msg.send(p, "ArenaRunningError");
+            msg.send(p, Msg.ARENA_RUNNING_ERROR);
             return JoinResult.RUNNING;
         } else if (status == GameStatus.restarting) {
-            msg.send(p, "ArenaRestartingError");
+            msg.send(p, Msg.ARENA_RESTARTING_ERROR);
             return JoinResult.RESTARTING;
         } else if (status == GameStatus.ending) {
-            msg.send(p, "ArenaEndingError");
+            msg.send(p, Msg.ARENA_ENDING_ERROR);
             return JoinResult.ENDING;
         }
-        msg.send(p, "ArenaJoinError");
+        msg.send(p, Msg.ARENA_JOIN_ERROR);
         return JoinResult.FAILED;
     }
 
     public static JoinResult spectate(Player p, IArena target) {
         Messages msg = NewBedwars.plugin.getMessages();
         if (!target.isEnabled()) {
-            msg.send(p, "ArenaNotEnabled", Map.of("/arenaname/", target.getArenaName()));
+            msg.send(p, Msg.ARENA_NOT_ENABLED, RenderContext.of(p).withText("arenaname", target.getArenaName()));
             return JoinResult.NOT_ENABLED;
         }
         if (target.joinAsSpectator(p)) return JoinResult.SPECTATING;
         if (target.status() != GameStatus.playing && target.status() != GameStatus.ending) {
-            msg.send(p, "ArenaNotRunningForSpectate");
+            msg.send(p, Msg.ARENA_NOT_RUNNING_FOR_SPECTATE);
             return JoinResult.NOT_RUNNING;
         }
         if (target.getGamerules() == null || !target.getGamerules().AllowSpectators) {
-            msg.send(p, "SpectatingDisabled");
+            msg.send(p, Msg.SPECTATING_DISABLED);
             return JoinResult.SPECTATORS_DISABLED;
         }
-        msg.send(p, "SpectateFailed");
+        msg.send(p, Msg.SPECTATE_FAILED);
         if (target.isPlayerInArena(p) || target.getSpectators().contains(p)) return JoinResult.ALREADY_IN_ARENA;
         for (IArena other : ArenaRegistry.all()) {
             if (other != target && other.isPlayerInArena(p)) return JoinResult.FAILED;

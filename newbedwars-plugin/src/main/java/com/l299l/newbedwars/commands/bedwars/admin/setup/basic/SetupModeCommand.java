@@ -15,19 +15,12 @@ public class SetupModeCommand extends SubCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Open the setup mode selection GUI";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setupMode";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setupMode";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {

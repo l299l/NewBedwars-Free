@@ -3,7 +3,6 @@ package com.l299l.newbedwars.scoreboard;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -34,20 +33,5 @@ class ScoreboardFitTest {
     void shortListUnchanged() {
         List<String> lines = List.of("a", " ", "b");
         assertEquals(lines, ScoreboardManager.fitLines(lines));
-    }
-
-    @Test
-    void truncateDoesNotEndOnLoneSectionSign() {
-        String s = "a".repeat(39) + "§c" + "tail";
-        assertEquals("a".repeat(39), ScoreboardManager.truncateEntry(s, 40));
-        assertEquals("abc", ScoreboardManager.truncateEntry("abc", 40));
-    }
-
-    @Test
-    void truncatedEntriesStayUniqueAndWithinLimit() {
-        String base = "x".repeat(50);
-        List<String> out = ScoreboardManager.makeUnique(List.of(base + "1", base + "2", base + "3"), 40);
-        assertEquals(3, new HashSet<>(out).size());
-        for (String o : out) assertTrue(o.length() <= 40);
     }
 }

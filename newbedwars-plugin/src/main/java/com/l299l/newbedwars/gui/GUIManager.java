@@ -1,7 +1,9 @@
 package com.l299l.newbedwars.gui;
 
+import com.l299l.newbedwars.config.lang.Msg;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.gui.configuration.game.listener.ArenaSelectGUISettings;
 import com.l299l.newbedwars.gui.configuration.game.listener.FastBuyCustomizerGUISettings;
 import com.l299l.newbedwars.gui.configuration.game.listener.ItemPickerGUISettings;
@@ -21,8 +23,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 
@@ -65,62 +65,53 @@ public class GUIManager {
         return guis;
     }
 
-    public ItemStack createIcon(String icon, String name, String lore, Boolean enchanted) {
+    public ItemStack createIcon(String icon, Component name, List<Component> lore, Boolean enchanted) {
         ItemStack it;
-        ArrayList<String> loreList = new ArrayList<>(Arrays.asList(lore.split(";|\n")));
         if (Material.matchMaterial(icon) == null) {
-            it = getPlayerHead(icon, name, loreList);
+            it = getPlayerHead(icon, name, lore);
             if (enchanted) {
                 ItemMeta meta = it.getItemMeta();
                 VersionCompat.addGlowEffect(meta);
                 it.setItemMeta(meta);
             }
         } else {
-            it = createItem(name, Material.matchMaterial(icon), loreList, enchanted);
+            it = createItem(name, Material.matchMaterial(icon), lore, enchanted);
         }
         return it;
     }
 
-    public ItemStack createItem(String name, Material mat, List<String> lore, Boolean enchanted) {
+    public ItemStack createItem(Component name, Material mat, List<Component> lore, Boolean enchanted) {
         return ItemBuilder.of(mat).name(name).lore(lore).glow(Boolean.TRUE.equals(enchanted)).build();
     }
 
-    public ItemStack getPlayerHead(String player, String name, List<String> lore) {
+    public ItemStack getPlayerHead(String player, Component name, List<Component> lore) {
         ItemStack item = new ItemStack(Material.PLAYER_HEAD);
         SkullMeta meta = (SkullMeta) item.getItemMeta();
         assert meta != null;
-        VersionCompat.setSkullOwner(meta, player);
-        meta.setDisplayName(name);
-        meta.setLore(lore);
+        meta.setOwningPlayer(Bukkit.getOfflinePlayer(player));
+        meta.displayName(GuiText.noItalic(name));
+        meta.lore(lore.stream().map(GuiText::noItalic).toList());
         item.setItemMeta(meta);
         return item;
     }
 
-    public ItemStack getRightArrow(Messages messages, Player p) {
-        return getPlayerHead("MHF_ArrowRight", messages.getMsg(p, "gui.right-arrow.name"), Arrays.stream(messages.getMsg(p, "gui.right-arrow.lore")
-                .split("\n")).toList());
+    public ItemStack getRightArrow(Player p) {
+        return getPlayerHead("MHF_ArrowRight", GuiText.key(p, "gui.right-arrow.name"), GuiText.loreFromKey(p, "gui.right-arrow.lore"));
     }
 
-    public ItemStack getLeftArrow(Messages messages, Player p) {
-        return getPlayerHead("MHF_ArrowLeft", messages.getMsg(p, "gui.left-arrow.name"), Arrays.stream(messages.getMsg(p, "gui.left-arrow.lore")
-                .split("\n")).toList());
+    public ItemStack getLeftArrow(Player p) {
+        return getPlayerHead("MHF_ArrowLeft", GuiText.key(p, "gui.left-arrow.name"), GuiText.loreFromKey(p, "gui.left-arrow.lore"));
     }
 
     public ItemStack getLeaveItem(Player p) {
-        Messages messages = NewBedwars.plugin.getMessages();
-        return createItem(messages.getMsg(p, "LeaveItemName"), Material.RED_BED, Arrays.stream(messages.getMsg(p, "LeaveItemLore")
-                .split("\n")).toList(), false);
+        return createItem(GuiText.key(p, Msg.LEAVE_ITEM_NAME), Material.RED_BED, GuiText.loreFromKey(p, Msg.LEAVE_ITEM_LORE), false);
     }
 
     public ItemStack getSpectatorItem(Player p) {
-        Messages messages = NewBedwars.plugin.getMessages();
-        return createItem(messages.getMsg(p, "SpectatorItemName"), Material.COMPASS, Arrays.stream(messages.getMsg(p, "SpectatorItemLore")
-                .split("\n")).toList(), false);
+        return createItem(GuiText.key(p, Msg.SPECTATOR_ITEM_NAME), Material.COMPASS, GuiText.loreFromKey(p, Msg.SPECTATOR_ITEM_LORE), false);
     }
 
     public ItemStack getSpectatorEffectsItem(Player p) {
-        Messages messages = NewBedwars.plugin.getMessages();
-        return createItem(messages.getMsg(p, "SpectatorEffectsItemName"), Material.COMPARATOR, Arrays.stream(messages.getMsg(p, "SpectatorEffectsItemLore")
-                .split("\n")).toList(), false);
+        return createItem(GuiText.key(p, Msg.SPECTATOR_EFFECTS_ITEM_NAME), Material.COMPARATOR, GuiText.loreFromKey(p, Msg.SPECTATOR_EFFECTS_ITEM_LORE), false);
     }
 }

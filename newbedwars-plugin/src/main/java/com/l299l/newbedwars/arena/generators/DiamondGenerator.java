@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.arena.generators;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.arena.generators.leveling.GeneratorSettings;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.Arena;
@@ -8,13 +11,10 @@ import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
 import com.l299l.newbedwars.utils.holograms.Hologram;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.entity.ArmorStand;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.HashMap;
-import java.util.Map;
 
 public class DiamondGenerator implements Generator {
 
@@ -27,6 +27,7 @@ public class DiamondGenerator implements Generator {
     private BukkitTask task;
     private BukkitTask rotatingTask;
     private Hologram hologram;
+    private GeneratorStand stand;
 
     public DiamondGenerator(Location location) {
         level = 0;
@@ -38,14 +39,14 @@ public class DiamondGenerator implements Generator {
         upgrade();
     }
 
-    private com.l299l.newbedwars.arena.generators.leveling.GeneratorSettings settings() {
+    private GeneratorSettings settings() {
         IArena arena = ArenaRegistry.byWorld(location.getWorld());
         GeneratorLeveling leveling = arena == null ? null : arena.getGeneratorsLeveling();
         return leveling == null ? null : leveling.getDiamondGeneratorSettings();
     }
 
     public int getMaxLevel() {
-        com.l299l.newbedwars.arena.generators.leveling.GeneratorSettings settings = settings();
+        GeneratorSettings settings = settings();
         return settings == null ? 0 : settings.getMaxLevel();
     }
 
@@ -62,13 +63,13 @@ public class DiamondGenerator implements Generator {
         if (task != null) { task.cancel(); task = null; }
         if (rotatingTask != null) { rotatingTask.cancel(); rotatingTask = null; }
         if (hologram != null) { hologram.remove(); hologram = null; }
-        com.l299l.newbedwars.arena.generators.leveling.GeneratorSettings current = settings();
+        if (stand != null) { stand.remove(); stand = null; }
+        GeneratorSettings current = settings();
         boolean showTime = current == null || current.isShowNextSpawnTime();
         hologram = new Hologram(GeneratorHologramText.of(
-                NewBedwars.plugin.getMessages().getMsgToConsole("DiamondGenerator"), showTime), location.clone(),
-                new HashMap<>(Map.of("/tier/", String.valueOf(level), "/delay/", String.valueOf(delayInSeconds()))));
-        ArmorStand armorStand = hologram.getArmorStand();
-        armorStand.setHelmet(new ItemStack(Material.DIAMOND_BLOCK));
+                NewBedwars.plugin.getMessages().rawText(null, null, Msg.DIAMOND_GENERATOR), showTime), location.clone(),
+                RenderContext.server().withText("tier", String.valueOf(level)).withText("delay", String.valueOf(delayInSeconds())));
+        stand = new GeneratorStand(location, Material.DIAMOND_BLOCK);
         final int[] remaining = {delayInSeconds()};
 
         task = new BukkitRunnable() {
@@ -79,13 +80,13 @@ public class DiamondGenerator implements Generator {
                     remaining[0] = delayInSeconds();
                     location.getWorld().dropItem(location.clone().add(0, 0.5, 0), new ItemStack(Material.DIAMOND, Math.max(1, diamondSpawnAmount)));
                 }
-                hologram.reload(new HashMap<>(Map.of("/tier/", String.valueOf(level), "/delay/", String.valueOf(remaining[0]))));
+                hologram.reload(RenderContext.server().withText("tier", String.valueOf(level)).withText("delay", String.valueOf(remaining[0])));
             }
         }.runTaskTimer(NewBedwars.plugin, 20, 20);
         rotatingTask = new BukkitRunnable() {
             @Override
             public void run() {
-                armorStand.setHeadPose(armorStand.getHeadPose().add(0, 0.1, 0));
+                if (stand != null) stand.rotate();
             }
         }.runTaskTimer(NewBedwars.plugin, 0, 1);
     }
@@ -96,7 +97,7 @@ public class DiamondGenerator implements Generator {
 
     @Override
     public boolean upgrade() {
-        com.l299l.newbedwars.arena.generators.leveling.GeneratorSettings settings = settings();
+        GeneratorSettings settings = settings();
         if (settings == null || level >= settings.getMaxLevel()) {
             return false;
         }
@@ -123,6 +124,7 @@ public class DiamondGenerator implements Generator {
         if (task != null) { task.cancel(); task = null; }
         if (rotatingTask != null) { rotatingTask.cancel(); rotatingTask = null; }
         if (hologram != null) { hologram.remove(); hologram = null; }
+        if (stand != null) { stand.remove(); stand = null; }
         level = 0;
         upgrade();
     }

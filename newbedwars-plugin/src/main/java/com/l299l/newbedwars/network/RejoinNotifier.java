@@ -1,12 +1,12 @@
 package com.l299l.newbedwars.network;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.common.protocol.payload.RejoinSlot;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -17,6 +17,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -71,27 +72,23 @@ public final class RejoinNotifier implements Listener {
         }
     }
 
-    private String text(Player p, String key, Map<String, String> r) {
-        String t = NewBedwars.plugin.getMessages().getMsg(p, key);
-        for (Map.Entry<String, String> e : r.entrySet()) t = t.replace(e.getKey(), e.getValue());
-        return t;
+    private Component text(Player p, MessageKey key, RenderContext r) {
+        return NewBedwars.plugin.getMessages().render(p, key, r);
     }
 
     private void announce(Player p, RemoteArena arena) {
-        Map<String, String> r = Map.of("/arena/", arena.getName());
-        p.sendTitle(text(p, "RejoinAvailableTitle", r), text(p, "RejoinAvailableSubtitle", r), 10, 80, 20);
+        RenderContext r = RenderContext.of(p).withText("arena", arena.getName());
+        p.showTitle(Title.title(text(p, Msg.REJOIN_AVAILABLE_TITLE, r), text(p, Msg.REJOIN_AVAILABLE_SUBTITLE, r),
+                Title.Times.times(Duration.ofMillis(500), Duration.ofSeconds(4), Duration.ofSeconds(1))));
         p.playSound(p.getLocation(), "block.note_block.pling", 1f, 1.5f);
         p.playSound(p.getLocation(), "entity.experience_orb.pickup", 1f, 1f);
-        p.sendMessage(text(p, "RejoinAvailableChat", r));
-        Component button = Component.text(text(p, "RejoinButton", r), NamedTextColor.GREEN, TextDecoration.BOLD)
-                .clickEvent(ClickEvent.runCommand("/bw rejoin"))
-                .hoverEvent(HoverEvent.showText(Component.text(text(p, "RejoinButtonHover", r))));
-        p.sendMessage(button);
+        NewBedwars.plugin.getMessages().send(p, Msg.REJOIN_AVAILABLE_CHAT, r);
+        p.sendMessage(text(p, Msg.REJOIN_AVAILABLE_BUTTON, r));
     }
 
     private void actionBar(Player p, RemoteArena arena, RejoinSlot slot, long now) {
         String left = slot == null || slot.expiresAt <= 0 ? "-" : format(Math.max(0, (slot.expiresAt - now) / 1000));
-        p.sendActionBar(Component.text(text(p, "RejoinActionBar", Map.of("/arena/", arena.getName(), "/time/", left))));
+        p.sendActionBar(text(p, Msg.REJOIN_ACTION_BAR, RenderContext.of(p).withText("arena", arena.getName()).withText("time", left)));
     }
 
     static String format(long seconds) {

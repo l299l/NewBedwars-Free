@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
@@ -15,7 +17,6 @@ import org.bukkit.entity.Player;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 
 public class SetupArenaCommand extends BwCommand {
     @Override
@@ -24,30 +25,23 @@ public class SetupArenaCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "It allows you to enter the setup mode of a given arena.";
-    }
-
-    @Override
-    public String getExample() {
-        return "/bw arena setup castle -l toster328 Rabarbar14";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw arena setup <arenaName> (-l <listOfAdmins>)";
     }
+
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena old) {
         if (args.length <= 2) return;
         IArena arena = ArenaRegistry.byName(args[2]);
         if (arena == null) {
-            msg.send(player, "ArenaNotExists");
+            msg.send(player, Msg.ARENA_NOT_EXISTS);
             return;
         }
         if (arena.getSetupMode() == Setup.READY) {
-            msg.send(player, "ArenaReady");
+            msg.send(player, Msg.ARENA_READY);
             return;
         }
         Location loc = arena.getSetupSpawn();
@@ -79,22 +73,22 @@ public class SetupArenaCommand extends BwCommand {
     private void addAdmin(Player player, IArena arena, String name, Location loc) {
         Player p = Bukkit.getPlayer(name);
         if (p == null) {
-            player.sendMessage(msg.getMsg(player, "PlayerNotOnline").replace("/player/", name));
+            msg.send(player, Msg.PLAYER_NOT_ONLINE, RenderContext.named(player, name).withText("player", name));
             return;
         }
         if (p.hasPermission("newbedwars.bw.bypass")) {
-            player.sendMessage(msg.getMsg(player, "AdminHaveBypass").replace("/admin/", p.getName()));
+            msg.send(player, Msg.ADMIN_HAVE_BYPASS, RenderContext.about(player, p).withText("admin", p.getName()));
             return;
         }
         if (!(p.hasPermission("newbedwars.bw.admin") || p.isOp() || ArenaCommand.canUse(p, "setup"))) {
-            player.sendMessage(msg.getMsg(player, "SetupPlayerNotAllowed").replace("/player/", p.getName()));
+            msg.send(player, Msg.SETUP_PLAYER_NOT_ALLOWED, RenderContext.about(player, p).withText("player", p.getName()));
             return;
         }
         p.teleport(loc);
         arena.getPlayersOnSetup().add(p.getUniqueId());
         p.setGameMode(GameMode.CREATIVE);
         fly(p);
-        msg.send(p, "AddedToSetupMode");
+        msg.send(p, Msg.ADDED_TO_SETUP_MODE);
         msg.sendConf(p, setupMessageMode(arena));
     }
 

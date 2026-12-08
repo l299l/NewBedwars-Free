@@ -1,6 +1,8 @@
 package com.l299l.newbedwars.arena.setup.auto;
 
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.text.TextOut;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.Material;
@@ -9,6 +11,7 @@ import org.bukkit.block.BlockState;
 import org.bukkit.block.Sign;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Bed;
+import org.bukkit.block.sign.Side;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -95,7 +98,7 @@ public final class MapScanner {
         Chunk chunk = world.getChunkAt(x, z);
         for (BlockState state : chunk.getTileEntities()) {
             if (!(state instanceof Sign sign)) continue;
-            SignMark mark = SignMark.parse(new Pos(sign.getX(), sign.getY(), sign.getZ()), sign.getLines());
+            SignMark mark = SignMark.parse(new Pos(sign.getX(), sign.getY(), sign.getZ()), signLines(sign));
             if (mark != null) {
                 synchronized (data) {
                     data.signs().add(mark);
@@ -137,5 +140,12 @@ public final class MapScanner {
             BlockData blockData = snapshot.getBlockData(x, y, z);
             return blockData instanceof Bed bed && bed.getPart() == Bed.Part.HEAD;
         }
+    }
+
+    private static String[] signLines(Sign sign) {
+        List<Component> lines = sign.getSide(Side.FRONT).lines();
+        String[] out = new String[lines.size()];
+        for (int i = 0; i < out.length; i++) out[i] = TextOut.plain(lines.get(i));
+        return out;
     }
 }

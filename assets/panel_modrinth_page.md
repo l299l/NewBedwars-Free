@@ -121,8 +121,9 @@ The panel runs inside your Paper server. You don't need a separate website, data
 
 ## Requirements
 
-- **NewBedwars 2.8-beta or newer**, the same version as this jar
-- **Server:** Paper 1.17 – 26.x
+- **NewBedwars 2.9-beta or newer**, the same version as this jar
+- **Server:** Paper 1.21.4 – 26.x (Spigot is not supported from 2.9-beta)
+- NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - **Java:** a standard JDK/JRE (e.g. Eclipse Temurin), which includes the built-in web server
 - One free TCP port (8150 by default)
 

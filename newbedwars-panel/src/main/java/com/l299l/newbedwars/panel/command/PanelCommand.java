@@ -4,8 +4,9 @@ import com.l299l.newbedwars.panel.NewBedwarsPanel;
 import com.l299l.newbedwars.panel.PanelMessages;
 import com.l299l.newbedwars.panel.auth.Account;
 import com.l299l.newbedwars.panel.network.NetworkService;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.ConsoleCommandSender;
@@ -13,7 +14,9 @@ import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -73,8 +76,8 @@ public final class PanelCommand implements TabExecutor {
         switch (sub) {
             case "secret" -> {
                 byte[] bytes = new byte[36];
-                new java.security.SecureRandom().nextBytes(bytes);
-                send(sender, "NetworkSecret", java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes));
+                new SecureRandom().nextBytes(bytes);
+                send(sender, "NetworkSecret", Base64.getUrlEncoder().withoutPadding().encodeToString(bytes));
                 send(sender, "NetworkSecretNote");
             }
             case "forget" -> {
@@ -229,7 +232,7 @@ public final class PanelCommand implements TabExecutor {
 
     private String language(CommandSender sender) {
         PanelMessages messages = plugin.messages();
-        return messages.language(sender instanceof Player player ? player.getLocale() : null);
+        return messages.language(sender instanceof Player player && player.locale() != null ? player.locale().toString() : null);
     }
 
     private String text(CommandSender sender, String key, Object... args) {
@@ -240,7 +243,7 @@ public final class PanelCommand implements TabExecutor {
         sender.sendMessage(color(text(sender, "Prefix") + text(sender, key, args)));
     }
 
-    private static String color(String text) {
-        return ChatColor.translateAlternateColorCodes('&', text);
+    private static Component color(String text) {
+        return LegacyComponentSerializer.legacyAmpersand().deserialize(text);
     }
 }

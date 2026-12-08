@@ -10,7 +10,7 @@ import com.l299l.newbedwars.api.view.NetworkArenaView;
 import com.l299l.newbedwars.api.view.NetworkMode;
 import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -25,20 +25,8 @@ import java.util.concurrent.TimeUnit;
 public final class DashboardService {
     private static final int MAX_PLAYERS_LISTED = 200;
     private static final long MB = 1024L * 1024L;
-    private static final Map<ChatColor, String> COLORS = new HashMap<>();
-
-    static {
-        String[] hex = {"#000000", "#0000AA", "#00AA00", "#00AAAA", "#AA0000", "#AA00AA", "#FFAA00", "#AAAAAA",
-                "#555555", "#5555FF", "#55FF55", "#55FFFF", "#FF5555", "#FF55FF", "#FFFF55", "#FFFFFF"};
-        ChatColor[] colors = {ChatColor.BLACK, ChatColor.DARK_BLUE, ChatColor.DARK_GREEN, ChatColor.DARK_AQUA,
-                ChatColor.DARK_RED, ChatColor.DARK_PURPLE, ChatColor.GOLD, ChatColor.GRAY, ChatColor.DARK_GRAY,
-                ChatColor.BLUE, ChatColor.GREEN, ChatColor.AQUA, ChatColor.RED, ChatColor.LIGHT_PURPLE,
-                ChatColor.YELLOW, ChatColor.WHITE};
-        for (int i = 0; i < colors.length; i++) COLORS.put(colors[i], hex[i]);
-    }
-
-    public static String hex(ChatColor color) {
-        return color == null ? "#FFFFFF" : COLORS.getOrDefault(color, "#FFFFFF");
+    public static String hex(TextColor color) {
+        return color == null ? "#FFFFFF" : String.format("#%06X", color.value());
     }
 
     private final Plugin plugin;
@@ -110,7 +98,7 @@ public final class DashboardService {
         JsonObject s = new JsonObject();
         s.addProperty("software", Bukkit.getName() + " " + Bukkit.getBukkitVersion());
         s.addProperty("plugin", api.getVersion());
-        s.addProperty("panel", plugin.getDescription().getVersion());
+        s.addProperty("panel", plugin.getPluginMeta().getVersion());
         s.addProperty("networkMode", api.getNetworkMode().name());
         api.getServerId().ifPresent(id -> s.addProperty("serverId", id));
         s.addProperty("online", Bukkit.getOnlinePlayers().size());
@@ -152,7 +140,7 @@ public final class DashboardService {
         for (TeamView team : arena.getTeams()) {
             JsonObject t = new JsonObject();
             t.addProperty("name", team.getName());
-            t.addProperty("color", hex(team.getColor()));
+            t.addProperty("color", hex(team.getTextColor()));
             t.addProperty("players", team.getPlayers().size());
             t.addProperty("alive", !inGame || team.isAlive());
             t.addProperty("bed", !inGame || !team.isBedDestroyed());

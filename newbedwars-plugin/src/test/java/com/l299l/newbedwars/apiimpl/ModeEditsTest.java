@@ -2,10 +2,12 @@ package com.l299l.newbedwars.apiimpl;
 
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.mode.EditResult;
+import com.l299l.newbedwars.api.mode.ModeInfo;
 import com.l299l.newbedwars.api.mode.PhaseInfo;
 import com.l299l.newbedwars.api.mode.PhaseListInfo;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
+import com.l299l.newbedwars.arena.phases.GamePhases;
 import com.l299l.newbedwars.config.ModesFile;
 import com.l299l.newbedwars.config.properties.GameMode;
 import com.l299l.newbedwars.config.properties.Properties;
@@ -14,9 +16,12 @@ import org.bukkit.Bukkit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,6 +30,7 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -37,11 +43,11 @@ import static org.mockito.Mockito.when;
 
 class ModeEditsTest {
     private Map<String, GameMode> savedModes;
-    private HashMap<String, com.l299l.newbedwars.arena.phases.GamePhases> savedPhases;
+    private HashMap<String, GamePhases> savedPhases;
     private NewBedwars plugin;
 
-    @org.junit.jupiter.api.io.TempDir
-    java.nio.file.Path dir;
+    @TempDir
+    Path dir;
 
     @BeforeEach
     void setUp() {
@@ -49,7 +55,7 @@ class ModeEditsTest {
         when(plugin.getGeneratorLeveling()).thenReturn(new HashMap<String, GeneratorLeveling>());
         when(plugin.getGuiManager()).thenReturn(mock(GUIManager.class));
         when(plugin.getDataFolder()).thenReturn(dir.toFile());
-        when(plugin.getLogger()).thenReturn(java.util.logging.Logger.getAnonymousLogger());
+        when(plugin.getLogger()).thenReturn(Logger.getAnonymousLogger());
         NewBedwars.plugin = plugin;
         savedModes = Properties.Modes;
         savedPhases = Properties.GamePhases;
@@ -158,7 +164,7 @@ class ModeEditsTest {
 
     @Test
     void phaseListInUseByModeCannotBeDeleted() {
-        Properties.GamePhases.put("Quick", new com.l299l.newbedwars.arena.phases.GamePhases("Quick", List.of()));
+        Properties.GamePhases.put("Quick", new GamePhases("Quick", List.of()));
         Properties.Modes.put("Fun", new GameMode("Fun", null, "Quick", null, null, 0, 0));
         EditResult result = ModeEdits.deletePhaseList("quick").runNow();
         assertEquals(EditResult.Code.IN_USE, result.code());
@@ -169,12 +175,12 @@ class ModeEditsTest {
     void saveGeneratorConfigRejectsBadIdWithoutTouchingDisk() {
         EditResult result = ModeEdits.saveGeneratorConfig("a/b", "x: 1").runNow();
         assertEquals(EditResult.Code.INVALID, result.code());
-        assertFalse(java.nio.file.Files.exists(dir.resolve("generators")));
+        assertFalse(Files.exists(dir.resolve("generators")));
     }
 
     @Test
     void validateModeAcceptsBlankReferencesAndRangeEdges() {
-        assertTrue(ModeEdits.validateMode(new com.l299l.newbedwars.api.mode.ModeInfo("Ok", " ", "", null, null, 0, 100, false)).isEmpty());
-        assertEquals(2, ModeEdits.validateMode(new com.l299l.newbedwars.api.mode.ModeInfo("Ok", null, null, null, null, -1, 101, false)).size());
+        assertTrue(ModeEdits.validateMode(new ModeInfo("Ok", " ", "", null, null, 0, 100, false)).isEmpty());
+        assertEquals(2, ModeEdits.validateMode(new ModeInfo("Ok", null, null, null, null, -1, 101, false)).size());
     }
 }

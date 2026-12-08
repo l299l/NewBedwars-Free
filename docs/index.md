@@ -1,6 +1,6 @@
 # NewBedwars
 
-NewBedwars is a free Bedwars plugin for **Paper 1.17 to 26.x**. Arenas are built and configured in-game, the shop, scoreboards and boss bars are YAML files, and the same plugin runs on a single server or behind a Velocity proxy. PlaceholderAPI, WorldEdit and Citizens are supported but never required.
+NewBedwars is a free Bedwars plugin for **Paper 1.21.4 to 26.x** (Paper or a Paper fork such as Purpur; Spigot is not supported). Arenas are built and configured in-game, the shop, scoreboards and boss bars are YAML files, and the same plugin runs on a single server or behind a Velocity proxy. PlaceholderAPI, WorldEdit and Citizens are supported but never required.
 
 [:material-download: Download on Modrinth](https://modrinth.com/plugin/new-bedwars){ .md-button .md-button--primary }
 [:material-rocket-launch: Get started](installation.md){ .md-button }
@@ -17,7 +17,7 @@ NewBedwars is a free Bedwars plugin for **Paper 1.17 to 26.x**. Arenas are built
 
     ---
 
-    Requirements, first start, the plugin's files and updating.
+    Requirements, first start, the plugin's files, updating and upgrading from 2.8-beta.
 
     [:octicons-arrow-right-24: Install](installation.md)
 
@@ -83,13 +83,13 @@ NewBedwars is a free Bedwars plugin for **Paper 1.17 to 26.x**. Arenas are built
 
     ---
 
-    Parties with clickable invites, arena groups with map voting, per-arena and team chat, isolated tab lists, stats and leaderboards. Six languages.
+    Parties with clickable invites, arena groups with map voting, per-arena and team chat, isolated tab lists, stats and leaderboards. English, Polish, German, Spanish, French and Russian, plus your own languages (2.9-beta).
 
 -   :material-palette:{ .lg .middle } **Customization**
 
     ---
 
-    YAML shop, upgrade menus, scoreboards and boss bars with placeholders. Game phases, dragons, generator speeds and upgrade prices are all configurable.
+    YAML shop, upgrade menus, scoreboards and boss bars with placeholders. MiniMessage, hex colors and gradients in every text, name tags, tab list sorting, animations and team names, colors and armor trims (2.9-beta). Game phases, dragons, generator speeds and upgrade prices are all configurable.
 
 -   :material-server-network:{ .lg .middle } **Networks**
 

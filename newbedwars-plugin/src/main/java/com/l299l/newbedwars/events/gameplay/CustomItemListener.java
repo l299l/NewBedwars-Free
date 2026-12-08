@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import org.bukkit.potion.PotionEffectType;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.RegisteredLogic;
 import com.l299l.newbedwars.utils.TeamColor;
@@ -12,7 +13,6 @@ import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.Bridg
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.NoneLogic;
 import org.bukkit.entity.*;
 import com.l299l.newbedwars.arena.team.Team;
-import com.l299l.newbedwars.version.VersionCompat;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.event.EventHandler;
@@ -152,9 +152,9 @@ public class CustomItemListener implements Listener {
 
     private PotionEffect getPotionEffect(String itemName) {
         return switch (itemName.toLowerCase()) {
-            case "speed"        -> VersionCompat.SPEED        != null ? new PotionEffect(VersionCompat.SPEED,        200, 1, true, true) : null;
-            case "jump"         -> VersionCompat.JUMP_BOOST   != null ? new PotionEffect(VersionCompat.JUMP_BOOST,   200, 1, true, true) : null;
-            case "inviscibility"-> VersionCompat.INVISIBILITY != null ? new PotionEffect(VersionCompat.INVISIBILITY, 600, 0, true, true) : null;
+            case "speed"        -> new PotionEffect(PotionEffectType.SPEED, 200, 1, true, true);
+            case "jump"         -> new PotionEffect(PotionEffectType.JUMP_BOOST, 200, 1, true, true);
+            case "inviscibility"-> new PotionEffect(PotionEffectType.INVISIBILITY, 600, 0, true, true);
             default -> null;
         };
     }

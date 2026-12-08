@@ -3,6 +3,7 @@ package com.l299l.newbedwars.npc;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
+import org.mockito.ArgumentMatchers;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,7 +25,7 @@ final class NpcTestArenas {
         when(arena.getMaxInTeam()).thenReturn(maxInTeam);
         when(arena.getMaxPlayers()).thenCallRealMethod();
         when(arena.getActivePlayerCount()).thenReturn(players);
-        when(arena.isPlayerInArena(org.mockito.ArgumentMatchers.any())).thenReturn(false);
+        when(arena.isPlayerInArena(ArgumentMatchers.any())).thenReturn(false);
         return arena;
     }
 }

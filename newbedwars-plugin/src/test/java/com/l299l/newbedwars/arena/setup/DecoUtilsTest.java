@@ -6,6 +6,8 @@ import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.EntityType;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -16,10 +18,7 @@ class DecoUtilsTest {
     private static ArmorStand stand(World world, Location at) {
         ArmorStand stand = mock(ArmorStand.class);
         when(stand.getLocation()).thenReturn(at);
-        doAnswer(i -> {
-            when(stand.getCustomName()).thenReturn(i.getArgument(0));
-            return null;
-        }).when(stand).setCustomName(any());
+        when(stand.getUniqueId()).thenReturn(UUID.randomUUID());
         when(world.spawnEntity(eq(at), eq(EntityType.ARMOR_STAND))).thenReturn(stand);
         return stand;
     }

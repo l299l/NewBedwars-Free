@@ -1,8 +1,11 @@
 package com.l299l.newbedwars.config.data;
 
+import com.l299l.newbedwars.NewBedwars;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 
 public final class IOExecutor {
@@ -22,7 +25,7 @@ public final class IOExecutor {
             try {
                 task.run();
             } catch (RuntimeException | Error e) {
-                log().log(java.util.logging.Level.SEVERE, "A background file task failed", e);
+                log().log(Level.SEVERE, "A background file task failed", e);
             }
         });
     }
@@ -44,7 +47,7 @@ public final class IOExecutor {
     }
 
     private static Logger log() {
-        return com.l299l.newbedwars.NewBedwars.plugin != null
-                ? com.l299l.newbedwars.NewBedwars.plugin.getLogger() : Logger.getLogger("NewBedwars");
+        return NewBedwars.plugin != null
+                ? NewBedwars.plugin.getLogger() : Logger.getLogger("NewBedwars");
     }
 }

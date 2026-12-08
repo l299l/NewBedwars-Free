@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.player.PlayerStateResetter;
 import com.l299l.newbedwars.api.events.LeaveReason;
@@ -7,6 +9,8 @@ import com.l299l.newbedwars.player.LobbyService;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.scoreboard.ScoreboardOverrides;
+import org.bukkit.GameMode;
 import org.bukkit.entity.*;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -34,8 +38,8 @@ public class ConnectionListener implements Listener {
         if (ArenaRegistry.byWorld(p.getWorld()) == null) return;
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!p.isOnline()) return;
-            LobbyService.sendToLobby(p, com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent.Reason.JOINED_IN_ARENA_WORLD);
-            PlayerStateResetter.reset(p, org.bukkit.GameMode.SURVIVAL);
+            LobbyService.sendToLobby(p, PlayerSendToLobbyEvent.Reason.JOINED_IN_ARENA_WORLD);
+            PlayerStateResetter.reset(p, GameMode.SURVIVAL);
             PlayerStateResetter.clearEffects(p);
         });
     }
@@ -45,7 +49,9 @@ public class ConnectionListener implements Listener {
         Player p = e.getPlayer();
         if (plugin.getPartyManager() != null) plugin.getPartyManager().cleanupOfflinePlayer(p);
         if (plugin.getTablistManager() != null) plugin.getTablistManager().forget(p);
-        com.l299l.newbedwars.scoreboard.ScoreboardOverrides.forget(p);
+        ScoreboardOverrides.forget(p);
+        if (plugin.getScoreboardManager() != null) plugin.getScoreboardManager().dropLobby(p);
+        if (plugin.getBossBarManager() != null) plugin.getBossBarManager().forgetPlayer(p);
         if (plugin.getAddonBossBars() != null) plugin.getAddonBossBars().removeForPlayer(p);
         for (IArena arena : new ArrayList<>(ArenaRegistry.all())) {
             if (isInArena(arena, p) && !arena.getRejoinSlots().containsKey(p.getUniqueId())) {
@@ -57,6 +63,7 @@ public class ConnectionListener implements Listener {
     @EventHandler
     public void onWorldChange(PlayerChangedWorldEvent e) {
         Player p = e.getPlayer();
+        if (plugin.getBossBarManager() != null) plugin.getBossBarManager().syncLobbyBossBar(p);
         checkEntered(p);
         IArena arena = ArenaRegistry.byWorld(e.getFrom());
         if (arena == null || p.getWorld() == arena.getArenaWorld()) return;
@@ -74,8 +81,8 @@ public class ConnectionListener implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!p.isOnline() || p.getWorld() != world || ArenaRegistry.byWorld(world) != entered) return;
             if (!isOutsider(entered, p)) return;
-            if (LobbyService.sendToLobby(p, com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent.Reason.LEFT_ARENA)) {
-                plugin.getMessages().send(p, "NotInThisArena");
+            if (LobbyService.sendToLobby(p, PlayerSendToLobbyEvent.Reason.LEFT_ARENA)) {
+                plugin.getMessages().send(p, Msg.NOT_IN_THIS_ARENA);
             }
         });
     }

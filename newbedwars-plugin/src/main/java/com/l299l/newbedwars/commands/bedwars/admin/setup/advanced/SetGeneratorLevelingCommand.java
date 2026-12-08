@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.advanced;
 
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
@@ -20,19 +22,12 @@ public class SetGeneratorLevelingCommand extends BwCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Set which generator leveling configuration this arena uses.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw setGeneratorLeveling <configId>";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw setGeneratorLeveling DefaultGenerators";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -44,14 +39,12 @@ public class SetGeneratorLevelingCommand extends BwCommand {
         GeneratorLeveling leveling = NewBedwars.plugin.getGeneratorLeveling().get(configId);
         if (leveling == null) {
             String available = String.join(", ", NewBedwars.plugin.getGeneratorLeveling().keySet());
-            msg.send(player, "GeneratorLevelingInvalid", Map.of(
-                    "/configId/", configId,
-                    "/available/", available));
+            msg.send(player, Msg.GENERATOR_LEVELING_INVALID, RenderContext.of(player).withText("configId", configId).withText("available", available));
             return;
         }
         arena.setGeneratorsLeveling(leveling);
         new ArenaDataJson(arena).save();
-        msg.send(player, "GeneratorLevelingSet", Map.of("/configId/", configId));
+        msg.send(player, Msg.GENERATOR_LEVELING_SET, RenderContext.of(player).withText("configId", configId));
     }
 
     @Override

@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.setup.basic;
 
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.GeneratorType;
 import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
@@ -8,7 +10,11 @@ import com.l299l.newbedwars.arena.setup.Setup;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.commands.bedwars.SubCommand;
 import com.l299l.newbedwars.gui.configuration.setup.guis.ArenaInfoGUI;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextOut;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.entity.Player;
 
 import java.util.List;
@@ -20,19 +26,12 @@ public class ArenaInfoCommand extends SubCommand {
     }
 
     @Override
-    public String getDescription() {
-        return "Shows the setup status of the arena being configured.";
-    }
-
-    @Override
     public String getSyntax() {
         return "/bw info [gui]";
     }
 
-    @Override
-    public String getExample() {
-        return "/bw info";
-    }
+
+
 
     @Override
     public void perform(Player player, String[] args, IArena arena) {
@@ -43,69 +42,74 @@ public class ArenaInfoCommand extends SubCommand {
 
         boolean isAdvanced = arena.getSetupMode() == Setup.ADVANCED_SETUP;
 
-        String line = ChatColor.AQUA + "=-=-=-=-=-=- " + ChatColor.WHITE + text(player, "Info-Header")
-                + ChatColor.AQUA + " =-=-=-=-=-=-";
+        Component line = Component.text("=-=-=-=-=-=- ", NamedTextColor.AQUA)
+                .append(text(player, Msg.INFO_HEADER).colorIfAbsent(NamedTextColor.WHITE))
+                .append(Component.text(" =-=-=-=-=-=-", NamedTextColor.AQUA));
         player.sendMessage(line);
 
-        player.sendMessage(field(player, "Info-Name") + arena.getArenaName());
-        player.sendMessage(field(player, "Info-SetupMode") + arena.getSetupMode());
-        player.sendMessage(field(player, "Info-WaitingTime") + arena.getWaitingTime() + "s");
-        player.sendMessage(field(player, "Info-MinPlayers") + arena.getMinPlayers());
-        player.sendMessage(field(player, "Info-MaxPerTeam") + arena.getMaxInTeam());
-        player.sendMessage(field(player, "Info-QuickVoidY") + ArenaInfo.value(player, arena.getQuickVoidY()));
-        player.sendMessage(field(player, "Info-WaitingSpawn") + ArenaInfo.loc(player, arena.getWaitingSpawn()));
-        player.sendMessage(field(player, "Info-WaitingPos1") + ArenaInfo.loc(player, arena.getWaitingPos1()));
-        player.sendMessage(field(player, "Info-WaitingPos2") + ArenaInfo.loc(player, arena.getWaitingPos2()));
+        player.sendMessage(field(player, Msg.INFO_NAME, Component.text(arena.getArenaName(), NamedTextColor.WHITE)));
+        player.sendMessage(field(player, Msg.INFO_SETUP_MODE, Component.text(String.valueOf(arena.getSetupMode()), NamedTextColor.WHITE)));
+        player.sendMessage(field(player, Msg.INFO_WAITING_TIME, ArenaInfo.seconds(player, arena.getWaitingTime())));
+        player.sendMessage(field(player, Msg.INFO_MIN_PLAYERS, Component.text(arena.getMinPlayers(), NamedTextColor.WHITE)));
+        player.sendMessage(field(player, Msg.INFO_MAX_PER_TEAM, Component.text(arena.getMaxInTeam(), NamedTextColor.WHITE)));
+        player.sendMessage(field(player, Msg.INFO_QUICK_VOID_Y, ArenaInfo.value(player, arena.getQuickVoidY())));
+        player.sendMessage(field(player, Msg.INFO_WAITING_SPAWN, ArenaInfo.loc(player, arena.getWaitingSpawn())));
+        player.sendMessage(field(player, Msg.INFO_WAITING_POS1, ArenaInfo.loc(player, arena.getWaitingPos1())));
+        player.sendMessage(field(player, Msg.INFO_WAITING_POS2, ArenaInfo.loc(player, arena.getWaitingPos2())));
 
-        player.sendMessage("");
+        player.sendMessage(Component.empty());
         var teams = arena.getTeams();
-        player.sendMessage(ChatColor.AQUA + text(player, "Info-Teams").replace("/count/", String.valueOf(teams.size())));
+        player.sendMessage(ArenaInfo.text(player, Msg.INFO_TEAMS, RenderContext.of(player).with("count", teams.size()))
+                .colorIfAbsent(NamedTextColor.AQUA));
         for (Team team : teams.values()) {
-            player.sendMessage(team.getColor() + "" + ChatColor.BOLD + team.getName()
-                    + ChatColor.RESET + ":");
+            player.sendMessage(Component.text(team.getName(), team.textColor(), TextDecoration.BOLD)
+                    .append(Component.text(":", NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)));
             for (ArenaInfo.TeamSetting setting : ArenaInfo.teamSettings(team)) {
-                String where = !setting.set() ? ""
-                        : setting.area() ? ArenaInfo.loc(player, setting.pos1()) + " → " + ArenaInfo.loc(player, setting.pos2())
+                Component where = !setting.set() ? Component.empty()
+                        : setting.area() ? ArenaInfo.loc(player, setting.pos1()).append(Component.text(" → ")).append(ArenaInfo.loc(player, setting.pos2()))
                         : ArenaInfo.loc(player, setting.pos1());
-                player.sendMessage("  " + ArenaInfo.tick(setting.set()) + " " + String.format("%-10s", setting.label(player)) + where);
+                player.sendMessage(Component.text("  ").append(ArenaInfo.tickText(player, setting.set())).append(Component.text(" "))
+                        .append(Component.text(String.format("%-10s", TextOut.plain(setting.labelText(player))))).append(where));
             }
         }
 
-        player.sendMessage("");
-        player.sendMessage(text(player, "Info-Generators")
-                .replace("/diamond/", String.valueOf(ArenaInfo.generatorCount(arena, GeneratorType.DIAMOND)))
-                .replace("/emerald/", String.valueOf(ArenaInfo.generatorCount(arena, GeneratorType.EMERALD))));
+        player.sendMessage(Component.empty());
+        player.sendMessage(ArenaInfo.text(player, Msg.INFO_GENERATORS, RenderContext.of(player)
+                .with("diamond", ArenaInfo.generatorCount(arena, GeneratorType.DIAMOND))
+                .with("emerald", ArenaInfo.generatorCount(arena, GeneratorType.EMERALD))));
 
         if (isAdvanced) {
-            player.sendMessage("");
-            player.sendMessage(ChatColor.AQUA + text(player, "Info-Advanced"));
+            player.sendMessage(Component.empty());
+            player.sendMessage(text(player, Msg.INFO_ADVANCED).colorIfAbsent(NamedTextColor.AQUA));
 
-            player.sendMessage("  " + ChatColor.GREEN + text(player, "Info-Gamerules") + ":");
+            player.sendMessage(Component.text("  ").append(text(player, Msg.INFO_GAMERULES).colorIfAbsent(NamedTextColor.GREEN))
+                    .append(Component.text(":", NamedTextColor.GREEN)));
             ArenaInfo.gamerules(arena.getGamerules()).forEach((name, value) ->
-                    player.sendMessage("    " + name + ": " + ArenaInfo.bool(player, value)));
+                    player.sendMessage(Component.text("    ").append(ArenaInfo.ruleLabel(player, name)).append(Component.text(": "))
+                            .append(ArenaInfo.bool(player, value))));
 
-            player.sendMessage("  " + field(player, "Info-ResourcePack") + ArenaInfo.value(player, arena.getResourcePackUrl()));
-            player.sendMessage("  " + field(player, "Info-ShopGui") + ArenaInfo.value(player, arena.getShopGuiId()));
-            player.sendMessage("  " + field(player, "Info-UpgradeGui") + ArenaInfo.value(player, arena.getUpgradeGuiId()));
+            player.sendMessage(Component.text("  ").append(field(player, Msg.INFO_RESOURCE_PACK, ArenaInfo.value(player, arena.getResourcePackUrl()))));
+            player.sendMessage(Component.text("  ").append(field(player, Msg.INFO_SHOP_GUI, ArenaInfo.value(player, arena.getShopGuiId()))));
+            player.sendMessage(Component.text("  ").append(field(player, Msg.INFO_UPGRADE_GUI, ArenaInfo.value(player, arena.getUpgradeGuiId()))));
 
             GeneratorLeveling leveling = arena.getGeneratorsLeveling();
-            player.sendMessage("  " + field(player, "Info-GeneratorLeveling")
-                    + ArenaInfo.value(player, leveling != null ? leveling.getId() : null));
+            player.sendMessage(Component.text("  ").append(field(player, Msg.INFO_GENERATOR_LEVELING,
+                    ArenaInfo.value(player, leveling != null ? leveling.getId() : null))));
         }
 
-        player.sendMessage("");
-        player.sendMessage(text(player, arena.canBeEnabled() ? "Info-Ready" : "Info-NotReady")
-                .replace("/arena/", arena.getArenaName()));
+        player.sendMessage(Component.empty());
+        player.sendMessage(ArenaInfo.text(player, arena.canBeEnabled() ? Msg.INFO_READY : Msg.INFO_NOT_READY,
+                RenderContext.of(player).withText("arena", arena.getArenaName())));
 
         player.sendMessage(line);
     }
 
-    private static String text(Player player, String key) {
+    private static Component text(Player player, MessageKey key) {
         return ArenaInfo.text(player, key);
     }
 
-    private static String field(Player player, String key) {
-        return ChatColor.GREEN + text(player, key) + ": " + ChatColor.WHITE;
+    private static Component field(Player player, MessageKey key, Component value) {
+        return text(player, key).colorIfAbsent(NamedTextColor.GREEN).append(Component.text(": ", NamedTextColor.GREEN)).append(value);
     }
 
     @Override

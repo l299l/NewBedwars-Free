@@ -2,8 +2,13 @@ package com.l299l.newbedwars.config.properties;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 final class PropertiesSnapshot {
     private final Map<Field, Object> values = new HashMap<>();
@@ -30,10 +35,10 @@ final class PropertiesSnapshot {
     }
 
     private static Object copy(Object value) {
-        if (value instanceof java.util.LinkedHashMap) return new java.util.LinkedHashMap<>((Map<?, ?>) value);
+        if (value instanceof LinkedHashMap) return new LinkedHashMap<>((Map<?, ?>) value);
         if (value instanceof HashMap) return new HashMap<>((Map<?, ?>) value);
-        if (value instanceof java.util.ArrayList) return new java.util.ArrayList<>((java.util.List<?>) value);
-        if (value instanceof java.util.HashSet) return new java.util.HashSet<>((java.util.Set<?>) value);
+        if (value instanceof ArrayList) return new ArrayList<>((List<?>) value);
+        if (value instanceof HashSet) return new HashSet<>((Set<?>) value);
         return value;
     }
 

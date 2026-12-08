@@ -1,12 +1,17 @@
 package com.l299l.newbedwars.arena.setup;
 
-import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.arena.generators.Generator;
 import com.l299l.newbedwars.arena.generators.GeneratorType;
 import com.l299l.newbedwars.arena.team.Team;
-import org.bukkit.ChatColor;
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.text.RenderContext;
+import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.text.TextRenderer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -20,34 +25,34 @@ public final class ArenaInfo {
     private ArenaInfo() {
     }
 
-    public record TeamSetting(String labelKey, Material icon, boolean area, boolean set, Location pos1, Location pos2) {
-        public String label(Player viewer) {
+    public record TeamSetting(MessageKey labelKey, Material icon, boolean area, boolean set, Location pos1, Location pos2) {
+        public Component labelText(Player viewer) {
             return text(viewer, labelKey);
         }
 
-        static TeamSetting point(String label, Material icon, boolean set, Location pos) {
+        static TeamSetting point(MessageKey label, Material icon, boolean set, Location pos) {
             return new TeamSetting(label, icon, false, set, pos, null);
         }
 
-        static TeamSetting area(String label, Material icon, boolean set, Location pos1, Location pos2) {
+        static TeamSetting area(MessageKey label, Material icon, boolean set, Location pos1, Location pos2) {
             return new TeamSetting(label, icon, true, set, pos1, pos2);
         }
     }
 
     public static List<TeamSetting> teamSettings(Team team) {
         List<TeamSetting> list = new ArrayList<>();
-        list.add(TeamSetting.point("Info-Bed", Material.RED_BED, team.isBedSet(),
+        list.add(TeamSetting.point(Msg.INFO_BED, Material.RED_BED, team.isBedSet(),
                 team.isBedSet() ? team.getTeamBed().getLocation() : null));
-        list.add(TeamSetting.point("Info-Spawn", Material.BEDROCK, team.isSpawnSet(), team.getTeamSpawn()));
-        list.add(TeamSetting.point("Info-Shop", Material.CHEST, team.isShopSet(),
+        list.add(TeamSetting.point(Msg.INFO_SPAWN, Material.BEDROCK, team.isSpawnSet(), team.getTeamSpawn()));
+        list.add(TeamSetting.point(Msg.INFO_SHOP, Material.CHEST, team.isShopSet(),
                 team.isShopSet() ? team.getTeamShop().getLocation() : null));
-        list.add(TeamSetting.point("Info-Upgrades", Material.ANVIL, team.isUpgradesSet(),
+        list.add(TeamSetting.point(Msg.INFO_UPGRADES, Material.ANVIL, team.isUpgradesSet(),
                 team.isUpgradesSet() ? team.getTeamUpgrades().getLocation() : null));
-        list.add(TeamSetting.point("Info-Generator", Material.DROPPER, team.isGeneratorSet(),
+        list.add(TeamSetting.point(Msg.INFO_GENERATOR, Material.DROPPER, team.isGeneratorSet(),
                 team.isGeneratorSet() ? team.getGenerator().getLocation() : null));
-        list.add(TeamSetting.area("Info-BuildProt", Material.RED_CONCRETE, team.isBuildProtAreaPosSet(),
+        list.add(TeamSetting.area(Msg.INFO_BUILD_PROT, Material.RED_CONCRETE, team.isBuildProtAreaPosSet(),
                 team.getTeamBuildProtAreaPos1(), team.getTeamBuildProtAreaPos2()));
-        list.add(TeamSetting.area("Info-BaseArea", Material.RED_STAINED_GLASS, team.isBasePosSet(),
+        list.add(TeamSetting.area(Msg.INFO_BASE_AREA, Material.RED_STAINED_GLASS, team.isBasePosSet(),
                 team.getTeamBasePos1(), team.getTeamBasePos2()));
         return list;
     }
@@ -71,6 +76,7 @@ public final class ArenaInfo {
         map.put("TeamSelectionPartyLeader", g.TeamSelectionPartyLeader);
         map.put("AllowSpectatingOtherTeams", g.AllowSpectatingOtherTeams);
         map.put("TeamChatByDefault", g.TeamChatByDefault);
+        map.put("PreventVoidDrops", g.PreventVoidDrops);
         return map;
     }
 
@@ -82,29 +88,50 @@ public final class ArenaInfo {
         return count;
     }
 
-    public static String text(Player viewer, String key) {
-        return NewBedwars.plugin.getMessages().getMsg(viewer, key);
+    public static Component text(Player viewer, MessageKey key) {
+        return TextRenderer.render(key, RenderContext.of(viewer));
     }
 
-    private static String notSet(Player viewer) {
-        return ChatColor.RED + text(viewer, "Info-NotSet");
+    public static Component text(Player viewer, MessageKey key, RenderContext ctx) {
+        return TextRenderer.render(key, ctx);
     }
 
-    public static String loc(Player viewer, Location loc) {
+    public static Component text(Player viewer, String key) {
+        return text(viewer, new MessageKey(key));
+    }
+
+    public static Component notSet(Player viewer) {
+        return text(viewer, Msg.INFO_NOT_SET).colorIfAbsent(NamedTextColor.RED);
+    }
+
+    public static Component loc(Player viewer, Location loc) {
         if (loc == null) return notSet(viewer);
-        return ChatColor.WHITE + String.valueOf(loc.getBlockX()) + " " + loc.getBlockY() + " " + loc.getBlockZ();
+        return Component.text(loc.getBlockX() + " " + loc.getBlockY() + " " + loc.getBlockZ(), NamedTextColor.WHITE);
+    }
+
+    public static Component tickText(Player viewer, boolean set) {
+        return text(viewer, set ? Msg.INFO_TICK : Msg.INFO_CROSS).colorIfAbsent(set ? NamedTextColor.GREEN : NamedTextColor.RED);
     }
 
     public static String tick(boolean set) {
-        return set ? ChatColor.GREEN + "✔" : ChatColor.RED + "✘";
+        return TextOut.legacy(tickText(null, set));
     }
 
-    public static String bool(Player viewer, Boolean value) {
+    public static Component bool(Player viewer, Boolean value) {
         if (value == null) return notSet(viewer);
-        return value ? ChatColor.GREEN + "true" : ChatColor.RED + "false";
+        return text(viewer, value ? Msg.INFO_TRUE : Msg.INFO_FALSE).colorIfAbsent(value ? NamedTextColor.GREEN : NamedTextColor.RED);
     }
 
-    public static String value(Player viewer, Object value) {
-        return value != null ? ChatColor.WHITE + String.valueOf(value) : notSet(viewer);
+    public static Component value(Player viewer, Object value) {
+        return value != null ? Component.text(String.valueOf(value), NamedTextColor.WHITE) : notSet(viewer);
+    }
+
+    public static Component seconds(Player viewer, int seconds) {
+        return Component.text(seconds + TextOut.plain(text(viewer, Msg.UNIT_SECONDS_SHORT)), NamedTextColor.WHITE);
+    }
+
+    public static Component ruleLabel(Player viewer, String rule) {
+        Component label = text(viewer, "Info-Rule-" + rule);
+        return TextOut.plain(label).isEmpty() ? Component.text(rule) : label;
     }
 }

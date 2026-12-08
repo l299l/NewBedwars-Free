@@ -1,15 +1,17 @@
 package com.l299l.newbedwars.gui.configuration.game.guis.spectator;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.gui.BasicGUI;
+import com.l299l.newbedwars.gui.GuiText;
+import net.kyori.adventure.text.Component;
 import com.l299l.newbedwars.gui.GUIManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Arrays;
 import java.util.List;
 
 public class SpectatorPlayersGUI extends BasicGUI {
@@ -20,7 +22,7 @@ public class SpectatorPlayersGUI extends BasicGUI {
         super(guiManager, player);
         this.arena = arena;
         int rows = Math.max(1, (int) Math.ceil(countAlivePlayers() / 9.0));
-        inv = Bukkit.createInventory(this, rows * 9, getMsg().getMsg(player, "SpectatorPlayersGuiName"));
+        inv = Bukkit.createInventory(this, rows * 9, title(Msg.SPECTATOR_PLAYERS_GUI_NAME));
         init();
     }
 
@@ -43,14 +45,13 @@ public class SpectatorPlayersGUI extends BasicGUI {
     }
 
     private void init() {
-        String lore = getMsg().getMsg(getPlayer(), "SpectatorPlayerLore");
-        List<String> loreList = Arrays.stream(lore.split("\n")).toList();
+        List<Component> loreList = GuiText.loreFromKey(getPlayer(), Msg.SPECTATOR_PLAYER_LORE);
         int slot = 0;
         for (Team team : arena.getTeams().values()) {
             if (!visible(team)) continue;
             for (Player target : team.getPlayers()) {
                 if (slot >= inv.getSize()) break;
-                String displayName = team.getColor() + target.getName();
+                Component displayName = GuiText.text(target.getName(), team.textColor());
                 inv.setItem(slot++, getGuiManager().getPlayerHead(target.getName(), displayName, loreList));
             }
         }
