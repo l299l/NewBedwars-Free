@@ -1,0 +1,3403 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Bedwars plugin for Paper 1.21.4 to 26.x (Paper only, Java 21), with an optional web admin panel.">
+      
+      
+      
+        <link rel="canonical" href="https://l299l.github.io/NewBedwars-Free/configuration/">
+      
+      
+        <link rel="prev" href="../faq/">
+      
+      
+        <link rel="next" href="../commands/">
+      
+      
+      <link rel="icon" href="../assets/logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.5.39">
+    
+    
+      
+        <title>Configuration - NewBedwars</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.8c3ca2c6.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.06af60db.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#configuration" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="NewBedwars" class="md-header__button md-logo" aria-label="NewBedwars" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 7h-8v7H3V5H1v15h2v-3h18v3h2v-9a4 4 0 0 0-4-4M7 13a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            NewBedwars
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Configuration
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      <label class="md-header__button md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+      </label>
+      <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/l299l/NewBedwars-Free" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    l299l/NewBedwars-Free
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="NewBedwars" class="md-nav__button md-logo" aria-label="NewBedwars" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 7h-8v7H3V5H1v15h2v-3h18v3h2v-9a4 4 0 0 0-4-4M7 13a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3"/></svg>
+
+    </a>
+    NewBedwars
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/l299l/NewBedwars-Free" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.6.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc.--><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8M97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    l299l/NewBedwars-Free
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Home
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Getting started
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            Getting started
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Installation
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arena-setup/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Arena setup
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shop-and-upgrades/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Shop and upgrades
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../game-modes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Game modes and phases
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../faq/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    FAQ
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Reference
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            Reference
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  <span class="md-ellipsis">
+    Configuration
+  </span>
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  <span class="md-ellipsis">
+    Configuration
+  </span>
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#general" class="md-nav__link">
+    <span class="md-ellipsis">
+      General
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#languages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Languages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#text-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      Text formats
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arena-defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      Arena defaults
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-gamerules" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default gamerules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arena-defaults_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Arena defaults
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-gamerules_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default gamerules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arena-defaults_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      Arena defaults
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-gamerules_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default gamerules
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Default gamerules">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#message-channels" class="md-nav__link">
+    <span class="md-ellipsis">
+      Message channels
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#placeholders-and-colors-in-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Placeholders and colors in messages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arena-defaults_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Arena defaults
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-gamerules_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default gamerules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gameplay" class="md-nav__link">
+    <span class="md-ellipsis">
+      Gameplay
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#chat-and-tab-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      Chat and tab list
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Chat and tab list">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#blocked-commands-and-private-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Blocked commands and private messages
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chat" class="md-nav__link">
+    <span class="md-ellipsis">
+      Chat
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-tab-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      Custom tab list
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scoreboards-and-boss-bars" class="md-nav__link">
+    <span class="md-ellipsis">
+      Scoreboards and boss bars
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scoreboards and boss bars">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scoreboard-placeholders" class="md-nav__link">
+    <span class="md-ellipsis">
+      Scoreboard placeholders
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#boss-bar-placeholders" class="md-nav__link">
+    <span class="md-ellipsis">
+      Boss bar placeholders
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#animations" class="md-nav__link">
+    <span class="md-ellipsis">
+      Animations
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#team-names-and-colors" class="md-nav__link">
+    <span class="md-ellipsis">
+      Team names and colors
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#permissions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Permissions
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#game-modes-and-phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      Game modes and phases
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#map-voting" class="md-nav__link">
+    <span class="md-ellipsis">
+      Map voting
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#team-selector" class="md-nav__link">
+    <span class="md-ellipsis">
+      Team selector
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#maps-and-backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      Maps and backups
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#automatic-arena-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      Automatic arena setup
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#join-npcs" class="md-nav__link">
+    <span class="md-ellipsis">
+      Join NPCs
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Storage
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#leaderboards" class="md-nav__link">
+    <span class="md-ellipsis">
+      Leaderboards
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      Updates
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      Network mode
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Commands and permissions
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../placeholders/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Placeholders
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../storage/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Storage
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../balance-simulator/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Balance simulator
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Network and panel
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            Network and panel
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Network mode
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../panel/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Web panel
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  <span class="md-ellipsis">
+    Developers
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            Developers
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_1" id="__nav_5_1_label" tabindex="0">
+            
+  
+  <span class="md-ellipsis">
+    Addon API
+  </span>
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_1">
+            <span class="md-nav__icon md-icon"></span>
+            Addon API
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Getting started
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/data-and-events/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Reading data and events
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/registering/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Registering content
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/arenas/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Arenas
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/players/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Players
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/text/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Texts
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/display/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Display
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/shop-and-modes/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Shop editor and game modes
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/example/" class="md-nav__link">
+        
+  
+  <span class="md-ellipsis">
+    Full example
+  </span>
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#general" class="md-nav__link">
+    <span class="md-ellipsis">
+      General
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#languages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Languages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#text-formats" class="md-nav__link">
+    <span class="md-ellipsis">
+      Text formats
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arena-defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      Arena defaults
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-gamerules" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default gamerules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arena-defaults_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Arena defaults
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-gamerules_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default gamerules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arena-defaults_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      Arena defaults
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-gamerules_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default gamerules
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Default gamerules">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#message-channels" class="md-nav__link">
+    <span class="md-ellipsis">
+      Message channels
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#placeholders-and-colors-in-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Placeholders and colors in messages
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#arena-defaults_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Arena defaults
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#default-gamerules_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      Default gamerules
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#gameplay" class="md-nav__link">
+    <span class="md-ellipsis">
+      Gameplay
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#chat-and-tab-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      Chat and tab list
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Chat and tab list">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#blocked-commands-and-private-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      Blocked commands and private messages
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#chat" class="md-nav__link">
+    <span class="md-ellipsis">
+      Chat
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#custom-tab-list" class="md-nav__link">
+    <span class="md-ellipsis">
+      Custom tab list
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#scoreboards-and-boss-bars" class="md-nav__link">
+    <span class="md-ellipsis">
+      Scoreboards and boss bars
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Scoreboards and boss bars">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scoreboard-placeholders" class="md-nav__link">
+    <span class="md-ellipsis">
+      Scoreboard placeholders
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#boss-bar-placeholders" class="md-nav__link">
+    <span class="md-ellipsis">
+      Boss bar placeholders
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#animations" class="md-nav__link">
+    <span class="md-ellipsis">
+      Animations
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#team-names-and-colors" class="md-nav__link">
+    <span class="md-ellipsis">
+      Team names and colors
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#permissions" class="md-nav__link">
+    <span class="md-ellipsis">
+      Permissions
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#game-modes-and-phases" class="md-nav__link">
+    <span class="md-ellipsis">
+      Game modes and phases
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#map-voting" class="md-nav__link">
+    <span class="md-ellipsis">
+      Map voting
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#team-selector" class="md-nav__link">
+    <span class="md-ellipsis">
+      Team selector
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#maps-and-backups" class="md-nav__link">
+    <span class="md-ellipsis">
+      Maps and backups
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#automatic-arena-setup" class="md-nav__link">
+    <span class="md-ellipsis">
+      Automatic arena setup
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#join-npcs" class="md-nav__link">
+    <span class="md-ellipsis">
+      Join NPCs
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage" class="md-nav__link">
+    <span class="md-ellipsis">
+      Storage
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#leaderboards" class="md-nav__link">
+    <span class="md-ellipsis">
+      Leaderboards
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#updates" class="md-nav__link">
+    <span class="md-ellipsis">
+      Updates
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#network-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      Network mode
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  
+    <a href="https://github.com/l299l/NewBedwars-Free/edit/dev/docs/configuration.md" title="Edit this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h1>
+<p>All main settings are in <code>plugins/NewBedwars/config.yml</code>. Every setting also has a short comment in the file itself. After a change, restart the server or run <code>/bw reload</code> (this stops running games).</p>
+<p>When you update NewBedwars, new settings are added to your <code>config.yml</code> with their default values; your own values are kept.</p>
+<p>Other files are explained elsewhere: game modes and phases (<code>modes.yml</code>) in <a href="../game-modes/">Game modes and phases</a>, shop items, menus, upgrade prices and generators in <a href="../shop-and-upgrades/">Shop and upgrades</a>, storage in <a href="../storage/">Storage</a>, network mode in <a href="../network/">Network mode</a>.</p>
+<h2 id="general">General<a class="headerlink" href="#general" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ServerName</code></td>
+<td><code>"&amp;6&amp;lExample&amp;f&amp;lServer.com"</code></td>
+<td>Shown on scoreboards and boss bars (placeholders <code>/servername/</code> and <code>/server_name/</code>)</td>
+</tr>
+<tr>
+<td><code>DefaultLanguage</code></td>
+<td><code>en</code></td>
+<td>Language for new players and the console: the code of a language file in the <code>language</code> folder (<code>en</code>, <code>pl</code>, <code>de</code>, <code>es</code>, <code>fr</code>, <code>ru</code> or your own, see <a href="#languages">Languages</a>)</td>
+</tr>
+<tr>
+<td><code>TimeFormat</code></td>
+<td><code>DEFAULT</code></td>
+<td>How times are shown on scoreboards, tab lists and in placeholders: <code>DEFAULT</code> = <code>5m 0s</code> / <code>45s</code>, <code>CLOCK</code> = <code>05:00</code> / <code>00:45</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="languages">Languages<a class="headerlink" href="#languages" title="Permanent link">&para;</a></h2>
+<p>Every file in <code>plugins/NewBedwars/language/</code> is a language. <code>en</code>, <code>pl</code>, <code>de</code>, <code>es</code>, <code>fr</code> and <code>ru</code> ship with the plugin; the German, Spanish, French and Russian texts are AI translations and may contain mistakes, so correct them in the files if you notice any. To add a language, copy <code>en.yml</code> to a new name (for example <code>it.yml</code>), set <code>LanguageName</code> in it (the name shown in <code>/bw lang</code>) and translate the texts. The file name is the language code. Texts missing from your file are taken from English.</p>
+<p>Players change their own language with <code>/bw lang</code>. With <code>Language.UseClientLocale: true</code> (default <code>false</code>) a player who has not picked a language yet gets the language of their Minecraft client (<code>de_de</code> gives <code>de</code>) when a file for it exists, otherwise <code>DefaultLanguage</code>.</p>
+<p>When a new version adds texts, they are added to your language files on start: translated if NewBedwars ships a translation, otherwise in English so you can translate them. Texts you changed are kept.</p>
+<p><code>scoreboards.yml</code>, <code>bossBars.yml</code> and <code>tablists.yml</code> are not language files, but their texts can show a language text with <code>{lang:Key}</code> (or <code>/lang:Key/</code>): <code>{lang:ScoreboardLineMap}</code> shows <code>ScoreboardLineMap</code> in the language of the player looking at it (boss bars with a language text are shown per player). The defaults of new installs use this. Servers that already have these files keep their own texts.</p>
+<h2 id="text-formats">Text formats<a class="headerlink" href="#text-formats" title="Permanent link">&para;</a></h2>
+<p>Every text you can edit (language files, <code>scoreboards.yml</code>, <code>bossBars.yml</code>, <code>tablists.yml</code>, <code>animations.yml</code>, <code>teams.yml</code>, shop and menu names and lore, hologram texts, NPC names) accepts the same formats, and you can mix them in one line:</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;</code> colour codes</td>
+<td><code>&amp;6&amp;lBedWars</code></td>
+</tr>
+<tr>
+<td>Hex colours</td>
+<td><code>&amp;#FFAA00</code>, <code>&amp;x&amp;F&amp;F&amp;A&amp;A&amp;0&amp;0</code> or <code>{#FFAA00}</code></td>
+</tr>
+<tr>
+<td>MiniMessage tags</td>
+<td><code>&lt;gold&gt;&lt;bold&gt;BedWarsges, announcements and menu texts in the language files can use its placeholders. Which player a placeholder such as</code>%luckperms_prefix%` describes depends on the message:</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Player</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arena and team chat</td>
+<td>The sender</td>
+</tr>
+<tr>
+<td>A player joining or leaving the server or an arena</td>
+<td>That player</td>
+</tr>
+<tr>
+<td>Death messages</td>
+<td>The victim</td>
+</tr>
+<tr>
+<td>Other messages about one player (breaking a bed, map votes, parties, admin actions, stats, trap alarm and so on)</td>
+<td>That player</td>
+</tr>
+<tr>
+<td>Everything else, including menus</td>
+<td>The player reading it</td>
+</tr>
+<tr>
+<td>Console messages and texts above NPCs and mobs</td>
+<td>Nobody; the placeholder stays as text</td>
+</tr>
+</tbody>
+</table>
+<p>If the player a message is about is not online, or an admin action comes from the console or the web panel, their placeholders are left empty.</p>
+<p>To choose the player yourself, put a target in front of the placeholder name. This only works in the language files:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Player</th>
+<th>Works in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%viewer:luckperms_prefix%</code></td>
+<td>The player reading the message</td>
+<td>Any message shown to a player</td>
+</tr>
+<tr>
+<td><code>%victim:luckperms_prefix%</code></td>
+<td>The player who died</td>
+<td>Death messages (<code>PlayerDeath</code>, <code>PlayerDeathByVoid</code>, <code>PlayerDeathByDragon</code>)</td>
+</tr>
+<tr>
+<td><code>%killer:luckperms_prefix%</code></td>
+<td>The killer; empty when no player killed the victim</td>
+<td>Death messages</td>
+</tr>
+</tbody>
+</table>
+<p>Elsewhere <code>%victim:...%</code> and <code>%killer:...%</code> stay as text.</p>
+<p>Rank prefixes in chat and death messages:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">ArenaChatFormat</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;7[&amp;fARENA&amp;7]</span><span class="nv"> </span><span class="s">%luckperms_prefix%/player/</span><span class="nv"> </span><span class="s">&amp;8»</span><span class="nv"> </span><span class="s">&amp;f/message/"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">TeamChatFormat</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;7[&amp;fTEAM&amp;7]</span><span class="nv"> </span><span class="s">%luckperms_prefix%/player/</span><span class="nv"> </span><span class="s">&amp;8»</span><span class="nv"> </span><span class="s">&amp;f/message/"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">PlayerDeath</span><span class="p">:</span><span class="w"> </span><span class="s">"%victim:luckperms_prefix%&amp;a/player/</span><span class="nv"> </span><span class="s">&amp;fhas</span><span class="nv"> </span><span class="s">been</span><span class="nv"> </span><span class="s">killed</span><span class="nv"> </span><span class="s">by</span><span class="nv"> </span><span class="s">%killer:luckperms_prefix%&amp;a/killer/&amp;f!"</span>
+</code></pre></div>
+<p><code>/team/</code> in <code>ArenaChatFormat</code> is the sender's coloured team name, empty without a team (in the waiting lobby or as a spectator). <code>WaitingChatFormat</code> is used instead of <code>ArenaChatFormat</code> while the arena is waiting or counting down; it is empty by default, which means <code>ArenaChatFormat</code> is used. It takes the same placeholders.</p>
+<p>Placeholders are filled in before names and chat messages are inserted, so a player who types a placeholder in chat only sends that text. Each reader sees chat formatted with the formats of their own language (a player with German selected sees the German <code>ArenaChatFormat</code>). Lobby chat is not formatted by NewBedwars unless you turn on <code>LobbyChat.Enabled</code> (see <a href="#chat">Chat</a>); otherwise your chat plugin controls it.</p>
+<h2 id="arena-defaults">Arena defaults<a class="headerlink" href="#arena-defaults" title="Permanent link">&para;</a></h2>
+<p>Used for <strong>new</strong> arenas. Every arena can change them in setup mode.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DefaultMinPlayers</code></td>
+<td><code>4</code></td>
+<td>Players needed to start the countdown</td>
+</tr>
+<tr>
+<td><code>DefaultMaxInTeam</code></td>
+<td><code>4</code></td>
+<td>Players per team</td>
+</tr>
+<tr>
+<td><code>DefaultWaitingTime</code></td>
+<td><code>20</code></td>
+<td>Seconds of countdown in the waiting lobby</td>
+</tr>
+<tr>
+<td><code>DefaultRespawnTime</code></td>
+<td><code>5</code></td>
+<td>Seconds a dead player waits before respawning</td>
+</tr>
+<tr>
+<td><code>DefaultTeamShopGui</code></td>
+<td><code>exampleShop</code></td>
+<td>Shop menu (<code>GuiId</code> of a file in <code>data/guis/</code>)</td>
+</tr>
+<tr>
+<td><code>DefaultTeamUpgradeGui</code></td>
+<td><code>exampleUpgrade</code></td>
+<td>Upgrade menu</td>
+</tr>
+<tr>
+<td><code>DefaultGeneratorConfig</code></td>
+<td><code>Squads</code></td>
+<td>Generator preset (<code>ConfigurationId</code> of a file in <code>generators/</code>), see <a href="../game-modes/">game modes</a></td>
+</tr>
+<tr>
+<td><code>DefaultGamePhase</code></td>
+<td><code>Squads</code></td>
+<td>ID of a phase list from <code>GamePhases</code> in <code>modes.yml</code>, see <a href="../game-modes/#game-phases">game phases</a></td>
+</tr>
+</tbody>
+</table>
+<p>New installs default to Squads. Existing servers keep their own values (<code>DefaultGenerators</code> and <code>Default</code> were the defaults before 2.8-beta and are deprecated, but still work), and arenas keep the generator preset and phase list saved in them.</p>
+<h2 id="default-gamerules">Default gamerules<a class="headerlink" href="#default-gamerules" title="Permanent link">&para;</a></h2>
+<p><code>DefaultGamerules</code> applies to all arenas unless an arena overrides a rule with <code>/bw gamerule &lt;name&gt;nouncements and menu texts in the language files can use its placeholders. Which player a placeholder such as</code>%luckperms_prefix%` describes depends on the message:</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Player</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arena and team chat</td>
+<td>The sender</td>
+</tr>
+<tr>
+<td>A player joining or leaving the server or an arena</td>
+<td>That player</td>
+</tr>
+<tr>
+<td>Death messages</td>
+<td>The victim</td>
+</tr>
+<tr>
+<td>Other messages about one player (breaking a bed, map votes, parties, admin actions, stats, trap alarm and so on)</td>
+<td>That player</td>
+</tr>
+<tr>
+<td>Everything else, including menus</td>
+<td>The player reading it</td>
+</tr>
+<tr>
+<td>Console messages and texts above NPCs and mobs</td>
+<td>Nobody; the placeholder stays as text</td>
+</tr>
+</tbody>
+</table>
+<p>If the player a message is about is not online, or an admin action comes from the console or the web panel, their placeholders are left empty.</p>
+<p>To choose the player yourself, put a target in front of the placeholder name. This only works in the language files:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Player</th>
+<th>Works in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%viewer:luckperms_prefix%</code></td>
+<td>The player reading the message</td>
+<td>Any message shown to a player</td>
+</tr>
+<tr>
+<td><code>%victim:luckperms_prefix%</code></td>
+<td>The player who died</td>
+<td>Death messages (<code>PlayerDeath</code>, <code>PlayerDeathByVoid</code>, <code>PlayerDeathByDragon</code>)</td>
+</tr>
+<tr>
+<td><code>%killer:luckperms_prefix%</code></td>
+<td>The killer; empty when no player killed the victim</td>
+<td>Death messages</td>
+</tr>
+</tbody>
+</table>
+<p>Elsewhere <code>%victim:...%</code> and <code>%killer:...%</code> stay as text.</p>
+<p>Rank prefixes in chat and death messages:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">ArenaChatFormat</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;7[&amp;fARENA&amp;7]</span><span class="nv"> </span><span class="s">%luckperms_prefix%/player/</span><span class="nv"> </span><span class="s">&amp;8»</span><span class="nv"> </span><span class="s">&amp;f/message/"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">TeamChatFormat</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;7[&amp;fTEAM&amp;7]</span><span class="nv"> </span><span class="s">%luckperms_prefix%/player/</span><span class="nv"> </span><span class="s">&amp;8»</span><span class="nv"> </span><span class="s">&amp;f/message/"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">PlayerDeath</span><span class="p">:</span><span class="w"> </span><span class="s">"%victim:luckperms_prefix%&amp;a/player/</span><span class="nv"> </span><span class="s">&amp;fhas</span><span class="nv"> </span><span class="s">been</span><span class="nv"> </span><span class="s">killed</span><span class="nv"> </span><span class="s">by</span><span class="nv"> </span><span class="s">%killer:luckperms_prefix%&amp;a/killer/&amp;f!"</span>
+</code></pre></div>
+<p><code>/team/</code> in <code>ArenaChatFormat</code> is the sender's coloured team name, empty without a team (in the waiting lobby or as a spectator). <code>WaitingChatFormat</code> is used instead of <code>ArenaChatFormat</code> while the arena is waiting or counting down; it is empty by default, which means <code>ArenaChatFormat</code> is used. It takes the same placeholders.</p>
+<p>Placeholders are filled in before names and chat messages are inserted, so a player who types a placeholder in chat only sends that text. Each reader sees chat formatted with the formats of their own language (a player with German selected sees the German <code>ArenaChatFormat</code>). Lobby chat is not formatted by NewBedwars unless you turn on <code>LobbyChat.Enabled</code> (see <a href="#chat">Chat</a>); otherwise your chat plugin controls it.</p>
+<h2 id="arena-defaults_1">Arena defaults<a class="headerlink" href="#arena-defaults_1" title="Permanent link">&para;</a></h2>
+<p>Used for <strong>new</strong> arenas. Every arena can change them in setup mode.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DefaultMinPlayers</code></td>
+<td><code>4</code></td>
+<td>Players needed to start the countdown</td>
+</tr>
+<tr>
+<td><code>DefaultMaxInTeam</code></td>
+<td><code>4</code></td>
+<td>Players per team</td>
+</tr>
+<tr>
+<td><code>DefaultWaitingTime</code></td>
+<td><code>20</code></td>
+<td>Seconds of countdown in the waiting lobby</td>
+</tr>
+<tr>
+<td><code>DefaultRespawnTime</code></td>
+<td><code>5</code></td>
+<td>Seconds a dead player waits before respawning</td>
+</tr>
+<tr>
+<td><code>DefaultTeamShopGui</code></td>
+<td><code>exampleShop</code></td>
+<td>Shop menu (<code>GuiId</code> of a file in <code>data/guis/</code>)</td>
+</tr>
+<tr>
+<td><code>DefaultTeamUpgradeGui</code></td>
+<td><code>exampleUpgrade</code></td>
+<td>Upgrade menu</td>
+</tr>
+<tr>
+<td><code>DefaultGeneratorConfig</code></td>
+<td><code>Squads</code></td>
+<td>Generator preset (<code>ConfigurationId</code> of a file in <code>generators/</code>), see <a href="../game-modes/">game modes</a></td>
+</tr>
+<tr>
+<td><code>DefaultGamePhase</code></td>
+<td><code>Squads</code></td>
+<td>ID of a phase list from <code>GamePhases</code> in <code>modes.yml</code>, see <a href="../game-modes/#game-phases">game phases</a></td>
+</tr>
+</tbody>
+</table>
+<p>New installs default to Squads. Existing servers keep their own values (<code>DefaultGenerators</code> and <code>Default</code> were the defaults before 2.8-beta and are deprecated, but still work), and arenas keep the generator preset and phase list saved in them.</p>
+<h2 id="default-gamerules_1">Default gamerules<a class="headerlink" href="#default-gamerules_1" title="Permanent link">&para;</a></h2>
+<p><code>DefaultGamerules</code> applies to all arenas unless an arena overrides a rule with <code>/bw gamerule &lt;name&gt;</code>, <code>&lt;gradient:#FF5555:#5555FF&gt;texte files can use its placeholders. Which player a placeholder such as</code>%luckperms_prefix%` describes depends on the message:</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Player</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arena and team chat</td>
+<td>The sender</td>
+</tr>
+<tr>
+<td>A player joining or leaving the server or an arena</td>
+<td>That player</td>
+</tr>
+<tr>
+<td>Death messages</td>
+<td>The victim</td>
+</tr>
+<tr>
+<td>Other messages about one player (breaking a bed, map votes, parties, admin actions, stats, trap alarm and so on)</td>
+<td>That player</td>
+</tr>
+<tr>
+<td>Everything else, including menus</td>
+<td>The player reading it</td>
+</tr>
+<tr>
+<td>Console messages and texts above NPCs and mobs</td>
+<td>Nobody; the placeholder stays as text</td>
+</tr>
+</tbody>
+</table>
+<p>If the player a message is about is not online, or an admin action comes from the console or the web panel, their placeholders are left empty.</p>
+<p>To choose the player yourself, put a target in front of the placeholder name. This only works in the language files:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Player</th>
+<th>Works in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%viewer:luckperms_prefix%</code></td>
+<td>The player reading the message</td>
+<td>Any message shown to a player</td>
+</tr>
+<tr>
+<td><code>%victim:luckperms_prefix%</code></td>
+<td>The player who died</td>
+<td>Death messages (<code>PlayerDeath</code>, <code>PlayerDeathByVoid</code>, <code>PlayerDeathByDragon</code>)</td>
+</tr>
+<tr>
+<td><code>%killer:luckperms_prefix%</code></td>
+<td>The killer; empty when no player killed the victim</td>
+<td>Death messages</td>
+</tr>
+</tbody>
+</table>
+<p>Elsewhere <code>%victim:...%</code> and <code>%killer:...%</code> stay as text.</p>
+<p>Rank prefixes in chat and death messages:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">ArenaChatFormat</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;7[&amp;fARENA&amp;7]</span><span class="nv"> </span><span class="s">%luckperms_prefix%/player/</span><span class="nv"> </span><span class="s">&amp;8»</span><span class="nv"> </span><span class="s">&amp;f/message/"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">TeamChatFormat</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;7[&amp;fTEAM&amp;7]</span><span class="nv"> </span><span class="s">%luckperms_prefix%/player/</span><span class="nv"> </span><span class="s">&amp;8»</span><span class="nv"> </span><span class="s">&amp;f/message/"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">PlayerDeath</span><span class="p">:</span><span class="w"> </span><span class="s">"%victim:luckperms_prefix%&amp;a/player/</span><span class="nv"> </span><span class="s">&amp;fhas</span><span class="nv"> </span><span class="s">been</span><span class="nv"> </span><span class="s">killed</span><span class="nv"> </span><span class="s">by</span><span class="nv"> </span><span class="s">%killer:luckperms_prefix%&amp;a/killer/&amp;f!"</span>
+</code></pre></div>
+<p><code>/team/</code> in <code>ArenaChatFormat</code> is the sender's coloured team name, empty without a team (in the waiting lobby or as a spectator). <code>WaitingChatFormat</code> is used instead of <code>ArenaChatFormat</code> while the arena is waiting or counting down; it is empty by default, which means <code>ArenaChatFormat</code> is used. It takes the same placeholders.</p>
+<p>Placeholders are filled in before names and chat messages are inserted, so a player who types a placeholder in chat only sends that text. Each reader sees chat formatted with the formats of their own language (a player with German selected sees the German <code>ArenaChatFormat</code>). Lobby chat is not formatted by NewBedwars unless you turn on <code>LobbyChat.Enabled</code> (see <a href="#chat">Chat</a>); otherwise your chat plugin controls it.</p>
+<h2 id="arena-defaults_2">Arena defaults<a class="headerlink" href="#arena-defaults_2" title="Permanent link">&para;</a></h2>
+<p>Used for <strong>new</strong> arenas. Every arena can change them in setup mode.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DefaultMinPlayers</code></td>
+<td><code>4</code></td>
+<td>Players needed to start the countdown</td>
+</tr>
+<tr>
+<td><code>DefaultMaxInTeam</code></td>
+<td><code>4</code></td>
+<td>Players per team</td>
+</tr>
+<tr>
+<td><code>DefaultWaitingTime</code></td>
+<td><code>20</code></td>
+<td>Seconds of countdown in the waiting lobby</td>
+</tr>
+<tr>
+<td><code>DefaultRespawnTime</code></td>
+<td><code>5</code></td>
+<td>Seconds a dead player waits before respawning</td>
+</tr>
+<tr>
+<td><code>DefaultTeamShopGui</code></td>
+<td><code>exampleShop</code></td>
+<td>Shop menu (<code>GuiId</code> of a file in <code>data/guis/</code>)</td>
+</tr>
+<tr>
+<td><code>DefaultTeamUpgradeGui</code></td>
+<td><code>exampleUpgrade</code></td>
+<td>Upgrade menu</td>
+</tr>
+<tr>
+<td><code>DefaultGeneratorConfig</code></td>
+<td><code>Squads</code></td>
+<td>Generator preset (<code>ConfigurationId</code> of a file in <code>generators/</code>), see <a href="../game-modes/">game modes</a></td>
+</tr>
+<tr>
+<td><code>DefaultGamePhase</code></td>
+<td><code>Squads</code></td>
+<td>ID of a phase list from <code>GamePhases</code> in <code>modes.yml</code>, see <a href="../game-modes/#game-phases">game phases</a></td>
+</tr>
+</tbody>
+</table>
+<p>New installs default to Squads. Existing servers keep their own values (<code>DefaultGenerators</code> and <code>Default</code> were the defaults before 2.8-beta and are deprecated, but still work), and arenas keep the generator preset and phase list saved in them.</p>
+<h2 id="default-gamerules_2">Default gamerules<a class="headerlink" href="#default-gamerules_2" title="Permanent link">&para;</a></h2>
+<p><code>DefaultGamerules</code> applies to all arenas unless an arena overrides a rule with <code>/bw gamerule &lt;name&gt;</code>, <code>&lt;rainbow&gt;</code>, <code>&lt;hover:show_text:'Hi'&gt;</code>, <code>&lt;click:run_command:'/bw lobby'&gt;</code> |</p>
+<p>The <a href="https://docs.advntr.dev/minimessage/format.html">MiniMessage documentation</a> lists all tags. Colours reset formatting the way they do in the game: <code>&amp;c</code> after <code>&amp;l</code> ends the bold text.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Text.BareHexColors</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = a plain <code>#RRGGBB</code> is a colour too. Off by default so texts like <code>#1</code> stay text</td>
+</tr>
+<tr>
+<td><code>Text.MiniMessageInPlaceholders</code></td>
+<td><code>true</code></td>
+<td><code>false</code> = PlaceholderAPI results only understand <code>&amp;</code> codes and hex colours, not MiniMessage tags</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">PlaceholderAPI results are read as MiniMessage</p>
+<p>With <code>Text.MiniMessageInPlaceholders: true</code>, the output of a placeholder is read as MiniMessage, including <code>&lt;click&gt;</code> and <code>&lt;hover&gt;</code>. Don't put placeholders whose value players control (nicknames, display names set by players) into texts, or set the option to <code>false</code>.</p>
+</div>
+<p>Text that a player writes (chat messages, names of renamed items and so on) is never read as a format, except chat messages of players with <code>newbedwars.chat.color</code> (see <a href="#chat">Chat</a>). Player names are shown as they are, so a name can't recolour a message.</p>
+<h3 id="message-channels">Message channels<a class="headerlink" href="#message-channels" title="Permanent link">&para;</a></h3>
+<p>A message in the language files can start with a channel tag to show it somewhere else than the chat:</p>
+<table>
+<thead>
+<tr>
+<th>Start of the text</th>
+<th>Shown as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(nothing)</td>
+<td>Chat message</td>
+</tr>
+<tr>
+<td><code>[actionbar]</code></td>
+<td>Action bar above the hotbar</td>
+</tr>
+<tr>
+<td><code>[title]</code></td>
+<td>Title; add <code>[subtitle]</code> to also set the line under it, e.g. <code>[title]&amp;6Go![subtitle]&amp;7Destroy the beds</code></td>
+</tr>
+<tr>
+<td><code>[none]</code></td>
+<td>Nothing; turns the message off</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">PlayerJoinedServer</span><span class="p">:</span><span class="w"> </span><span class="s">"[actionbar]&amp;a+</span><span class="nv"> </span><span class="s">/player/"</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">BedDestroyed</span><span class="p">:</span><span class="w"> </span><span class="s">"[none]"</span>
+</code></pre></div>
+<h2 id="placeholders-and-colors-in-messages">Placeholders and colors in messages<a class="headerlink" href="#placeholders-and-colors-in-messages" title="Permanent link">&para;</a></h2>
+<p>All <a href="#text-formats">text formats</a> work in the language files (<code>plugins/NewBedwars/language/</code>) and in PlaceholderAPI results (MiniMessage tags in results can be turned off with <code>Text.MiniMessageInPlaceholders</code>).</p>
+<p>The names above shop and upgrade NPCs (<code>ShopNpcName</code>, <code>UpgradesNpcName</code>) are shared by everyone: they use <code>DefaultLanguage</code>, and only server-wide PlaceholderAPI placeholders work in them, updated every second.</p>
+<p>With PlaceholderAPI installed, chat messages, announcements and menu texts in the language files can use its placeholders. Which player a placeholder such as <code>%luckperms_prefix%</code> describes depends on the message:</p>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Player</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arena and team chat</td>
+<td>The sender</td>
+</tr>
+<tr>
+<td>A player joining or leaving the server or an arena</td>
+<td>That player</td>
+</tr>
+<tr>
+<td>Death messages</td>
+<td>The victim</td>
+</tr>
+<tr>
+<td>Other messages about one player (breaking a bed, map votes, parties, admin actions, stats, trap alarm and so on)</td>
+<td>That player</td>
+</tr>
+<tr>
+<td>Everything else, including menus</td>
+<td>The player reading it</td>
+</tr>
+<tr>
+<td>Console messages and texts above NPCs and mobs</td>
+<td>Nobody; the placeholder stays as text</td>
+</tr>
+</tbody>
+</table>
+<p>If the player a message is about is not online, or an admin action comes from the console or the web panel, their placeholders are left empty.</p>
+<p>To choose the player yourself, put a target in front of the placeholder name. This only works in the language files:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Player</th>
+<th>Works in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%viewer:luckperms_prefix%</code></td>
+<td>The player reading the message</td>
+<td>Any message shown to a player</td>
+</tr>
+<tr>
+<td><code>%victim:luckperms_prefix%</code></td>
+<td>The player who died</td>
+<td>Death messages (<code>PlayerDeath</code>, <code>PlayerDeathByVoid</code>, <code>PlayerDeathByDragon</code>)</td>
+</tr>
+<tr>
+<td><code>%killer:luckperms_prefix%</code></td>
+<td>The killer; empty when no player killed the victim</td>
+<td>Death messages</td>
+</tr>
+</tbody>
+</table>
+<p>Elsewhere <code>%victim:...%</code> and <code>%killer:...%</code> stay as text.</p>
+<p>Rank prefixes in chat and death messages:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">ArenaChatFormat</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;7[&amp;fARENA&amp;7]</span><span class="nv"> </span><span class="s">%luckperms_prefix%/player/</span><span class="nv"> </span><span class="s">&amp;8»</span><span class="nv"> </span><span class="s">&amp;f/message/"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">TeamChatFormat</span><span class="p">:</span><span class="w"> </span><span class="s">"&amp;7[&amp;fTEAM&amp;7]</span><span class="nv"> </span><span class="s">%luckperms_prefix%/player/</span><span class="nv"> </span><span class="s">&amp;8»</span><span class="nv"> </span><span class="s">&amp;f/message/"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">PlayerDeath</span><span class="p">:</span><span class="w"> </span><span class="s">"%victim:luckperms_prefix%&amp;a/player/</span><span class="nv"> </span><span class="s">&amp;fhas</span><span class="nv"> </span><span class="s">been</span><span class="nv"> </span><span class="s">killed</span><span class="nv"> </span><span class="s">by</span><span class="nv"> </span><span class="s">%killer:luckperms_prefix%&amp;a/killer/&amp;f!"</span>
+</code></pre></div>
+<p><code>/team/</code> in <code>ArenaChatFormat</code> is the sender's coloured team name, empty without a team (in the waiting lobby or as a spectator). <code>WaitingChatFormat</code> is used instead of <code>ArenaChatFormat</code> while the arena is waiting or counting down; it is empty by default, which means <code>ArenaChatFormat</code> is used. It takes the same placeholders.</p>
+<p>Placeholders are filled in before names and chat messages are inserted, so a player who types a placeholder in chat only sends that text. Each reader sees chat formatted with the formats of their own language (a player with German selected sees the German <code>ArenaChatFormat</code>). Lobby chat is not formatted by NewBedwars unless you turn on <code>LobbyChat.Enabled</code> (see <a href="#chat">Chat</a>); otherwise your chat plugin controls it.</p>
+<h2 id="arena-defaults_3">Arena defaults<a class="headerlink" href="#arena-defaults_3" title="Permanent link">&para;</a></h2>
+<p>Used for <strong>new</strong> arenas. Every arena can change them in setup mode.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DefaultMinPlayers</code></td>
+<td><code>4</code></td>
+<td>Players needed to start the countdown</td>
+</tr>
+<tr>
+<td><code>DefaultMaxInTeam</code></td>
+<td><code>4</code></td>
+<td>Players per team</td>
+</tr>
+<tr>
+<td><code>DefaultWaitingTime</code></td>
+<td><code>20</code></td>
+<td>Seconds of countdown in the waiting lobby</td>
+</tr>
+<tr>
+<td><code>DefaultRespawnTime</code></td>
+<td><code>5</code></td>
+<td>Seconds a dead player waits before respawning</td>
+</tr>
+<tr>
+<td><code>DefaultTeamShopGui</code></td>
+<td><code>exampleShop</code></td>
+<td>Shop menu (<code>GuiId</code> of a file in <code>data/guis/</code>)</td>
+</tr>
+<tr>
+<td><code>DefaultTeamUpgradeGui</code></td>
+<td><code>exampleUpgrade</code></td>
+<td>Upgrade menu</td>
+</tr>
+<tr>
+<td><code>DefaultGeneratorConfig</code></td>
+<td><code>Squads</code></td>
+<td>Generator preset (<code>ConfigurationId</code> of a file in <code>generators/</code>), see <a href="../game-modes/">game modes</a></td>
+</tr>
+<tr>
+<td><code>DefaultGamePhase</code></td>
+<td><code>Squads</code></td>
+<td>ID of a phase list from <code>GamePhases</code> in <code>modes.yml</code>, see <a href="../game-modes/#game-phases">game phases</a></td>
+</tr>
+</tbody>
+</table>
+<p>New installs default to Squads. Existing servers keep their own values (<code>DefaultGenerators</code> and <code>Default</code> were the defaults before 2.8-beta and are deprecated, but still work), and arenas keep the generator preset and phase list saved in them.</p>
+<h2 id="default-gamerules_3">Default gamerules<a class="headerlink" href="#default-gamerules_3" title="Permanent link">&para;</a></h2>
+<p><code>DefaultGamerules</code> applies to all arenas unless an arena overrides a rule with <code>/bw gamerule &lt;name&gt; &lt;true|false&gt;</code> (advanced setup mode).</p>
+<table>
+<thead>
+<tr>
+<th>Gamerule</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RandomTeams</code></td>
+<td><code>true</code></td>
+<td>Players are shuffled into teams; <code>false</code> fills the teams in join order</td>
+</tr>
+<tr>
+<td><code>AllowParties</code></td>
+<td><code>true</code></td>
+<td>Parties can join together and are kept in one team</td>
+</tr>
+<tr>
+<td><code>AllowSpectators</code></td>
+<td><code>true</code></td>
+<td>Players can spectate running games</td>
+</tr>
+<tr>
+<td><code>AllowTeamChat</code></td>
+<td><code>true</code></td>
+<td>Team chat (messages starting with <code>!</code>)</td>
+</tr>
+<tr>
+<td><code>AllowGlobalChat</code></td>
+<td><code>true</code></td>
+<td>Chat with everyone in the arena</td>
+</tr>
+<tr>
+<td><code>AllowPrivateChat</code></td>
+<td><code>true</code></td>
+<td><code>false</code> blocks private messages (<code>/msg</code>, <code>/tell</code>, <code>/w</code>, <code>/r</code> and the EssentialsX variants) from and to players and spectators of a running game. Admins with <code>newbedwars.bw.admin</code> can still send them</td>
+</tr>
+<tr>
+<td><code>AllowTeamDamage</code></td>
+<td><code>false</code></td>
+<td>Team members can hurt each other</td>
+</tr>
+<tr>
+<td><code>MakeSwordsPermanent</code></td>
+<td><code>false</code></td>
+<td>Bought swords are kept after death</td>
+</tr>
+<tr>
+<td><code>MakeToolsPermanent</code></td>
+<td><code>true</code></td>
+<td>Pickaxe, axe and shears are kept after death; <code>false</code> = lost on respawn</td>
+</tr>
+<tr>
+<td><code>AllowMultipleGolems</code></td>
+<td><code>false</code></td>
+<td>A team can have more than one iron golem at a time</td>
+</tr>
+<tr>
+<td><code>SplitPartiesToStart</code></td>
+<td><code>true</code></td>
+<td>When all players would end up in one team (one big party), split the party so the game can start; <code>false</code> keeps waiting for more players</td>
+</tr>
+<tr>
+<td><code>MapVote</code></td>
+<td><code>true</code></td>
+<td>In a grouped arena, players vote for the next map at the end of the game (<a href="#map-voting">Map voting</a>)</td>
+</tr>
+<tr>
+<td><code>TeamSelection</code></td>
+<td><code>false</code></td>
+<td>Players in the waiting lobby get an item and <code>/bw team</code> to pick their team; players who don't pick are placed automatically at the start (<a href="#team-selector">Team selector</a>)</td>
+</tr>
+<tr>
+<td><code>TeamSelectionBalanced</code></td>
+<td><code>true</code></td>
+<td>A team can only be picked while it is one of the least picked teams (keeps teams even); <code>false</code> = any team with a free slot</td>
+</tr>
+<tr>
+<td><code>AllowSpectatingOtherTeams</code></td>
+<td><code>true</code></td>
+<td><code>true</code> = players waiting to respawn (their bed is still alive) can watch every team with the spectator compass; <code>false</code> = only their own team. Eliminated players and <code>/bw spectate</code> spectators can always watch everyone</td>
+</tr>
+<tr>
+<td><code>PreventVoidDrops</code> <strong>(2.9-beta)</strong></td>
+<td><code>false</code></td>
+<td><code>true</code> = items dropped by players in a running game are cancelled (silently) while there is no solid block below them down to the void level</td>
+</tr>
+<tr>
+<td><code>TeamChatByDefault</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = normal chat goes to your team only and <code>!message</code> to everyone in the arena (the opposite of the default). Players without a team (waiting lobby, spectators) always chat with everyone</td>
+</tr>
+<tr>
+<td><code>TeamSelectionPartyLeader</code></td>
+<td><code>true</code></td>
+<td>With <code>AllowParties</code>: only the party leader picks and the whole party joins that team; <code>false</code> = every member picks on their own</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gameplay">Gameplay<a class="headerlink" href="#gameplay" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BasicSword</code></td>
+<td><code>WoodenSword</code></td>
+<td>Starting sword (an item ID from <code>data/items.yml</code>)</td>
+</tr>
+<tr>
+<td><code>FullArmor</code></td>
+<td><code>false</code></td>
+<td>Give every player a full set of team-coloured armor at the start</td>
+</tr>
+<tr>
+<td><code>RejoinTimeLimitEnabled</code></td>
+<td><code>true</code></td>
+<td>Players who disconnect can come back with <code>/bw rejoin</code></td>
+</tr>
+<tr>
+<td><code>RejoinTime</code></td>
+<td><code>5</code></td>
+<td>Minutes a player has to rejoin</td>
+</tr>
+<tr>
+<td><code>BedLeaveConfirmEnabled</code></td>
+<td><code>true</code></td>
+<td>Leaving with the bed item asks for a confirmation: click once to start a countdown, again to cancel</td>
+</tr>
+<tr>
+<td><code>BedLeaveConfirmDelay</code></td>
+<td><code>3</code></td>
+<td>Seconds of that countdown</td>
+</tr>
+<tr>
+<td><code>StartCountdown.Title</code>, <code>.Chat</code>, <code>.Sound</code></td>
+<td><code>Enabled: true</code>, <code>LastSeconds: 0</code></td>
+<td>The big title, the chat message and the sound during the countdown before the game starts. <code>Enabled: false</code> turns one off; <code>LastSeconds: 3</code> shows it only during the last 3 seconds (<code>0</code> = every second)</td>
+</tr>
+<tr>
+<td><code>AfterGameWatchTime</code></td>
+<td><code>30</code></td>
+<td>Seconds players can look around after the game before the arena resets</td>
+</tr>
+<tr>
+<td><code>TntParticlesEnabled</code></td>
+<td><code>true</code></td>
+<td>Red particles above players carrying TNT</td>
+</tr>
+<tr>
+<td><code>IronGolemLifetime</code></td>
+<td><code>120</code></td>
+<td>Seconds a bought iron golem stays alive</td>
+</tr>
+</tbody>
+</table>
+<h2 id="chat-and-tab-list">Chat and tab list<a class="headerlink" href="#chat-and-tab-list" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ArenaChatEnabled</code></td>
+<td><code>true</code></td>
+<td><code>false</code> = players in arenas can't chat at all. The gamerules <code>AllowTeamChat</code> and <code>AllowGlobalChat</code> also apply. Start a message with <code>!</code> to send it to your team only</td>
+</tr>
+<tr>
+<td><code>ArenaCommands</code> <strong>(2.9-beta)</strong></td>
+<td><code>Mode: OFF</code>, <code>Commands: []</code></td>
+<td>Command restriction for players in arenas (waiting, starting, playing, ending; players and spectators, not in setup mode). <code>Mode</code>: <code>OFF</code>, <code>BLACKLIST</code> (listed commands blocked) or <code>WHITELIST</code> (everything not listed blocked). <code>Commands</code> are names without <code>/</code>, e.g. <code>[spawn, home, tpa]</code>; aliases and <code>plugin:command</code> forms of a listed command match too. NewBedwars' own commands, <code>newbedwars.bw.admin</code> and <code>newbedwars.commands.bypass</code> are never blocked. <code>plugin:command</code> is resolved with its full label, so <code>otherplugin:party</code> is not treated as a NewBedwars command. Commands registered by NewBedwars addons under <code>/bw</code> are always allowed; commands of other plugins (e.g. <code>/nbwpanel</code>) are blocked in <code>WHITELIST</code> mode unless listed. Not covered: <code>/execute run ...</code> and commands run by other plugins' own listeners or the console. Vanilla aliases are separate commands: listing <code>msg</code> does not block <code>/tell</code> or <code>/w</code>, so list each of them (<code>[msg, tell, w]</code>). Message: <code>CommandBlockedInArena</code></td>
+</tr>
+<tr>
+<td><code>LobbyJoinMessages</code></td>
+<td><code>true</code></td>
+<td><code>false</code> = no "<player> joined/left the game" message for players outside arenas (the vanilla one is always hidden). The texts are <code>PlayerJoinedServer</code> / <code>PlayerLeftServer</code> in the language files; <code>/player/</code>, <code>{player}</code> and PlaceholderAPI placeholders work in them</td>
+</tr>
+<tr>
+<td><code>TablistIsolationEnabled</code></td>
+<td><code>true</code></td>
+<td>Every arena has its own tab list: players in an arena only see that arena's players, and lobby players don't see arena players</td>
+</tr>
+</tbody>
+</table>
+<h3 id="blocked-commands-and-private-messages">Blocked commands and private messages<a class="headerlink" href="#blocked-commands-and-private-messages" title="Permanent link">&para;</a></h3>
+<p><code>ArenaCommands</code> and the gamerule <code>AllowPrivateChat</code> are two separate checks. A command is blocked when either of them blocks it, and the player gets one message.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>AllowPrivateChat: false</code> (gamerule)</th>
+<th><code>ArenaCommands</code> (<code>config.yml</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Set for</td>
+<td>each arena (<code>DefaultGamerules</code> for new arenas)</td>
+<td>all arenas</td>
+</tr>
+<tr>
+<td>Commands</td>
+<td>private messages only: <code>/msg</code>, <code>/tell</code>, <code>/w</code>, <code>/whisper</code>, <code>/m</code>, <code>/t</code>, <code>/pm</code>, <code>/r</code>, <code>/reply</code> and the EssentialsX variants (built in, nothing to list)</td>
+<td>the commands you list (<code>BLACKLIST</code>) or all but those (<code>WHITELIST</code>)</td>
+</tr>
+<tr>
+<td>When</td>
+<td>while the game is running</td>
+<td>while the arena is waiting, counting down, running or ending</td>
+</tr>
+<tr>
+<td>Who</td>
+<td>both ways: players and spectators of the game can't send private messages, and nobody can send one to them</td>
+<td>players and spectators in the arena typing the command</td>
+</tr>
+<tr>
+<td>Exempt</td>
+<td><code>newbedwars.bw.admin</code></td>
+<td><code>newbedwars.bw.admin</code>, <code>newbedwars.commands.bypass</code>, NewBedwars' own commands</td>
+</tr>
+<tr>
+<td>Message</td>
+<td><code>PrivateChatDisabled</code></td>
+<td><code>CommandBlockedInArena</code></td>
+</tr>
+</tbody>
+</table>
+<p>To stop private messages during games, use <code>AllowPrivateChat: false</code>: it also covers messages from the lobby and needs no alias list. Use <code>ArenaCommands</code> for other commands such as <code>/spawn</code>, <code>/home</code> or <code>/tpa</code>.</p>
+<h3 id="chat">Chat<a class="headerlink" href="#chat" title="Permanent link">&para;</a></h3>
+<p>The look of chat is set by texts in the language files (a hover or click can be added with MiniMessage, e.g. `&lt;hover:show_text:'<gray>Ping: %player_ping%'&gt;/player/d in the tab list and colours their name in the team colour:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Enabled</code></td>
+<td><code>true</code> = use the nametag</td>
+</tr>
+<tr>
+<td><code>Prefix</code>, <code>Suffix</code></td>
+<td>Text before and after the name. The default prefix is <code>{teamColor}[{teamShort}]</code> during the game and while waiting</td>
+</tr>
+<tr>
+<td><code>Visibility</code></td>
+<td><code>ALWAYS</code>, <code>TEAM</code> (only teammates see the tag) or <code>NEVER</code>. Spectators' tags are always hidden</td>
+</tr>
+</tbody>
+</table>
+<p>The colour of the name itself can only be one of the 16 named colours (a limit of the game); the prefix and suffix can use any colour.</p>
+<p><strong>Sorting.</strong> <code>Sort</code> is a list of rules; the first rule decides, the next ones break ties, and a leading <code>-</code> reverses a rule: <code>own_team</code> (your own team first), <code>team</code>, <code>alive</code>, <code>kills</code>, <code>final_kills</code>, <code>name</code>, or any <code>%placeholder%</code> (numbers are sorted as numbers). The default is <code>[team, name]</code>. For example <code>[-alive, -final_kills, name]</code> puts living players first and the best finishers on top.</p>
+<p><strong>Health.</strong> <code>BelowName</code> (top level of <code>tablists.yml</code>, <code>Enabled: false</code> by default) shows a text under every player's name, <code>Format</code> defaults to <code>&lt;red&gt;</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Text</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ArenaChatFormat</code></td>
+<td>Chat with everyone in the arena</td>
+</tr>
+<tr>
+<td><code>TeamChatFormat</code></td>
+<td>Team chat</td>
+</tr>
+<tr>
+<td><code>WaitingChatFormat</code></td>
+<td>Instead of <code>ArenaChatFormat</code> while the arena is waiting or counting down; empty = <code>ArenaChatFormat</code></td>
+</tr>
+<tr>
+<td><code>SpectatorChatFormat</code></td>
+<td>Chat of spectators and eliminated players during a running game; empty = <code>ArenaChatFormat</code></td>
+</tr>
+<tr>
+<td><code>LobbyChatFormat</code></td>
+<td>Chat outside arenas, only when <code>LobbyChat.Enabled</code> is <code>true</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>LobbyChat.Enabled</code></td>
+<td><code>false</code></td>
+<td><code>false</code> = chat outside arenas is left to your chat plugin, as before. <code>true</code> = NewBedwars formats it with <code>LobbyChatFormat</code></td>
+</tr>
+<tr>
+<td><code>Chat.AllowedTags</code></td>
+<td><code>color</code>, <code>gradient</code>, <code>rainbow</code>, <code>decorations</code>, <code>reset</code></td>
+<td>MiniMessage tags players with <code>newbedwars.chat.color</code> may write in chat. More names: <code>transition</code>, <code>bold</code>, <code>italic</code>, <code>underlined</code>, <code>strikethrough</code>, <code>obfuscated</code>. Click, hover and similar tags are never allowed for players</td>
+</tr>
+</tbody>
+</table>
+<p>Players with <code>newbedwars.chat.color</code> can use <code>&amp;</code> colour codes, <code>&amp;#RRGGBB</code> and the tags of <code>Chat.AllowedTags</code> in arena, team and lobby chat. Without the permission a message is plain text and nothing is stripped from it.</p>
+<h3 id="custom-tab-list">Custom tab list<a class="headerlink" href="#custom-tab-list" title="Permanent link">&para;</a></h3>
+<p>The tab list (header, footer and how player names look) is customised per arena with the layouts in <code>tablists.yml</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Tablist.Enabled</code></td>
+<td><code>true</code></td>
+<td><code>false</code> = the plugin never touches the tab list header, footer or player names (vanilla look). Independent of <code>TablistIsolationEnabled</code></td>
+</tr>
+<tr>
+<td><code>DefaultTablist</code></td>
+<td><code>Default</code></td>
+<td>Layout used by arenas that have none of their own</td>
+</tr>
+</tbody>
+</table>
+<p><code>tablists.yml</code> has a <code>Lobby</code> section for players outside arenas (<strong>off</strong> by default, <code>Enabled: false</code>, like the <code>MainLobby</code> boss bar) and a <code>Layouts</code> section. A layout has up to three parts: <code>Waiting</code> (lobby and countdown), <code>Playing</code> and <code>Spectator</code> (the spectator's own entry). Each part can set <code>Header</code> and <code>Footer</code> (lists of lines) and <code>PlayerFormat</code>; keys that are missing fall back to the other parts (<code>Spectator</code> to <code>Playing</code>, <code>Playing</code> and <code>Waiting</code> to each other). The shipped <code>Default</code> layout shows team-coloured names: <code>{teamColor}{player}</code> while waiting and <code>{teamColor}[{teamShort}] {player}</code> during the game. With the <a href="#team-selector">team selector</a> on, <code>{teamColor}</code>, <code>{teamName}</code> and <code>{teamShort}</code> show the picked team while the arena is waiting or counting down (empty without a pick); the <code>%newbedwars_team_...%</code> placeholders keep showing only the team a player is in.</p>
+<p>Any <a href="#text-formats">text format</a> works. Placeholders: <code>{player}</code>, <code>{teamColor}</code>, <code>{teamName}</code>, <code>{teamShort}</code>, <code>{arena}</code>, <code>{players}</code>, <code>{maxPlayers}</code>, <code>{minPlayers}</code>, <code>{phase}</code>, <code>{phaseTime}</code>, <code>{gameTime}</code>, <code>{kills}</code>, <code>{finalKills}</code>, <code>{bedsBroken}</code>, <code>{server}</code>, <code>{online}</code>, <code>{ping}</code>, <code>{health}</code> and <code>{teamPlayers}</code>. PlaceholderAPI placeholders (<code>%...%</code>) work too when PlaceholderAPI is installed.</p>
+<p><strong>Animated header and footer.</strong> Use <code>{anim:Name}</code> (see <a href="#animations">Animations</a>) in a line, or give <code>Header</code> or <code>Footer</code> a list of frames and the ticks between them:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">Header</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">Interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">20</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">Frames</span><span class="p">:</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"&amp;6BedWars"</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"&amp;eBedWars"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<p><strong>Name tags.</strong> Each part of a layout (<code>Waiting</code>, <code>Playing</code>, <code>Spectator</code>) can have a <code>Nametag</code> section, which gives players a prefix and suffix above their head and in the tab list and colours their name in the team colour:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Enabled</code></td>
+<td><code>true</code> = use the nametag</td>
+</tr>
+<tr>
+<td><code>Prefix</code>, <code>Suffix</code></td>
+<td>Text before and after the name. The default prefix is <code>{teamColor}[{teamShort}]</code> during the game and while waiting</td>
+</tr>
+<tr>
+<td><code>Visibility</code></td>
+<td><code>ALWAYS</code>, <code>TEAM</code> (only teammates see the tag) or <code>NEVER</code>. Spectators' tags are always hidden</td>
+</tr>
+</tbody>
+</table>
+<p>The colour of the name itself can only be one of the 16 named colours (a limit of the game); the prefix and suffix can use any colour.</p>
+<p><strong>Sorting.</strong> <code>Sort</code> is a list of rules; the first rule decides, the next ones break ties, and a leading <code>-</code> reverses a rule: <code>own_team</code> (your own team first), <code>team</code>, <code>alive</code>, <code>kills</code>, <code>final_kills</code>, <code>name</code>, or any <code>%placeholder%</code> (numbers are sorted as numbers). The default is <code>[team, name]</code>. For example <code>[-alive, -final_kills, name]</code> puts living players first and the best finishers on top.</p>
+<p><strong>Health.</strong> <code>BelowName</code> (top level of <code>tablists.yml</code>, <code>Enabled: false</code> by default) shows a text under every player's name, <code>Format</code> defaults to <code>&lt;red&gt;{health}❤</code>. <code>TabHealth</code> is <code>NONE</code> (default), <code>HEARTS</code> or <code>INTEGER</code> and shows the health next to the names in the tab list.</p>
+<p><strong>Lobby.</strong> Besides <code>Header</code>, <code>Footer</code> and <code>PlayerFormat</code>, the <code>Lobby</code> section has <code>Nametags</code> (<code>false</code> by default; nametags with <code>Nametag.Prefix</code>, <code>Nametag.Suffix</code> and <code>Nametag.Visibility</code> for lobby players), <code>Sort</code> (tab list order for lobby players) and <code>Scoreboard</code> (the id of a scoreboard from <code>scoreboards.yml</code> shown to players outside arenas; empty = none). In the lobby scoreboard the arena placeholders are empty and the <code>/teams/</code> line is left out.</p>
+<p>An arena uses, in this order: the layout set with <code>/bw setTablist &lt;layout&gt;</code>, the <code>Tablist</code> key of the mode applied with <code>/bw setMode</code>, then <code>DefaultTablist</code>. An unknown layout name falls back to <code>Default</code> with a console warning. The tab list refreshes every second and when players join or leave.</p>
+<h2 id="scoreboards-and-boss-bars">Scoreboards and boss bars<a class="headerlink" href="#scoreboards-and-boss-bars" title="Permanent link">&para;</a></h2>
+<p><code>bossBars.yml</code> has one boss bar per situation. Each one cycles through its <code>Texts</code>, <code>Colors</code>, <code>Styles</code> and <code>Effects</code> every <code>Time</code> seconds and can be turned off with <code>Enabled: false</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Boss bar</th>
+<th>Shown to</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WaitingBeforeStart</code></td>
+<td>Players in the waiting lobby of an arena</td>
+<td>On</td>
+</tr>
+<tr>
+<td><code>GameInProgress</code></td>
+<td>Players and spectators of a running game</td>
+<td>On</td>
+</tr>
+<tr>
+<td><code>GameEnding</code></td>
+<td>Everyone in the arena when the game ends</td>
+<td>On</td>
+</tr>
+<tr>
+<td><code>MainLobby</code></td>
+<td>Players in the server lobby (not in an arena). <code>/players/</code> and <code>/max_players/</code> count all enabled arenas</td>
+<td><strong>Off</strong> (<code>Enabled: false</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>With PlaceholderAPI installed, boss bar texts can use its placeholders (<code>%...%</code>), filled in for each player. Texts accept every <a href="#text-formats">text format</a>.</p>
+<p><code>Progress</code> decides how full a boss bar is:</p>
+<table>
+<thead>
+<tr>
+<th><code>Progress</code></th>
+<th>The bar shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FIXED</code> (default)</td>
+<td>The value of <code>Value</code> (0.0 to 1.0, default 1.0)</td>
+</tr>
+<tr>
+<td><code>PHASE</code></td>
+<td>Time left of the current game phase</td>
+</tr>
+<tr>
+<td><code>COUNTDOWN</code></td>
+<td>The countdown before the start (full outside the countdown)</td>
+</tr>
+<tr>
+<td><code>WAITING</code></td>
+<td>Players compared to the minimum players needed</td>
+</tr>
+</tbody>
+</table>
+<p><code>PHASE</code>, <code>COUNTDOWN</code> and <code>WAITING</code> need an arena; the lobby boss bar stays at <code>Value</code>.</p>
+<h3 id="scoreboard-placeholders">Scoreboard placeholders<a class="headerlink" href="#scoreboard-placeholders" title="Permanent link">&para;</a></h3>
+<p><code>scoreboards.yml</code> has three scoreboards: <code>WaitingScoreboard</code> (waiting lobby and countdown), <code>InGameScoreboard</code> and <code>EndingScoreboard</code>. Each has <code>Enabled</code>, <code>Title</code>, <code>TitleEffect</code> (<code>NONE</code>, <code>RAINBOW</code>, <code>GOING_CHANGING</code>, <code>PULSING</code> or <code>RAINBOW_PULSING</code>), <code>HideNumbers</code> and a list of <code>Lines</code>. Placeholders are written between slashes (<code>/players/</code>); the curly form (<code>{players}</code>) works too, in scoreboards, boss bars, tab lists, join NPC holograms and messages, and capitals and underscores in the name don't matter (<code>{max_players}</code> = <code>/maxplayers/</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Placeholder</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/datetime/</code>, <code>/date/</code></td>
+<td>Current date and time, or only the date</td>
+</tr>
+<tr>
+<td><code>/map/</code></td>
+<td>Arena name</td>
+</tr>
+<tr>
+<td><code>/players/</code>, <code>/maxplayers/</code>, <code>/minplayers/</code></td>
+<td>Player count, maximum and minimum of the arena</td>
+</tr>
+<tr>
+<td><code>/status/</code></td>
+<td>Arena status</td>
+</tr>
+<tr>
+<td><code>/servername/</code></td>
+<td>Server name from <code>config.yml</code></td>
+</tr>
+<tr>
+<td><code>/server/</code></td>
+<td>Network mode: this server's id in the proxy (<code>Network.ServerId</code>); a line with it is left out on a single server</td>
+</tr>
+<tr>
+<td><code>/phase/</code>, <code>/phaseTime/</code></td>
+<td>Next game phase (also <code>/nextPhase/</code>) and the time until it. <code>/currentPhase/</code> is the phase running now</td>
+</tr>
+<tr>
+<td><code>/gameTime/</code></td>
+<td>Time since the game started</td>
+</tr>
+<tr>
+<td><code>/player/</code></td>
+<td>Name of the player looking at the scoreboard</td>
+</tr>
+<tr>
+<td><code>/teams/</code></td>
+<td>Repeats the line once per team, together with <code>/bed/</code> (bed status icon) and <code>/yourteam/</code> (marks the viewer's own team)</td>
+</tr>
+<tr>
+<td><code>/player.stats.kills/</code>, <code>/player.stats.final_kills/</code>, <code>/player.stats.beds_broken/</code></td>
+<td>The player's kills, final kills and beds broken in this game</td>
+</tr>
+</tbody>
+</table>
+<p>The sidebar shows at most 15 lines; with many teams, blank lines are dropped first. Placeholders of addons (<code>registerPlaceholder</code>) work here too; PlaceholderAPI placeholders (<code>%...%</code>) and <code>&amp;#RRGGBB</code> colours work in the lines and in the title. <code>TitleEffect: RAINBOW</code> (the default) recolours the title, so use <code>TitleEffect: NONE</code> to keep your own title colours.</p>
+<table>
+<thead>
+<tr>
+<th>Scoreboard option</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HideNumbers</code></td>
+<td><code>true</code></td>
+<td>Hides the red score numbers on the right of the sidebar. <code>false</code> shows them like before 2.9-beta</td>
+</tr>
+</tbody>
+</table>
+<p>Special line features:</p>
+<ul>
+<li><code>{right}</code> splits a line: the text before it stays on the left and the text after it is shown on the right edge, where the number would be. Example: <code>'&amp;7Kills{right}&amp;e/player.stats.kills/'</code>.</li>
+<li>A line starting with <code>?</code> is left out while one of its placeholders is empty. Example: <code>'?&amp;7Party: /party_leader/'</code>. A PlaceholderAPI placeholder that PlaceholderAPI doesn't know counts as empty too, so the line doesn't show the raw <code>%...%</code> text.</li>
+<li><code>{anim:Name}</code> shows the current frame of an animation from <code>animations.yml</code> (see <a href="#animations">Animations</a>), in the title and in lines.</li>
+</ul>
+<p>Lines can be any length. Which scoreboards an arena shows can be set per mode with <code>Scoreboards</code> (<code>Waiting</code>, <code>InGame</code>, <code>Ending</code>) in <code>modes.yml</code>, see <a href="../game-modes/">Game modes</a>.</p>
+<p>The team lines (<code>/teams/</code>) are built from these texts in the language files, so you can change the symbols and layout:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ScoreboardTeamFormat</code></td>
+<td><code>/color//initial/ &amp;f/name/</code></td>
+<td>The start of a team line: team colour, first letter and name</td>
+</tr>
+<tr>
+<td><code>ScoreboardBedAlive</code></td>
+<td><code>&amp;a✔</code></td>
+<td>The team's bed still stands</td>
+</tr>
+<tr>
+<td><code>ScoreboardBedGone</code></td>
+<td><code>&amp;e/count/</code></td>
+<td>The bed is gone; <code>/count/</code> = players left</td>
+</tr>
+<tr>
+<td><code>ScoreboardTeamOut</code></td>
+<td><code>&amp;c✗</code></td>
+<td>The team is out</td>
+</tr>
+<tr>
+<td><code>ScoreboardYouFormat</code></td>
+<td><code>&amp;7/you/</code></td>
+<td>Marks your own team; <code>/you/</code> is the <code>ScoreboardYou</code> text</td>
+</tr>
+</tbody>
+</table>
+<h3 id="boss-bar-placeholders">Boss bar placeholders<a class="headerlink" href="#boss-bar-placeholders" title="Permanent link">&para;</a></h3>
+<p>Boss bar texts can use <code>/server_name/</code>, <code>/arena_name/</code>, <code>/players/</code>, <code>/max_players/</code> and <code>/phase/</code>; all the placeholders in <a href="../placeholders/#built-in-text-placeholders">the placeholder list</a> work too. In <code>MainLobby</code> (no arena) the arena name and phase are empty and the player counts cover all enabled arenas.</p>
+<h2 id="animations">Animations<a class="headerlink" href="#animations" title="Permanent link">&para;</a></h2>
+<p><code>animations.yml</code> defines animated texts. Write <code>{anim:Name}</code> in a scoreboard title or line, or a tab list header, footer or player format and it is replaced by the current frame. All players see the same frame.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">Animations</span><span class="p">:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">Shine</span><span class="p">:</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">Interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">Frames</span><span class="p">:</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;gold&gt;&lt;bold&gt;BedWars"</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;yellow&gt;&lt;bold&gt;BedWars"</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"&lt;white&gt;&lt;bold&gt;BedWars"</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Interval</code></td>
+<td>Server ticks between two frames (20 ticks = 1 second)</td>
+</tr>
+<tr>
+<td><code>Frames</code></td>
+<td>The frames in order. They can use any <a href="#text-formats">text format</a> and placeholders</td>
+</tr>
+</tbody>
+</table>
+<p>Scoreboards and tab lists refresh as often as their fastest animation (at least every 2 ticks). Two animations ship as examples: <code>Shine</code> and <code>Wave</code>.</p>
+<h2 id="team-names-and-colors">Team names and colors<a class="headerlink" href="#team-names-and-colors" title="Permanent link">&para;</a></h2>
+<p><code>teams.yml</code> has one entry per wool colour: <code>WHITE</code>, <code>LIGHT_GRAY</code>, <code>GRAY</code>, <code>BLACK</code>, <code>RED</code>, <code>ORANGE</code>, <code>YELLOW</code>, <code>LIME</code>, <code>GREEN</code>, <code>CYAN</code>, <code>LIGHT_BLUE</code>, <code>BLUE</code>, <code>PURPLE</code>, <code>PINK</code>. These are the colours you type in <code>/bw createTeam &lt;name&gt; &lt;COLOR&gt;</code>, so a team made with <code>BLUE</code> uses the <code>BLUE:</code> entry. The entry is used everywhere the team is shown: scoreboard, tab list, name tags, chat, boss bars, NPC names and menus. Blocks, wool, armour and beds keep the normal dye colour.</p>
+<p>An empty value means the standard look of the team: its normal text colour and the name from the language files (<code>TeamName-&lt;COLOR&gt;</code>). The shipped file leaves everything empty. Teams with the same wool share one entry, so <code>RED:</code> also styles a dark red team and <code>BLUE:</code> also a dark blue team (each keeps its own standard colour where a value is empty). Other keys (such as <code>DARK_BLUE</code> or <code>GOLD</code>) are skipped with a warning in the console.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Name</code></td>
+<td>The global name of the colour, shown by <code>{teamGlobalName}</code> / <code>%newbedwars_team_global_name%</code>. <code>{lang:TeamName-&lt;COLOR&gt;}</code> is translated for every player; empty = the name from the language files</td>
+</tr>
+<tr>
+<td><code>Short</code></td>
+<td>The short tag (<code>{teamShort}</code>); empty = the first letter of the team's name</td>
+</tr>
+<tr>
+<td><code>Color</code></td>
+<td>The text colour: a name such as <code>red</code> or <code>dark_blue</code>, or <code>#RRGGBB</code>; empty = the standard colour</td>
+</tr>
+<tr>
+<td><code>Gradient</code></td>
+<td>Optional gradient for the team's name, e.g. <code>"&lt;gradient:#1E3A8A:#3B82F6&gt;"</code>; empty = a solid <code>Color</code></td>
+</tr>
+<tr>
+<td><code>NameColor</code></td>
+<td>One of the 16 named colours, used where the game allows only those (glowing outline, the name above the head); empty = the standard colour</td>
+</tr>
+<tr>
+<td><code>Trim</code> <strong>(2.9-beta)</strong></td>
+<td>Optional armour trim for the team's armour during games (not in the waiting lobby). <code>Pattern</code> (<code>silence</code>, <code>coast</code>, <code>eye</code>, ... or <code>namespace:key</code>) and <code>Material</code> (<code>gold</code>, <code>diamond</code>, <code>amethyst</code>, ...) must both be set; both empty = no trim. One empty or an unknown value = no trim and a console warning. Applies to every piece the team gets: start, respawn, rejoin and bought armour</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">Teams</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">BLUE</span><span class="p">:</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">Name</span><span class="p">:</span><span class="w"> </span><span class="s">"Ocean"</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">    </span><span class="nt">Color</span><span class="p">:</span><span class="w"> </span><span class="s">"#1E3A8A"</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">Gradient</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;gradient:#1E3A8A:#3B82F6&gt;"</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">NameColor</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">blue</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">Trim</span><span class="p">:</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">      </span><span class="nt">Pattern</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">coast</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">      </span><span class="nt">Material</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gold</span>
+</code></pre></div>
+<p>The name a team shows in the game is still its display name (<code>/bw setTeamDisplayName</code>) or the name given in <code>/bw createTeam</code>; <code>Name</code> is used by <code>{teamGlobalName}</code>. Team placeholders: <a href="../placeholders/">placeholders</a>.</p>
+<h2 id="permissions">Permissions<a class="headerlink" href="#permissions" title="Permanent link">&para;</a></h2>
+<p>There are no permission settings in <code>config.yml</code>. Every player permission (join, lobby, rejoin, spectate, language, help, stats, profile, leaderboard, party) defaults to <code>true</code>, so without a permissions plugin everyone can use these commands. To take one away from some players or groups, deny it with a permissions plugin (LuckPerms or similar). Ops always bypass these checks.</p>
+<blockquote>
+<p><strong>Removed in 2.8-beta:</strong> <code>RequireJoinPermission</code> and <code>RequireLobbyPermission</code>. The join and lobby permissions are now always checked, like all other player permissions. Old <code>config.yml</code> files may still contain both keys; they are ignored.</p>
+</blockquote>
+<p>All permissions: <a href="../commands/#permissions">Commands and permissions</a>.</p>
+<h2 id="game-modes-and-phases">Game modes and phases<a class="headerlink" href="#game-modes-and-phases" title="Permanent link">&para;</a></h2>
+<p>Game modes (Solo, Doubles, Squads, Rush, Duels and your own) and the game phases live in their own file, <code>modes.yml</code>, and are described in <a href="../game-modes/">Game modes and phases</a>. Only <code>DefaultGeneratorConfig</code> and <code>DefaultGamePhase</code> (see <a href="#arena-defaults">Arena defaults</a>) and the Ender Dragon settings stay in <code>config.yml</code>; the dragons are explained on the <a href="../game-modes/#ender-dragons">same page</a>.</p>
+<h2 id="map-voting">Map voting<a class="headerlink" href="#map-voting" title="Permanent link">&para;</a></h2>
+<p>Arenas can be put into groups (<code>/bw group</code>). When a game in a grouped arena ends, everyone still there gets a vote item and votes for the next map among the group's other free arenas during <code>AfterGameWatchTime</code>. When the time is up, everyone joins the map with the most votes (a tie or no votes picks randomly). If no arena of the group is free, everyone goes to the lobby as usual. Turn it off per arena with the <code>MapVote</code> gamerule.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MapVote.Item.Slot</code></td>
+<td><code>1</code></td>
+<td>Hotbar slot of the vote item. Slots 0, 4 and 8 hold spectator items, so they fall back to 2</td>
+</tr>
+<tr>
+<td><code>MapVote.Item.Material</code></td>
+<td><code>PAPER</code></td>
+<td>Material of the vote item</td>
+</tr>
+</tbody>
+</table>
+<h2 id="team-selector">Team selector<a class="headerlink" href="#team-selector" title="Permanent link">&para;</a></h2>
+<p>With the gamerule <code>TeamSelection</code> (off by default) players in the waiting lobby get a team selector item (slot 0 by default, see the settings below) and can use <code>/bw team</code>. The menu shows one wool per team with the players who picked it, the players out of the maximum and the status; a "Random team" item clears the pick. After picking, the item turns into the wool of the team. Players who don't pick are placed automatically at the start of the game, as before (<code>RandomTeams</code>, parties).</p>
+<p>Turn it on in advanced setup with <code>/bw gamerule TeamSelection true</code>. Two more gamerules fine-tune it:</p>
+<table>
+<thead>
+<tr>
+<th>Gamerule</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TeamSelection</code></td>
+<td><code>false</code></td>
+<td>Players pick their team in the waiting lobby</td>
+</tr>
+<tr>
+<td><code>TeamSelectionBalanced</code></td>
+<td><code>true</code></td>
+<td>A team can only be picked while it is one of the least picked teams, so the teams stay even; <code>false</code> = any team with a free slot</td>
+</tr>
+<tr>
+<td><code>TeamSelectionPartyLeader</code></td>
+<td><code>true</code></td>
+<td>Needs <code>AllowParties</code>. Only the party leader picks and the whole party (members in the arena) goes to that team; <code>false</code> = every member picks on their own and picked members are split from their party</td>
+</tr>
+</tbody>
+</table>
+<p>If the picks would leave fewer than two teams with players (for example everyone picked the same team with <code>TeamSelectionBalanced</code> off), the game keeps waiting, or the countdown is cancelled, until someone switches. Players without the permission <code>newbedwars.teamselect</code> get no selector and are always placed automatically.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TeamSelector.Item.Slot</code></td>
+<td><code>0</code></td>
+<td>Hotbar slot of the selector item (0-7; slot 8 is the leave item)</td>
+</tr>
+<tr>
+<td><code>TeamSelector.Item.Material</code></td>
+<td><code>WHITE_WOOL</code></td>
+<td>Material of the selector item. After picking, it turns into the wool of the picked team</td>
+</tr>
+</tbody>
+</table>
+<h2 id="maps-and-backups">Maps and backups<a class="headerlink" href="#maps-and-backups" title="Permanent link">&para;</a></h2>
+<p>The map of every arena is kept as a clean template in <code>data/maps/&lt;arena&gt;/template</code>. After each game the arena world is replaced by a fresh copy of it, so a crash or an accidental save can never damage the map. Edit the map in setup mode, then <code>/bw save</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Rollback.UseLegacySystem</code></td>
+<td><code>false</code></td>
+<td><code>true</code> = use the old system (reload the world from the server folder, no templates)</td>
+</tr>
+<tr>
+<td><code>Rollback.AsyncCopy</code></td>
+<td><code>true</code></td>
+<td>Copy the template on a separate thread (recommended for big maps)</td>
+</tr>
+<tr>
+<td><code>Rollback.RestoreOnShutdown</code></td>
+<td><code>false</code></td>
+<td>Also restore maps when the server stops (slower stop). When <code>false</code>, a map that was in use is restored on the next start</td>
+</tr>
+<tr>
+<td><code>Rollback.UnloadRetryTicks</code></td>
+<td><code>10</code></td>
+<td>Ticks between attempts when an arena world can't be unloaded yet</td>
+</tr>
+<tr>
+<td><code>Rollback.TemplateExcludes</code></td>
+<td><code>session.lock</code>, <code>uid.dat</code>, <code>playerdata</code>, <code>stats</code>, <code>advancements</code></td>
+<td>Files and folders not copied into the template</td>
+</tr>
+<tr>
+<td><code>Backups.Keep</code></td>
+<td><code>5</code></td>
+<td>How many automatic backups of the arena file and map are kept per arena</td>
+</tr>
+</tbody>
+</table>
+<p>Before a version update rewrites <code>config.yml</code>, a copy of the old one is kept once per version in <code>data/backups/config/&lt;version&gt;/config.yml</code>. These copies contain the MySQL password and the network secret as they were. If you change either of them (for example after a leak), delete the old folders in <code>data/backups/config/</code> too.</p>
+<h2 id="automatic-arena-setup">Automatic arena setup<a class="headerlink" href="#automatic-arena-setup" title="Permanent link">&para;</a></h2>
+<p>Settings for <code>/bw startAutomaticSetup</code> (<a href="../arena-setup/#automatic-setup">Arena setup</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AutomaticSetup.DefaultRadius</code></td>
+<td><code>150</code></td>
+<td>Scan radius in blocks when none is given</td>
+</tr>
+<tr>
+<td><code>AutomaticSetup.MaxRadius</code></td>
+<td><code>400</code></td>
+<td>Largest radius allowed</td>
+</tr>
+<tr>
+<td><code>AutomaticSetup.GeneratorSearchRadius</code></td>
+<td><code>20</code></td>
+<td>How many blocks around a bed an iron or gold block counts as that team's generator</td>
+</tr>
+<tr>
+<td><code>AutomaticSetup.BasePadding</code></td>
+<td><code>8</code></td>
+<td>Blocks added around a team's points on the sides for its base area</td>
+</tr>
+<tr>
+<td><code>AutomaticSetup.BaseBelow</code></td>
+<td><code>5</code></td>
+<td>Blocks added below</td>
+</tr>
+<tr>
+<td><code>AutomaticSetup.BaseAbove</code></td>
+<td><code>15</code></td>
+<td>Blocks added above</td>
+</tr>
+</tbody>
+</table>
+<h2 id="join-npcs">Join NPCs<a class="headerlink" href="#join-npcs" title="Permanent link">&para;</a></h2>
+<p>Lobby NPCs that join a game when clicked. Make one with Citizens (<code>/npc create</code>, <code>/npc select</code>) and attach it with <code>/bw npc set &lt;GROUP|ARENA|SELECTOR&gt; [target]</code>, or without Citizens with <code>/bw npc create &lt;entityType&gt; &lt;action&gt; [target]</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>JoinNpc.UpdateSeconds</code></td>
+<td><code>2</code></td>
+<td>How often the holograms above the NPCs update</td>
+</tr>
+<tr>
+<td><code>JoinNpc.LeftClick</code></td>
+<td><code>false</code></td>
+<td>Also react to a left click (right click always works)</td>
+</tr>
+<tr>
+<td><code>JoinNpc.Hologram.Offset</code></td>
+<td><code>0.0</code></td>
+<td>Move the hologram up (positive) or down (negative), e.g. <code>-0.3</code> when the NPC name is hidden</td>
+</tr>
+<tr>
+<td><code>JoinNpc.Hologram.GROUP</code> / <code>ARENA</code> / <code>SELECTOR</code></td>
+<td>3 lines each</td>
+<td>Hologram lines per action (empty list = no hologram)</td>
+</tr>
+</tbody>
+</table>
+<p>Hologram placeholders: <code>/group/</code>, <code>/arena/</code>, <code>/playing/</code>, <code>/waiting/</code>, <code>/arenas_free/</code>, <code>/players/</code>, <code>/max/</code>, <code>/status/</code>.</p>
+<h2 id="storage">Storage<a class="headerlink" href="#storage" title="Permanent link">&para;</a></h2>
+<p>Where player data (language, quick buy) and stats are kept. Details and when to use MySQL: <a href="../storage/">Storage</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Storage.Type</code></td>
+<td><code>JSON</code></td>
+<td><code>JSON</code> = files in <code>data/</code> (one server). <code>MYSQL</code> = the database below; use it on every server of a network so stats are shared. On the first start with an empty database, the JSON data of this server is imported</td>
+</tr>
+<tr>
+<td><code>MySQL.Host</code> / <code>Port</code> / <code>Database</code> / <code>User</code> / <code>Password</code></td>
+<td><code>localhost</code> / <code>3306</code> / <code>newbedwars</code> / <code>root</code> / empty</td>
+<td>Connection, also used by <code>Network.MySQL</code>. Uses the database driver that ships with the server</td>
+</tr>
+<tr>
+<td><code>MySQL.SslMode</code></td>
+<td><code>PREFERRED</code></td>
+<td><code>DISABLED</code>, <code>PREFERRED</code> (encrypt when the server supports it), <code>REQUIRED</code>, <code>VERIFY_CA</code> or <code>VERIFY_IDENTITY</code></td>
+</tr>
+<tr>
+<td><code>MySQL.AllowPublicKeyRetrieval</code></td>
+<td><code>false</code></td>
+<td>Only for MySQL 8 accounts with <code>caching_sha2_password</code> on a connection without SSL. Less secure</td>
+</tr>
+</tbody>
+</table>
+<h2 id="leaderboards">Leaderboards<a class="headerlink" href="#leaderboards" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Leaderboards.RefreshSeconds</code></td>
+<td><code>60</code></td>
+<td>How often the <a href="../placeholders/#leaderboards">leaderboard placeholders</a> are refreshed, in seconds (at least 5)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="updates">Updates<a class="headerlink" href="#updates" title="Permanent link">&para;</a></h2>
+<p>NewBedwars looks for new versions on Modrinth (GitHub as a fallback). Nothing about your server is sent.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Updates.Check</code></td>
+<td><code>true</code></td>
+<td><code>false</code> = never contact Modrinth or GitHub (also disables <code>/bw update</code>)</td>
+</tr>
+<tr>
+<td><code>Updates.Notify</code></td>
+<td><code>true</code></td>
+<td>Tell the console and admins (<code>newbedwars.update.notify</code>, one chat line on join) about a new version</td>
+</tr>
+<tr>
+<td><code>Updates.AutoDownload</code></td>
+<td><code>false</code></td>
+<td>Download new versions (checksum verified) into <code>plugins/update/</code>; installed on the next restart</td>
+</tr>
+<tr>
+<td><code>Updates.Channel</code></td>
+<td><code>BETA</code></td>
+<td>Versions to offer: <code>RELEASE</code>, <code>BETA</code> (releases and betas) or <code>ALPHA</code> (everything)</td>
+</tr>
+<tr>
+<td><code>Updates.CheckIntervalHours</code></td>
+<td><code>12</code></td>
+<td>Hours between checks</td>
+</tr>
+</tbody>
+</table>
+<h2 id="network-mode">Network mode<a class="headerlink" href="#network-mode" title="Permanent link">&para;</a></h2>
+<p>Only used with a Velocity proxy and the <code>NewBedwars-Proxy</code> plugin. The full guide is <a href="../network/">Network mode</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Network.Mode</code></td>
+<td><code>NONE</code></td>
+<td><code>NONE</code> = single server (nothing below is used). <code>GAME</code> = this server hosts arenas. <code>LOBBY</code> = no arenas here; joins send players to game servers</td>
+</tr>
+<tr>
+<td><code>Network.ServerId</code></td>
+<td>empty</td>
+<td>The name of this server in <code>velocity.toml</code> (<code>[servers]</code>)</td>
+</tr>
+<tr>
+<td><code>Network.LobbyServer</code></td>
+<td>empty</td>
+<td><code>GAME</code>: lobby server to send players to. Empty = the proxy picks the least full lobby</td>
+</tr>
+<tr>
+<td><code>Network.LocalLobby</code></td>
+<td><code>false</code></td>
+<td><code>GAME</code>: <code>false</code> = players waiting to be put into an arena wait invisibly at the world spawn. <code>true</code> = they are teleported to this server's <code>/bw setLobby</code> location</td>
+</tr>
+<tr>
+<td><code>Network.LobbyJoinMessages</code></td>
+<td><code>true</code></td>
+<td><code>LOBBY</code>: show "<player> joined/left the game" in the lobby</td>
+</tr>
+<tr>
+<td><code>Network.RestartAfterGames</code></td>
+<td><code>0</code></td>
+<td><code>GAME</code>: restart the server after this many games, as soon as every arena is empty (<code>0</code> = never). Your start script must start it again</td>
+</tr>
+<tr>
+<td><code>Network.TicketTimeoutSeconds</code></td>
+<td><code>10</code></td>
+<td><code>GAME</code>: how long a player from the proxy waits for their arena before going back</td>
+</tr>
+<tr>
+<td><code>Network.StatePublishSeconds</code></td>
+<td><code>5</code></td>
+<td><code>GAME</code>: how often the arena list is sent to the proxy while players are online</td>
+</tr>
+<tr>
+<td><code>Network.MySQL.Enabled</code></td>
+<td><code>false</code></td>
+<td><code>GAME</code>: shared status table so the proxy sees game servers with no players online. Uses the <code>MySQL</code> connection</td>
+</tr>
+<tr>
+<td><code>Network.MySQL.HeartbeatSeconds</code></td>
+<td><code>5</code></td>
+<td>How often that table is updated</td>
+</tr>
+</tbody>
+</table>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../faq/" class="md-footer__link md-footer__link--prev" aria-label="Previous: FAQ">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                FAQ
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../commands/" class="md-footer__link md-footer__link--next" aria-label="Next: Commands and permissions">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Commands and permissions
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    <script id="__config" type="application/json">{"base": "..", "features": ["navigation.sections", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit", "toc.follow"], "search": "../assets/javascripts/workers/search.6ce7567c.min.js", "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.525ec568.min.js"></script>
+      
+    
+  </body>
+</html>
