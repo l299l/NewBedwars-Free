@@ -396,7 +396,8 @@ public class TablistManager {
         if (below) {
             Map<Player, Component> formats = new LinkedHashMap<>();
             for (Player target : targets) formats.put(target, belowFormat(viewer, arena, target));
-            display.health.syncBelowName(formats);
+            Component title = DisplayText.render(config.belowName().title(), TablistRenderer.context(viewer, arena, viewer));
+            display.health.syncBelowName(formats, title);
         } else {
             display.health.clearBelowName();
         }

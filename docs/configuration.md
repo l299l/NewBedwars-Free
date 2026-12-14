@@ -238,7 +238,7 @@ The colour of the name itself can only be one of the 16 named colours (a limit o
 
 **Sorting.** `Sort` is a list of rules; the first rule decides, the next ones break ties, and a leading `-` reverses a rule: `own_team` (your own team first), `team`, `alive`, `kills`, `final_kills`, `name`, or any `%placeholder%` (numbers are sorted as numbers). The default is `[team, name]`. For example `[-alive, -final_kills, name]` puts living players first and the best finishers on top.
 
-**Health.** `BelowName` (top level of `tablists.yml`, `Enabled: false` by default) shows a text under every player's name, `Format` defaults to `<red>{health}❤`. `TabHealth` is `NONE` (default), `HEARTS` or `INTEGER` and shows the health next to the names in the tab list.
+**Health.** `BelowName` (top level of `tablists.yml`, `Enabled: false` by default) shows a text under every player's name, `Format` defaults to `<red>{health}❤`. `Title` (empty by default) is an optional second part after it; the game puts a space between the two, so `Format: "<red>{health}"` with `Title: "<red>❤"` shows `20 ❤`. The title is the same under every name, so use `{health}` only in `Format`. `TabHealth` is `NONE` (default), `HEARTS` or `INTEGER` and shows the health next to the names in the tab list.
 
 **Lobby.** Besides `Header`, `Footer` and `PlayerFormat`, the `Lobby` section has `Nametags` (`false` by default; nametags with `Nametag.Prefix`, `Nametag.Suffix` and `Nametag.Visibility` for lobby players), `Sort` (tab list order for lobby players) and `Scoreboard` (the id of a scoreboard from `scoreboards.yml` shown to players outside arenas; empty = none). In the lobby scoreboard the arena placeholders are empty and the `/teams/` line is left out.
 

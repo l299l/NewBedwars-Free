@@ -2,6 +2,11 @@
 
 All notable changes to NewBedwars are documented here.
 
+## [Unreleased]
+
+### Added
+- **Below-name title** - `BelowName.Title` in `tablists.yml` adds a separate second part after the health, for example `20 ❤`
+
 ## [2.9-beta] - 08.12.2026 "Display Update"
 
 Requires Paper 1.21.4 or newer and Java 21. 2.8-beta is the last version for Minecraft 1.17 to 1.21.3.

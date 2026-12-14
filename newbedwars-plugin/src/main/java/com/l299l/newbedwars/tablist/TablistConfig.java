@@ -70,7 +70,8 @@ public final class TablistConfig {
     private static BelowNameConfig belowName(ConfigurationSection section) {
         if (section == null) return BelowNameConfig.OFF;
         String format = section.get("Format") instanceof String s && !s.isBlank() ? s : BelowNameConfig.DEFAULT_FORMAT;
-        return new BelowNameConfig(section.getBoolean("Enabled", false), format);
+        String title = section.get("Title") instanceof String s ? s : "";
+        return new BelowNameConfig(section.getBoolean("Enabled", false), format, title);
     }
 
     private static TabHealth tabHealth(String value, Logger log) {

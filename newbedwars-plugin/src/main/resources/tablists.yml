@@ -68,6 +68,8 @@
 #  BelowName:
 #    Enabled     - true shows the text under the player name
 #    Format      - shown instead of the score ({health} is the health)
+#    Title       - optional second part, the game puts a space before it (Format "<red>{health}", Title "<red>❤" shows 20 ❤).
+#                  The same under every name, so use {health} only in Format.
 #
 #  TabHealth: NONE | HEARTS | INTEGER
 # =====================================================
@@ -92,6 +94,7 @@ Lobby:
 BelowName:
   Enabled: false
   Format: "<red>{health}❤"
+  Title: ""
 
 TabHealth: NONE
 

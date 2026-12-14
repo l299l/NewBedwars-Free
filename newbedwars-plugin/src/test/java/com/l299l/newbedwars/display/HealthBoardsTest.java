@@ -71,7 +71,7 @@ class HealthBoardsTest {
     void belowNameShowsTheRenderedFormatInsteadOfTheNumber() {
         Map<Player, Component> formats = new LinkedHashMap<>();
         formats.put(target, Component.text("13 hearts"));
-        health.syncBelowName(formats);
+        health.syncBelowName(formats, Component.empty());
         verify(below).setDisplaySlot(DisplaySlot.BELOW_NAME);
         verify(belowScore).setScore(14);
         verify(belowScore).numberFormat(any(NumberFormat.class));
@@ -81,8 +81,8 @@ class HealthBoardsTest {
     void belowNameResendsOnlyWhatChanged() {
         Map<Player, Component> formats = new LinkedHashMap<>();
         formats.put(target, Component.text("a"));
-        health.syncBelowName(formats);
-        health.syncBelowName(formats);
+        health.syncBelowName(formats, Component.empty());
+        health.syncBelowName(formats, Component.empty());
         verify(belowScore, times(1)).setScore(14);
         verify(belowScore, times(1)).numberFormat(any(NumberFormat.class));
         when(target.getHealth()).thenReturn(6.0);
@@ -92,19 +92,29 @@ class HealthBoardsTest {
     }
 
     @Test
+    void belowNameTitleIsSentOnlyWhenItChanges() {
+        Map<Player, Component> formats = Map.of(target, Component.text("20"));
+        health.syncBelowName(formats, Component.text("hp"));
+        health.syncBelowName(formats, Component.text("hp"));
+        verify(below, times(1)).displayName(Component.text("hp"));
+        health.syncBelowName(formats, Component.empty());
+        verify(below).displayName(Component.empty());
+    }
+
+    @Test
     void belowNameDropsPlayersThatAreNoLongerTargets() {
         Map<Player, Component> formats = new LinkedHashMap<>();
         formats.put(target, Component.text("a"));
-        health.syncBelowName(formats);
+        health.syncBelowName(formats, Component.empty());
         Player other = mock(Player.class);
         when(other.getName()).thenReturn("Alex");
         when(other.getHealth()).thenReturn(20.0);
         when(below.getScore("Alex")).thenReturn(mock(Score.class));
         formats.clear();
         formats.put(other, Component.text("b"));
-        health.syncBelowName(formats);
+        health.syncBelowName(formats, Component.empty());
         verify(board).resetScores("Steve");
-        health.syncBelowName(Map.of());
+        health.syncBelowName(Map.of(), Component.empty());
         verify(below).unregister();
     }
 

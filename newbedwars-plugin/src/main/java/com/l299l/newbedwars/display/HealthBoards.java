@@ -23,6 +23,7 @@ public final class HealthBoards {
     private final Map<String, Integer> belowValues = new HashMap<>();
     private final Map<String, Integer> tabValues = new HashMap<>();
     private RenderType tabType;
+    private Component belowTitle = Component.empty();
 
     public HealthBoards(Scoreboard scoreboard) {
         this.scoreboard = scoreboard;
@@ -32,7 +33,7 @@ public final class HealthBoards {
         return (int) Math.ceil(player.getHealth());
     }
 
-    public void syncBelowName(Map<Player, Component> formats) {
+    public void syncBelowName(Map<Player, Component> formats, Component title) {
         if (formats.isEmpty()) {
             clearBelowName();
             return;
@@ -43,6 +44,11 @@ public final class HealthBoards {
             objective.setDisplaySlot(DisplaySlot.BELOW_NAME);
             belowFormats.clear();
             belowValues.clear();
+            belowTitle = Component.empty();
+        }
+        if (!title.equals(belowTitle)) {
+            objective.displayName(title);
+            belowTitle = title;
         }
         Set<String> keep = new HashSet<>();
         for (Map.Entry<Player, Component> entry : formats.entrySet()) {
