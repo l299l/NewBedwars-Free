@@ -11,12 +11,19 @@ import java.util.Random;
 import java.util.UUID;
 
 public final class MapVote {
-    private final Map<UUID, String> votes = new HashMap<>();
+    private record Ballot(String option, int weight) {}
+
+    private final Map<UUID, Ballot> votes = new HashMap<>();
     private boolean closed;
+    private long closesAt;
 
     public boolean vote(UUID voter, String arena) {
+        return vote(voter, arena, 1);
+    }
+
+    public boolean vote(UUID voter, String arena, int weight) {
         if (closed) return false;
-        votes.put(voter, key(arena));
+        votes.put(voter, new Ballot(key(arena), weight));
         return true;
     }
 
@@ -26,20 +33,29 @@ public final class MapVote {
 
     public void removeOption(String arena) {
         String k = key(arena);
-        votes.values().removeIf(k::equals);
+        votes.values().removeIf(b -> b.option().equals(k));
     }
 
     public String voteOf(UUID voter) {
-        return votes.get(voter);
+        Ballot ballot = votes.get(voter);
+        return ballot == null ? null : ballot.option();
     }
 
     public int votes(String arena) {
         String k = key(arena);
         int n = 0;
-        for (String v : votes.values()) {
-            if (v.equals(k)) n++;
+        for (Ballot b : votes.values()) {
+            if (b.option().equals(k)) n += b.weight();
         }
         return n;
+    }
+
+    public long getClosesAt() {
+        return closesAt;
+    }
+
+    public void setClosesAt(long closesAt) {
+        this.closesAt = closesAt;
     }
 
     public Map<String, Integer> counts(Collection<String> options) {

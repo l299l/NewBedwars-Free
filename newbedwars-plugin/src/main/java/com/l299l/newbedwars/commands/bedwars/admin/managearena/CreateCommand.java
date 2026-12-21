@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.arena.setup.SetupSessions;
+import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -91,6 +93,8 @@ public class CreateCommand extends BwCommand {
 
         if (createArena(arenaName, schematic)) {
             msg.send(player, Msg.ARENA_CREATED, RenderContext.of(player).withText("arenaname", arenaName));
+            IArena created = ArenaRegistry.byName(arenaName);
+            if (created != null) ApiEvents.arenaCreated(created);
             if (noTeleport) return;
             try {
                 IArena arena = ArenaRegistry.byName(arenaName);
@@ -99,7 +103,7 @@ public class CreateCommand extends BwCommand {
                 player.teleport(arena.getSetupSpawn());
                 player.setAllowFlight(true);
                 player.setFlying(true);
-                arena.getPlayersOnSetup().add(player.getUniqueId());
+                SetupSessions.enter(arena, player);
                 player.openInventory(new BasicConfigurationGUI(NewBedwars.plugin.getGuiManager(), player).getInventory());
             } catch (Exception e) {
                 NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not finish creating arena " + arenaName, e);

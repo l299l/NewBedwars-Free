@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.maintenance;
 
+import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.api.events.GameEndEvent;
 import com.l299l.newbedwars.config.lang.MessageKey;
 import com.l299l.newbedwars.config.lang.Msg;
@@ -455,6 +456,7 @@ public final class ArenaMaintenanceService {
             group.add(newName);
             groups.changed();
         }
+        ApiEvents.arenaCreated(loaded);
         return new Outcome(Code.OK, Msg.COPY_DONE, newName, name + (group != null ? ", group " + group.getName() : ""));
     }
 
@@ -527,6 +529,7 @@ public final class ArenaMaintenanceService {
                 removeFiles(name, worldName, arenaFile);
                 return new Outcome(Code.FAILED, Msg.IMPORT_FAILED, name, "the imported arena could not be loaded");
             }
+            ApiEvents.arenaCreated(loaded);
             return new Outcome(Code.OK, Msg.IMPORT_DONE, name, null);
         });
     }
@@ -590,6 +593,7 @@ public final class ArenaMaintenanceService {
             if (!deleteQuietly(maps)) complete.set(false);
         }, error -> {
             release(name);
+            ApiEvents.arenaDeleted(arena);
             if (error != null || !complete.get()) return new Outcome(Code.PARTIAL, Msg.ARENA_DELETED_PARTIALLY, name, null);
             ArenaGroupManager groups = ArenaGroupManager.get();
             if (groups != null) groups.removeArena(name);

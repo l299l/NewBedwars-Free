@@ -187,6 +187,8 @@ public interface IArena {
     Location getWaitingPos1();
     Location getWaitingPos2();
     void setQuickVoidY(int y);
+
+    default void clearQuickVoidY() {}
     Integer getQuickVoidY();
     void bedDestruction();
     boolean destroyBed(Team team);

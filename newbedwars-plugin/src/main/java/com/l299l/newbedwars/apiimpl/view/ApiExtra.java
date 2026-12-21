@@ -9,17 +9,25 @@ import com.l299l.newbedwars.api.view.ExtraData;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class ApiExtra implements ExtraData {
     private final Supplier<JsonObject> root;
     private final String namespace;
-    private final Runnable onChange;
+    private final Consumer<String> onChange;
+    private final BiConsumer<String, Object> check;
 
     public ApiExtra(Supplier<JsonObject> root, String namespace, Runnable onChange) {
+        this(root, namespace, key -> onChange.run(), (key, value) -> {});
+    }
+
+    public ApiExtra(Supplier<JsonObject> root, String namespace, Consumer<String> onChange, BiConsumer<String, Object> check) {
         this.root = root;
         this.namespace = namespace;
         this.onChange = onChange;
+        this.check = check;
     }
 
     private JsonObject read() {
@@ -77,29 +85,33 @@ public final class ApiExtra implements ExtraData {
             remove(key);
             return;
         }
+        check.accept(key, value);
         write().addProperty(key, value);
-        onChange.run();
+        onChange.accept(key);
     }
 
     @Override
     public void set(String key, int value) {
         MainThread.require("ExtraData.set");
+        check.accept(key, value);
         write().addProperty(key, value);
-        onChange.run();
+        onChange.accept(key);
     }
 
     @Override
     public void set(String key, double value) {
         MainThread.require("ExtraData.set");
+        check.accept(key, value);
         write().addProperty(key, value);
-        onChange.run();
+        onChange.accept(key);
     }
 
     @Override
     public void set(String key, boolean value) {
         MainThread.require("ExtraData.set");
+        check.accept(key, value);
         write().addProperty(key, value);
-        onChange.run();
+        onChange.accept(key);
     }
 
     @Override
@@ -111,11 +123,12 @@ public final class ApiExtra implements ExtraData {
     @Override
     public void remove(String key) {
         MainThread.require("ExtraData.remove");
+        check.accept(key, null);
         JsonObject object = read();
         if (object == null || !object.has(key)) return;
         object.remove(key);
         if (object.size() == 0) root.get().remove(namespace);
-        onChange.run();
+        onChange.accept(key);
     }
 
     @Override

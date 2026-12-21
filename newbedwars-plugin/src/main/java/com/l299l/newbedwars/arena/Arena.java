@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena;
 
+import com.l299l.newbedwars.parties.PartyLookup;
 import com.l299l.newbedwars.arena.shops.customitems.GamePermissions;
 import com.l299l.newbedwars.arena.team.TeamPicks;
 import com.l299l.newbedwars.bossbar.AddonBossBars;
@@ -44,7 +45,7 @@ import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.IronGolemLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.SilverfishLogic;
 import com.l299l.newbedwars.arena.team.Team;
-import com.l299l.newbedwars.config.data.sql.PlayerSqlRepo;
+import com.l299l.newbedwars.player.PlayerStats;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.arena.group.MapVoteManager;
@@ -572,6 +573,7 @@ public class Arena implements IArena {
         if (!ApiEvents.playerJoin(this, player, true)) return false;
         rejoin.cancel(player.getUniqueId());
         forfeited.remove(player.getUniqueId());
+        gamePlayer.setLeftAt(0);
         team.addPlayer(player);
         GamePermissions.restore(NewBedwars.plugin, player, arenaName);
         addToBossBar(player);
@@ -631,6 +633,10 @@ public class Arena implements IArena {
         ScoreboardOverrides.forget(player);
         AddonBossBars addonBars = NewBedwars.plugin.getAddonBossBars();
         if (addonBars != null) addonBars.removeForArena(player, arenaName);
+        GamePlayer finished = finishedPlayers.get(player.getUniqueId());
+        if (finished != null && finished.getLeftAt() == 0 && gameStatus == GameStatus.playing) {
+            finished.setLeftAt(System.currentTimeMillis());
+        }
         GamePlayer leavingPlayer = players.get(player.getUniqueId());
         if (leavingPlayer == null) return;
         leavingPlayer.cancelRespawnTask();
@@ -644,8 +650,10 @@ public class Arena implements IArena {
 
     private void leaveRunningGame(Player player, GamePlayer leavingPlayer, Component playerName) {
         forfeited.add(player.getUniqueId());
+        leavingPlayer.setLeftAt(System.currentTimeMillis());
         leavingPlayer.getTeam().removePlayer(player);
         if (checkWin()) {
+            retire(player.getUniqueId());
             finishLeave(player, leavingPlayer);
             return;
         }
@@ -1305,6 +1313,11 @@ public class Arena implements IArena {
     }
 
     @Override
+    public void clearQuickVoidY() {
+        this.quickVoidY = null;
+    }
+
+    @Override
     public Integer getQuickVoidY() {
         return quickVoidY;
     }
@@ -1684,8 +1697,8 @@ public class Arena implements IArena {
             List<Player> group = new ArrayList<>();
             group.add(player);
             grouped.add(id);
-            if (keepParties && NewBedwars.plugin.getPartyManager().isPlayerInParty(player)) {
-                Party party = NewBedwars.plugin.getPartyManager().getParty(player);
+            if (keepParties) {
+                Party party = PartyLookup.of(player);
                 if (party != null) {
                     for (UUID memberId : party.getMembers()) {
                         Player member = Bukkit.getPlayer(memberId);
@@ -1749,11 +1762,11 @@ public class Arena implements IArena {
     public List<Player> pickGroup(Player picker) {
         List<Player> group = new ArrayList<>();
         if (!players.containsKey(picker.getUniqueId())) return group;
-        if (!partyLeaderPicks() || !NewBedwars.plugin.getPartyManager().isPlayerInParty(picker)) {
+        if (!partyLeaderPicks()) {
             group.add(picker);
             return group;
         }
-        Party party = NewBedwars.plugin.getPartyManager().getParty(picker);
+        Party party = PartyLookup.of(picker);
         if (party == null) {
             group.add(picker);
             return group;
@@ -2069,13 +2082,16 @@ public class Arena implements IArena {
         PlayerManager pm = NewBedwars.plugin.getPlayerManager();
         Map<UUID, GamePlayer> everyone = new LinkedHashMap<>(finishedPlayers);
         everyone.putAll(players);
+        long now = System.currentTimeMillis();
         for (GamePlayer gp : everyone.values()) {
             UUID id = gp.getPlayer().getUniqueId();
             boolean won = winner != null && gp.getTeam() == winner && !forfeited.contains(id);
-            pm.addGameResult(gp.getPlayer().getUniqueId(), gp.getPlayer().getName(), gp, won);
-            NewBedwars.plugin.getDataManager().recordGameResult(gp.getPlayer().getUniqueId(), gp.getPlayer().getName(),
-                    PlayerSqlRepo.gameDelta(gp.getKills(), gp.getDeaths(),
-                            gp.getFinalKills(), gp.getBedsBroken(), won));
+            long until = gp.getLeftAt() > 0 ? gp.getLeftAt() : now;
+            long played = gameStartMillis > 0 ? Math.max(0, (until - gameStartMillis) / 1000) : 0;
+            PlayerStats delta = PlayerStats.game(gp.getKills(), gp.getDeaths(), gp.getFinalKills(), gp.getBedsBroken(),
+                    won, played, now);
+            pm.addGameResult(id, gp.getPlayer().getName(), delta);
+            NewBedwars.plugin.getDataManager().recordGameResult(id, gp.getPlayer().getName(), delta);
         }
         NewBedwars.plugin.getDataManager().savePlayerStats();
     }

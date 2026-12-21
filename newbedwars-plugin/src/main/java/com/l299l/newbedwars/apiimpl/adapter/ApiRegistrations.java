@@ -14,7 +14,7 @@ public final class ApiRegistrations {
     private static final Logger LOG = Logger.getLogger("NewBedwars");
 
     public enum Kind {
-        PHASE_ACTION, SHOP_LOGIC, COMMAND, UPGRADE, ARMOR_TIER, PLACEHOLDER, MESSAGES, OTHER
+        PHASE_ACTION, SHOP_LOGIC, COMMAND, UPGRADE, ARMOR_TIER, PLACEHOLDER, MESSAGES, PARTY_PROVIDER, OTHER
     }
 
     private record Entry(Kind kind, String key, Runnable undo) {

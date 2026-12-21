@@ -1,7 +1,8 @@
 package com.l299l.newbedwars.player;
 
+import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.arena.player.GamePlayer;
+import com.l299l.newbedwars.config.data.sql.PlayerSqlRepo;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -13,6 +14,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 import java.util.function.ToIntFunction;
 
@@ -21,8 +24,15 @@ public class PlayerManager {
     private final HashMap<UUID, PlayerStats> playerStats = new HashMap<>();
     private final HashMap<UUID, String> names = new HashMap<>();
     private final HashMap<String, UUID> ids = new HashMap<>();
+    public static final Set<String> LAZY_BOARDS = Set.of("bestWinStreak", "playtime");
     private Map<String, List<Map.Entry<String, PlayerStats>>> sharedLeaderboards;
+    private final Set<String> requestedBoards = ConcurrentHashMap.newKeySet();
     private boolean dropOfflineGameResults;
+    private final AddonData addonData = new AddonData();
+
+    public AddonData getAddonData() {
+        return addonData;
+    }
 
     public void load() {
 
@@ -98,6 +108,7 @@ public class PlayerManager {
             identify(id, bukkit != null ? bukkit.getName() : name);
         }
         PlayerProfile player = players.get(id);
+        String previous = player == null ? null : player.language();
         if (player == null) {
             players.put(id, new PlayerProfile(id, nameOf(id), language, PlayerProfile.defaultFastBuy()));
         } else {
@@ -106,6 +117,7 @@ public class PlayerManager {
         if (NewBedwars.plugin != null && NewBedwars.plugin.getDataManager() != null) {
             NewBedwars.plugin.getDataManager().playerChanged(name);
         }
+        if (previous != null && !previous.equals(language)) ApiEvents.languageChange(id, previous, language);
     }
 
     public void updateFastBuy(String name, Map<String, List<String>> fastBuyPerCategory) {
@@ -119,6 +131,7 @@ public class PlayerManager {
     public void evict(UUID id) {
         players.remove(id);
         playerStats.remove(id);
+        addonData.evict(id);
         String name = names.remove(id);
         if (name != null) ids.remove(key(name), id);
     }
@@ -151,13 +164,31 @@ public class PlayerManager {
         this.dropOfflineGameResults = drop;
     }
 
-    public void addGameResult(UUID id, String name, GamePlayer gp, boolean won) {
+    public void addStat(UUID id, String name, PlayerStats delta) {
+        if (id == null) return;
+        PlayerStats before = getStats(id);
+        mergeStats(id, name, delta);
+        report(id, before);
+    }
+
+    public void addGameResult(UUID id, String name, PlayerStats delta) {
         if (id == null) return;
         if (dropOfflineGameResults && Bukkit.getPlayer(id) == null) return;
         identify(id, name);
-        PlayerStats current = playerStats.getOrDefault(id, PlayerStats.empty());
-        playerStats.put(id, current.addGameResult(
-                gp.getKills(), gp.getDeaths(), gp.getFinalKills(), gp.getBedsBroken(), won));
+        PlayerStats before = getStats(id);
+        PlayerStats after = before.apply(delta);
+        playerStats.put(id, dropOfflineGameResults ? PlayerSqlRepo.stored(after) : after);
+        report(id, before);
+    }
+
+    private void report(UUID id, PlayerStats before) {
+        if (!dropOfflineGameResults) ApiEvents.statsChange(id, before, getStats(id));
+    }
+
+    public void replaceStats(UUID id, String name, PlayerStats stats) {
+        PlayerStats before = getStats(id);
+        addStats(id, name, stats);
+        report(id, before);
     }
 
     public HashMap<UUID, PlayerStats> getAllStats() {
@@ -187,6 +218,28 @@ public class PlayerManager {
         List<Map.Entry<String, PlayerStats>> list = namedStats();
         list.sort(Comparator.comparingInt((Map.Entry<String, PlayerStats> e) -> stat.applyAsInt(e.getValue())).reversed());
         return list.subList(0, Math.min(limit, list.size()));
+    }
+
+    public void requestBoard(String key) {
+        requestedBoards.add(key);
+    }
+
+    public boolean isBoardRequested(String key) {
+        return requestedBoards.contains(key);
+    }
+
+    private List<Map.Entry<String, PlayerStats>> lazyTop(String key, ToIntFunction<PlayerStats> stat, int limit) {
+        List<Map.Entry<String, PlayerStats>> shared = shared(key, limit);
+        if (shared != null) return shared;
+        return dropOfflineGameResults ? List.of() : getTopBy(stat, limit);
+    }
+
+    public List<Map.Entry<String, PlayerStats>> getTopByBestWinStreak(int limit) {
+        return lazyTop("bestWinStreak", PlayerStats::bestWinStreak, limit);
+    }
+
+    public List<Map.Entry<String, PlayerStats>> getTopByPlaytime(int limit) {
+        return lazyTop("playtime", s -> (int) Math.min(Integer.MAX_VALUE, s.playtimeSeconds()), limit);
     }
 
     public List<Map.Entry<String, PlayerStats>> getTopByWins(int limit) {

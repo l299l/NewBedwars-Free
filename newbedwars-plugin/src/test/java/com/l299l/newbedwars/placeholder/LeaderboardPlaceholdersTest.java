@@ -13,6 +13,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -73,5 +76,19 @@ class LeaderboardPlaceholdersTest {
         LeaderboardPlaceholders.refresh(players);
         assertEquals("Notch", LeaderboardPlaceholders.resolve("wins_1_name", "-"));
         assertEquals("-", LeaderboardPlaceholders.resolve("wins_2_name", "-"));
+    }
+
+    @Test
+    void theNewBoardsAreOnlyComputedAfterTheyWereAskedFor() {
+        verify(players, never()).getTopByPlaytime(anyInt());
+        verify(players, never()).getTopByBestWinStreak(anyInt());
+        LeaderboardPlaceholders.resolve("wins_1_name", "-");
+        verify(players, never()).requestBoard(anyString());
+        LeaderboardPlaceholders.resolve("playtime_1_name", "-");
+        verify(players).requestBoard("playtime");
+        when(players.isBoardRequested("playtime")).thenReturn(true);
+        LeaderboardPlaceholders.refresh(players);
+        verify(players).getTopByPlaytime(anyInt());
+        verify(players, never()).getTopByBestWinStreak(anyInt());
     }
 }

@@ -107,11 +107,11 @@ class PlayerDataSqlTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(null);
             pm.setDropOfflineGameResults(true);
-            pm.addGameResult(id, "Leo", gp, true);
+            pm.addGameResult(id, "Leo", PlayerStats.game(0, 0, 0, 0, true, 0, 1));
             assertTrue(pm.getAllStats().isEmpty());
             assertNull(pm.idOf("Leo"));
             pm.setDropOfflineGameResults(false);
-            pm.addGameResult(id, "Leo", gp, true);
+            pm.addGameResult(id, "Leo", PlayerStats.game(0, 0, 0, 0, true, 0, 1));
             assertEquals(1, pm.getStats(id).wins());
         }
     }

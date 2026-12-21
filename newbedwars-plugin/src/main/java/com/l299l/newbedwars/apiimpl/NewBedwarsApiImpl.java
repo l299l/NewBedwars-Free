@@ -1,5 +1,11 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.api.party.PartyService;
+import com.l299l.newbedwars.api.party.PartyProvider;
+import com.l299l.newbedwars.api.group.GroupResult;
+import com.l299l.newbedwars.parties.PartyLookup;
+import org.bukkit.Material;
+import java.util.Locale;
 import com.l299l.newbedwars.api.bossbar.BossBarService;
 import com.l299l.newbedwars.api.chat.ChatService;
 import com.l299l.newbedwars.api.display.BelowNameService;
@@ -89,6 +95,8 @@ import com.l299l.newbedwars.arena.group.ArenaGroupManager;
 
 import com.l299l.newbedwars.api.view.LeaderboardEntry;
 import com.l299l.newbedwars.api.view.PlayerStatsView;
+import com.l299l.newbedwars.api.view.ExtraData;
+import com.l299l.newbedwars.api.maintenance.MaintenanceResult;
 import com.l299l.newbedwars.api.view.StatType;
 
 import java.util.ArrayList;
@@ -115,6 +123,9 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     private final ApiNametags nametags = new ApiNametags(registrations);
     private final ApiBelowNames belowNames = new ApiBelowNames(registrations);
     private final ApiChat chat = new ApiChat();
+    private final ApiParties parties = new ApiParties();
+    private final ApiPlayerData playerData = new ApiPlayerData();
+    private final ApiStatsAdmin statsAdmin = new ApiStatsAdmin();
 
     @Override
     public String getVersion() {
@@ -264,6 +275,72 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     @Override
     public ChatService getChat() {
         return chat;
+    }
+
+    @Override
+    public PartyService getParties() {
+        return parties;
+    }
+
+    @Override
+    public void registerPartyProvider(Plugin owner, PartyProvider provider) {
+        MainThread.require("registerPartyProvider");
+        if (owner == null || provider == null) throw new IllegalArgumentException("owner and provider are needed");
+        registrations.release(owner, Kind.PARTY_PROVIDER, "");
+        registrations.add(owner, Kind.PARTY_PROVIDER, "", PartyLookup.register(owner, provider));
+    }
+
+    @Override
+    public boolean unregisterPartyProvider(Plugin owner) {
+        MainThread.require("unregisterPartyProvider");
+        return registrations.release(owner, Kind.PARTY_PROVIDER, "");
+    }
+
+    @Override
+    public GroupResult createGroup(String name, Material item) {
+        MainThread.require("createGroup");
+        return ApiGroups.create(name, item);
+    }
+
+    @Override
+    public GroupResult deleteGroup(String name) {
+        MainThread.require("deleteGroup");
+        return ApiGroups.delete(name);
+    }
+
+    @Override
+    public GroupResult addArenaToGroup(String group, String arena) {
+        MainThread.require("addArenaToGroup");
+        return ApiGroups.addArena(group, arena);
+    }
+
+    @Override
+    public GroupResult removeArenaFromGroup(String group, String arena) {
+        MainThread.require("removeArenaFromGroup");
+        return ApiGroups.removeArena(group, arena);
+    }
+
+    @Override
+    public boolean setLanguage(Player player, String code) {
+        MainThread.require("setLanguage");
+        PlayerManager players = NewBedwars.plugin.getPlayerManager();
+        if (player == null || players == null || !Languages.exists(code)) return false;
+        players.updatePlayerLanguage(player.getName(), code.toLowerCase(Locale.ROOT));
+        players.save();
+        return true;
+    }
+
+    @Override
+    public List<String> getLanguages() {
+        return Languages.codes();
+    }
+
+    @Override
+    public Optional<NetworkArenaView> getNetworkArena(String server, String name) {
+        if (server == null || name == null) return Optional.empty();
+        return getNetworkArenas().stream()
+                .filter(a -> a.getServer().equalsIgnoreCase(server) && a.getName().equalsIgnoreCase(name))
+                .findFirst();
     }
 
     @Override
@@ -492,12 +569,33 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
         boolean sql = data != null && data.getPlayerDataSql() != null;
         String known = name == null || name.isBlank() ? pm.nameOf(player) : name;
         if (!sql || Bukkit.getPlayer(player) != null || pm.getAllStats().containsKey(player)) {
-            pm.mergeStats(player, known, delta);
+            if (sql) pm.mergeStats(player, known, delta);
+            else pm.addStat(player, known, delta);
         }
         if (data != null) {
             data.recordGameResult(player, known, delta);
             data.savePlayerStats();
         }
+    }
+
+    @Override
+    public ExtraData getPlayerData(Plugin owner, Player player) {
+        return playerData.of(owner, player);
+    }
+
+    @Override
+    public CompletableFuture<ExtraData> loadPlayerData(Plugin owner, UUID player) {
+        return playerData.load(owner, player);
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> setStat(UUID player, String stat, long value, String actor) {
+        return statsAdmin.set(player, stat, value, actor);
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> resetStats(UUID player, String actor) {
+        return statsAdmin.reset(player, actor);
     }
 
     private static IArena arenaOf(Player player) {

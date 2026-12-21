@@ -100,6 +100,76 @@ public interface ArenaEditor {
      */
     void addCustomGenerator(@NotNull String id, @NotNull Location location);
 
+    /**
+     * Sets the two corners of the waiting area, like {@code /bw setWaitingPos1} and {@code setWaitingPos2}.
+     *
+     * @throws IllegalArgumentException when a corner is not in the arena world
+     * @since 3.0.0
+     */
+    void setWaitingRegion(@NotNull Location first, @NotNull Location second);
+
+    /**
+     * Sets the countdown before the game starts, like {@code /bw setWaitingTime}.
+     *
+     * @throws IllegalArgumentException when negative
+     * @since 3.0.0
+     */
+    void setWaitingTime(int seconds);
+
+    /**
+     * Sets how long a player waits to respawn.
+     *
+     * @throws IllegalArgumentException when negative
+     * @since 3.0.0
+     */
+    void setRespawnTime(int seconds);
+
+    /**
+     * Sets the height below which players in the void die at once, like {@code /bw setQuickVoidY}.
+     *
+     * @param y the height, or {@code null} to remove it
+     * @since 3.0.0
+     */
+    void setQuickVoidY(@Nullable Integer y);
+
+    /**
+     * Sets the phase list of {@code config.yml}, like {@code /bw setGamePhases}.
+     *
+     * @param id a phase list id, any capitalization
+     * @throws IllegalArgumentException when there is no phase list with that id
+     * @since 3.0.0
+     */
+    void setGamePhases(@NotNull String id);
+
+    /**
+     * Sets the generator file, like {@code /bw setGeneratorLeveling}.
+     *
+     * @param id a generator config id (exact)
+     * @throws IllegalArgumentException when there is no generator config with that id
+     * @since 3.0.0
+     */
+    void setGeneratorConfig(@NotNull String id);
+
+    /**
+     * Chooses the sidebar scoreboard of {@code scoreboards.yml} the arena uses in one state.
+     *
+     * @param state {@code Waiting}, {@code InGame} or {@code Ending}, any capitalization
+     * @param id    a scoreboard id (any capitalization), or {@code null} for the default
+     * @throws IllegalArgumentException for an unknown state or scoreboard
+     * @since 3.0.0
+     */
+    void setScoreboard(@NotNull String state, @Nullable String id);
+
+    /**
+     * Sets the arena's resource pack, like {@code /bw setResourcePack}.
+     *
+     * @param url  the download link, or {@code null} to remove the pack
+     * @param hash the SHA-1 of the pack as 40 hex characters, or {@code null}
+     * @throws IllegalArgumentException for a hash that is not 40 hex characters, or a hash without a link
+     * @since 3.0.0
+     */
+    void setResourcePack(@Nullable String url, @Nullable String hash);
+
     /** Writes the arena file now. */
     void save();
 }

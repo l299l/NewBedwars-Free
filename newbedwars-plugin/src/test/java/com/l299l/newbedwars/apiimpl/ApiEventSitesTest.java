@@ -15,7 +15,8 @@ class ApiEventSitesTest {
     private static final Path MAIN = Path.of("src/main/java");
     private static final List<String> EVENTS = List.of("GameStartingEvent", "ArenaCountdownEvent", "PlayerSpectateEvent",
             "PlayerJoinArenaEvent", "ArenaMessageEvent", "GeneratorDropEvent", "ShopOpenEvent", "ShopCloseEvent",
-            "PlayerKillEvent", "BedBreakEvent", "ArenaChatEvent");
+            "PlayerKillEvent", "BedBreakEvent", "ArenaChatEvent", "ArenaSetupEvent", "ArenaCreatedEvent",
+            "ArenaDeletedEvent", "PlayerLanguageChangeEvent", "PlayerStatsChangeEvent");
 
     @Test
     void newEventsAreBuiltOnlyInApiEventsAtOneCallSite() throws IOException {

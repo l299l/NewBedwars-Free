@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.gui.configuration.setup.listener;
 
+import com.l299l.newbedwars.arena.setup.SetupSessions;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
@@ -60,7 +61,7 @@ public class ConfirmLeaveGUISettings implements Listener {
     }
 
     private void leave(IArena arena, Player player) {
-        arena.getPlayersOnSetup().remove(player.getUniqueId());
+        SetupSessions.leave(arena, player);
         if (arena.getPlayersOnSetup().isEmpty()) {
             DecoUtils.removeAllArmorStands(arena);
         }

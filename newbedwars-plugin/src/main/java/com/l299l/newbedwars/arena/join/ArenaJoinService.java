@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.join;
 
+import com.l299l.newbedwars.parties.PartyLookup;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -41,7 +42,7 @@ public final class ArenaJoinService {
 
     private static JoinResult check(Player p) {
         Messages msg = NewBedwars.plugin.getMessages();
-        Party party = NewBedwars.plugin.getPartyManager().getParty(p);
+        Party party = PartyLookup.of(p);
         if (party != null && !party.isAdmin(p.getUniqueId())) {
             Player admin = Bukkit.getPlayer(party.getAdmin());
 
@@ -76,7 +77,7 @@ public final class ArenaJoinService {
         GameStatus status = arena.status();
         if (status == GameStatus.waiting || status == GameStatus.starting) {
             PartyManager pm = NewBedwars.plugin.getPartyManager();
-            Party party = pm.getParty(p);
+            Party party = PartyLookup.of(p);
             if (party != null && arena.getGamerules().AllowParties) {
                 List<Player> members = pm.getOnlineMembers(party);
                 if (members.size() > arena.getMaxInTeam()) {
@@ -135,7 +136,7 @@ public final class ArenaJoinService {
 
     public static int joinSize(Player p) {
         PartyManager pm = NewBedwars.plugin.getPartyManager();
-        Party party = pm.getParty(p);
+        Party party = PartyLookup.of(p);
         return party == null ? 1 : Math.max(1, pm.getOnlineMembers(party).size());
     }
 

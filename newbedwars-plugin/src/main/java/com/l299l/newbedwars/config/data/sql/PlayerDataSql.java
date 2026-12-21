@@ -1,8 +1,12 @@
 package com.l299l.newbedwars.config.data.sql;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.apiimpl.ApiEvents;
+import com.l299l.newbedwars.player.AddonData;
 import com.l299l.newbedwars.config.Languages;
 import com.l299l.newbedwars.player.PlayerManager;
 import com.l299l.newbedwars.player.PlayerProfile;
@@ -27,23 +31,34 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 
 public final class PlayerDataSql implements Listener {
     private static final Gson GSON = new Gson();
     private static final Type FAST_BUY = new TypeToken<Map<String, List<String>>>() {}.getType();
 
-    static final Map<String, String> BOARDS = Map.of("wins", "wins", "kills", "kills", "beds", "beds_broken", "finalKills", "final_kills");
+    static final Map<String, String> BOARDS = Map.of("wins", "wins", "kills", "kills", "beds", "beds_broken", "finalKills", "final_kills",
+            "bestWinStreak", "best_win_streak", "playtime", "playtime_seconds");
 
     private final NewBedwars plugin;
     private final Database db;
     private final Set<UUID> loaded = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean addonFlushQueued = new AtomicBoolean();
+    private volatile boolean schemaReady;
+    private volatile boolean addonTableReady;
     private BukkitTask leaderboardTask;
 
     public PlayerDataSql(NewBedwars plugin) {
+        this(plugin, Database.get(plugin.getLogger()));
+    }
+
+    PlayerDataSql(NewBedwars plugin, Database db) {
         this.plugin = plugin;
-        this.db = Database.get(plugin.getLogger());
+        this.db = db;
     }
 
     private PlayerManager pm() {
@@ -53,7 +68,7 @@ public final class PlayerDataSql implements Listener {
     public void load() {
         try {
             db.runNow(c -> {
-                PlayerSqlRepo.createTables(c);
+                prepareSchema(c);
                 List<String> indexProblems = PlayerSqlRepo.ensureLeaderboardIndexes(c);
                 if (!indexProblems.isEmpty()) {
                     plugin.getLogger().warning("[MySQL] Could not add the leaderboard indexes (leaderboards still work, only slower): "
@@ -76,13 +91,23 @@ public final class PlayerDataSql implements Listener {
             plugin.getLogger().log(Level.SEVERE, "[MySQL] Could not prepare the database (nothing was moved or imported; it is tried again on the next start); player data and stats may not be saved", e);
         }
         PendingStatsSpill spill = spill();
-        if (spill != null && spill.hasPending()) db.submit("Saving kept stats", spill::replay);
+        if (spill != null && spill.hasPending()) db.submit("Saving kept stats", c -> {
+            prepareSchema(c);
+            spill.replay(c);
+        });
         pm().getAllStats().clear();
         pm().setDropOfflineGameResults(true);
+        AddonData addons = pm().getAddonData();
+        if (addons != null) {
+            addons.clear();
+            addons.onWrite(true, this::flushAddonData);
+            flushAddonData();
+        }
         for (Player p : Bukkit.getOnlinePlayers()) loadPlayer(p);
         refreshLeaderboards();
         leaderboardTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             refreshLeaderboards();
+            flushAddonData();
 
             for (Player p : Bukkit.getOnlinePlayers()) refreshStats(p.getUniqueId(), p.getName());
         }, 20L * 60, 20L * 60);
@@ -102,6 +127,7 @@ public final class PlayerDataSql implements Listener {
                 String name = pm().nameOf(e.getKey());
                 PlayerSqlRepo.addStats(c, e.getKey(), name != null ? name : e.getKey().toString(), e.getValue());
             }
+            importAddonData(c, now);
             plugin.getLogger().info("[MySQL] Imported " + pm().getPlayers().size() + " players and "
                     + pm().getAllStats().size() + " stats from the JSON files");
         }
@@ -110,6 +136,7 @@ public final class PlayerDataSql implements Listener {
     public void stop() {
         if (leaderboardTask != null) leaderboardTask.cancel();
         leaderboardTask = null;
+        flushAddonData();
         pm().setDropOfflineGameResults(false);
     }
 
@@ -132,8 +159,10 @@ public final class PlayerDataSql implements Listener {
         String name = player.getName();
         UUID id = player.getUniqueId();
         loaded.remove(id);
+        loadAddonData(id);
         db.submit("Loading " + name, c -> {
             try {
+                prepareSchema(c);
                 PlayerSqlRepo.PlayerRow row = PlayerSqlRepo.loadPlayer(c, id);
                 PlayerStats stats = PlayerSqlRepo.loadStats(c, id);
                 MainThread.run(plugin, () -> apply(name, id, row, stats));
@@ -200,10 +229,142 @@ public final class PlayerDataSql implements Listener {
 
     public void recordGame(UUID id, String name, PlayerStats delta) {
         PendingStatsSpill spill = spill();
+        boolean report = ApiEvents.hasStatsListeners();
         db.submitRetrying("Saving the stats of " + name, c -> {
+            prepareSchema(c);
+            PlayerStats before = report ? before(c, id) : null;
             PlayerSqlRepo.addStats(c, id, name, delta);
+            if (before != null) MainThread.run(plugin, () -> ApiEvents.statsChange(id, before, PlayerSqlRepo.stored(before.apply(delta))));
             if (spill != null && spill.hasPending()) spill.replay(c);
         }, spill == null ? null : () -> spill.append(id, name, delta));
+    }
+
+    private PlayerStats before(Connection c, UUID id) {
+        try {
+            PlayerStats stats = PlayerSqlRepo.loadStats(c, id);
+            return stats != null ? stats : PlayerStats.empty();
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.WARNING, "[MySQL] Could not read the stats of " + id + " before saving them", e);
+            return null;
+        }
+    }
+
+    public CompletableFuture<Boolean> changeStats(UUID id, String name, String column, long value) {
+        CompletableFuture<Boolean> done = new CompletableFuture<>();
+        db.submit("Changing the stats of " + id, c -> {
+            try {
+                prepareSchema(c);
+                if (column != null && !PlayerSqlRepo.hasNewStatColumns() && PlayerSqlRepo.ADDED_STAT_COLUMNS.containsKey(column)) {
+                    MainThread.run(plugin, () -> done.completeExceptionally(new SQLException("The column " + column + " is missing")));
+                    return;
+                }
+                PlayerStats before = PlayerSqlRepo.loadStats(c, id);
+                if (before == null && column == null) {
+                    MainThread.run(plugin, () -> done.complete(false));
+                    return;
+                }
+                String known = name;
+                if (known == null) {
+                    PlayerSqlRepo.PlayerRow row = PlayerSqlRepo.loadPlayer(c, id);
+                    known = row == null ? "" : row.name();
+                }
+                if (column == null) {
+                    PlayerSqlRepo.resetStats(c, id);
+                } else {
+                    if (before == null) PlayerSqlRepo.addStats(c, id, known, PlayerStats.empty());
+                    PlayerSqlRepo.setStat(c, id, column, value);
+                }
+                PlayerStats old = before != null ? before : PlayerStats.empty();
+                PlayerStats next = column == null ? PlayerStats.empty() : old.with(column, value);
+                String cached = known.isEmpty() ? null : known;
+                MainThread.run(plugin, () -> {
+                    if (pm().getAllStats().containsKey(id)) pm().addStats(id, cached, next);
+                    ApiEvents.statsChange(id, old, next);
+                    refreshLeaderboards();
+                    done.complete(true);
+                });
+            } catch (SQLException | RuntimeException e) {
+                MainThread.run(plugin, () -> done.completeExceptionally(e));
+                throw e;
+            }
+        });
+        return done;
+    }
+
+    private synchronized void prepareSchema(Connection c) throws SQLException {
+        if (schemaReady) return;
+        if (!PlayerSqlRepo.createTables(c)) {
+            plugin.getLogger().warning("[MySQL] Could not add the new stats columns (needs ALTER permission); win streaks and playtime are not saved until they can be added, tried again on the next start");
+        }
+        try {
+            PlayerSqlRepo.createAddonTable(c);
+            addonTableReady = true;
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.WARNING, "[MySQL] Could not create the addon data table; addon player data is not saved, tried again on the next start", e);
+        }
+        schemaReady = true;
+    }
+
+    public void loadAddonData(UUID id) {
+        AddonData addons = pm().getAddonData();
+        if (addons == null) return;
+        addons.evict(id);
+        readAddonData(id, root -> {
+            if (Bukkit.getPlayer(id) != null) addons.install(id, root);
+        }, e -> {});
+    }
+
+    public void readAddonData(UUID id, Consumer<JsonObject> onLoad, Consumer<Exception> onError) {
+        AddonData addons = pm().getAddonData();
+        long version = addons.version(id);
+        db.submit("Loading the addon data of " + id, c -> {
+            try {
+                prepareSchema(c);
+                if (!addonTableReady) {
+                    MainThread.run(plugin, () -> onError.accept(new IllegalStateException("addon data is not available")));
+                    return;
+                }
+                Map<String, Map<String, String>> rows = PlayerSqlRepo.loadAddonData(c, id);
+                MainThread.run(plugin, () -> {
+                    if (addons.version(id) != version) readAddonData(id, onLoad, onError);
+                    else onLoad.accept(addons.snapshot(id, rows));
+                });
+            } catch (SQLException | RuntimeException e) {
+                MainThread.run(plugin, () -> onError.accept(e));
+                throw e;
+            }
+        });
+    }
+
+    public void flushAddonData() {
+        AddonData addons = pm().getAddonData();
+        if (addons == null || addons.pending().isEmpty() || !addonFlushQueued.compareAndSet(false, true)) return;
+        db.submit("Saving addon data", c -> {
+            addonFlushQueued.set(false);
+            prepareSchema(c);
+            if (addonTableReady) writeAddonData(c, addons);
+        });
+    }
+
+    static void writeAddonData(Connection c, AddonData addons) throws SQLException {
+        for (Map.Entry<AddonData.Key, AddonData.Write> e : addons.pending().entrySet()) {
+            AddonData.Key key = e.getKey();
+            PlayerSqlRepo.saveAddonValue(c, key.player(), key.owner(), key.key(), e.getValue().value(), System.currentTimeMillis());
+            addons.pending().remove(key, e.getValue());
+        }
+    }
+
+    private void importAddonData(Connection c, long now) throws SQLException {
+        AddonData addons = pm().getAddonData();
+        if (addons == null || !addonTableReady) return;
+        for (Map.Entry<UUID, JsonObject> player : addons.all().entrySet()) {
+            for (Map.Entry<String, JsonElement> owner : player.getValue().entrySet()) {
+                if (!owner.getValue().isJsonObject()) continue;
+                for (Map.Entry<String, JsonElement> value : owner.getValue().getAsJsonObject().entrySet()) {
+                    PlayerSqlRepo.saveAddonValue(c, player.getKey(), owner.getKey(), value.getKey(), value.getValue().toString(), now);
+                }
+            }
+        }
     }
 
     private PendingStatsSpill spill() {
@@ -214,8 +375,10 @@ public final class PlayerDataSql implements Listener {
 
     public void refreshLeaderboards() {
         db.submitLatest("leaderboards", "Reading leaderboards", c -> {
+            prepareSchema(c);
             Map<String, List<Map.Entry<String, PlayerStats>>> boards = new HashMap<>();
             for (Map.Entry<String, String> b : BOARDS.entrySet()) {
+                if (PlayerManager.LAZY_BOARDS.contains(b.getKey()) && !pm().isBoardRequested(b.getKey())) continue;
                 boards.put(b.getKey(), new ArrayList<>(PlayerSqlRepo.top(c, b.getValue(), 10)));
             }
             MainThread.run(plugin, () -> pm().setSharedLeaderboards(boards));

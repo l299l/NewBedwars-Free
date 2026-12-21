@@ -1,5 +1,6 @@
 package com.l299l.newbedwars;
 
+import com.l299l.newbedwars.arena.setup.SetupSessions;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.api.NewBedwarsAPI;
 import com.l299l.newbedwars.api.events.NewBedwarsReloadEvent;
@@ -186,6 +187,7 @@ public final class NewBedwars extends JavaPlugin {
                     for (UUID p : new ArrayList<>(arena.getPlayersOnSetup())) {
                         Player pl = Bukkit.getPlayer(p);
                         if (pl == null) continue;
+                        SetupSessions.leave(arena, pl);
                         LobbyService.sendToLobby(pl, PlayerSendToLobbyEvent.Reason.SERVER_SHUTDOWN);
                         pl.kick(messages.component(pl, Msg.SHUTDOWN_KICK, RenderContext.of(pl)));
                     }

@@ -34,6 +34,15 @@ public class GamePlayer {
     private final JsonObject extra = new JsonObject();
     private volatile int respawnSecondsLeft;
     private volatile Boolean teamChat;
+    private long leftAt;
+
+    public long getLeftAt() {
+        return leftAt;
+    }
+
+    public void setLeftAt(long leftAt) {
+        this.leftAt = leftAt;
+    }
 
     public GamePlayer(Player player, Team team) {
         this.player = player;

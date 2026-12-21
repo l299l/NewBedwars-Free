@@ -348,7 +348,7 @@ class ApiEventsTest {
     void mapVoteCarriesVoterAndChoiceAndCanBeCancelled() {
         IArena voted = mock(IArena.class);
         when(voted.getArenaName()).thenReturn("B2");
-        assertTrue(ApiEvents.mapVote(arena, player, voted));
+        assertEquals(1, ApiEvents.mapVote(arena, player, voted));
         MapVoteEvent e = captured(MapVoteEvent.class);
         assertSame(player, e.getPlayer());
         assertEquals("A1", e.getArena().getName());
@@ -358,7 +358,7 @@ class ApiEventsTest {
     @Test
     void cancelledMapVoteIsReported() {
         cancelEverything();
-        assertFalse(ApiEvents.mapVote(arena, player, arena));
+        assertEquals(0, ApiEvents.mapVote(arena, player, arena));
     }
 
     @Test

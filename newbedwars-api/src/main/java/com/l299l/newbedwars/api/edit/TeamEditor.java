@@ -51,4 +51,21 @@ public interface TeamEditor {
     void setGenerator(@NotNull Location location);
 
     void clearGenerator();
+
+    /**
+     * Sets the two corners of the team's base, like {@code /bw setTeamBasePos1} and {@code setTeamBasePos2}.
+     *
+     * @throws IllegalArgumentException when a corner is not in the arena world
+     * @since 3.0.0
+     */
+    void setBaseRegion(@NotNull Location first, @NotNull Location second);
+
+    /**
+     * Sets the two corners of the area where nobody can place blocks, like {@code /bw setTeamBuildProtAreaPos1} and
+     * {@code setTeamBuildProtAreaPos2}.
+     *
+     * @throws IllegalArgumentException when a corner is not in the arena world
+     * @since 3.0.0
+     */
+    void setBuildProtection(@NotNull Location first, @NotNull Location second);
 }

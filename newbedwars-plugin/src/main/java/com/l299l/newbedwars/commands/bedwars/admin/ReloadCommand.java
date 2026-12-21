@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin;
 
+import com.l299l.newbedwars.arena.setup.SetupSessions;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.maintenance.ArenaMaintenanceService;
@@ -62,6 +63,7 @@ public class ReloadCommand extends BwCommand {
                 for (UUID plu : new ArrayList<>(arena.getPlayersOnSetup())) {
                     Player pl = Bukkit.getPlayer(plu);
                     if (pl == null) continue;
+                    SetupSessions.leave(arena, pl);
                     LobbyService.sendToLobby(pl, PlayerSendToLobbyEvent.Reason.RELOAD);
                     pl.kick(msg.component(pl, Msg.RELOAD_KICK, RenderContext.of(pl)));
                 }

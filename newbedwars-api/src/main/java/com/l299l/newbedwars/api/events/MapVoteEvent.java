@@ -19,6 +19,7 @@ public class MapVoteEvent extends CancellableArenaEvent {
     private final Player player;
     private final ArenaView voted;
     private final NetworkArenaView votedNetwork;
+    private int weight = 1;
 
     /** Not part of the API contract: only NewBedwars builds events, addons must not. */
     @ApiStatus.Internal
@@ -56,6 +57,25 @@ public class MapVoteEvent extends CancellableArenaEvent {
     /** The voted arena on this server, or {@code null} when it is on another server. */
     public @Nullable ArenaView getVotedArena() {
         return voted;
+    }
+
+    /**
+     * How many votes this vote counts as, 1 unless a listener changed it.
+     *
+     * @since 3.0.0
+     */
+    public int getWeight() {
+        return weight;
+    }
+
+    /**
+     * Makes this vote count as several, e.g. a double vote perk.
+     *
+     * @param weight clamped to 1..100
+     * @since 3.0.0
+     */
+    public void setWeight(int weight) {
+        this.weight = Math.max(1, Math.min(100, weight));
     }
 
     @Override

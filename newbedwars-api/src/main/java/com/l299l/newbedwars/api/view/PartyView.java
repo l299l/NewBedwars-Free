@@ -1,8 +1,10 @@
 package com.l299l.newbedwars.api.view;
 
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,10 +21,19 @@ public interface PartyView {
     @NotNull List<UUID> getMembers();
 
     /** The members who are online on this server. */
-    @NotNull List<Player> getOnlineMembers();
+    default @NotNull List<Player> getOnlineMembers() {
+        List<Player> online = new ArrayList<>();
+        for (UUID id : getMembers()) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) online.add(player);
+        }
+        return online;
+    }
 
     /** Whether the player is a member of this party. */
-    boolean contains(@NotNull UUID player);
+    default boolean contains(@NotNull UUID player) {
+        return getMembers().contains(player);
+    }
 
     /** The number of members. */
     default int size() {

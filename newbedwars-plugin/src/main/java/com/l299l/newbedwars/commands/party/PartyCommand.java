@@ -14,7 +14,6 @@ import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 import com.l299l.newbedwars.text.RenderContext;
-import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,64 +75,15 @@ public class PartyCommand implements TabExecutor {
             msg.send(p, Msg.PARTY_PLAYER_NOT_FOUND, RenderContext.named(p, targetName).withText("player", targetName));
             return;
         }
-        if (pm.isPlayerInParty(target)) {
-            msg.send(p, Msg.PARTY_PLAYER_ALREADY_IN_PARTY, RenderContext.named(p, target.getName()).withText("player", target.getName()));
-            return;
-        }
+        actions(pm).invite(p, target);
+    }
 
-        Party party = pm.getParty(p);
-        if (party == null) {
-            party = pm.createParty(p);
-        } else if (!party.isAdmin(p.getUniqueId())) {
-            msg.send(p, Msg.PARTY_NOT_ADMIN);
-            return;
-        }
-
-        if (!pm.canSendInvite(party)) {
-            msg.send(p, Msg.PARTY_TOO_MANY_INVITES);
-            return;
-        }
-
-        final Party finalParty = party;
-        pm.sendInvite(p, target, finalParty);
-        msg.send(p, Msg.PARTY_INVITE_SENT, RenderContext.named(p, target.getName()).withText("player", target.getName()));
-        final String inviterName = p.getName();
-        msg.send(target, Msg.PARTY_INVITE_RECEIVED, RenderContext.named(target, inviterName).withText("player", inviterName));
-        sendInviteButtons(target, inviterName);
+    private PartyActions actions(PartyManager pm) {
+        return new PartyActions(pm, msg);
     }
 
     private void handleAccept(Player p, PartyManager pm) {
-        if (!pm.hasPendingInvite(p)) {
-            msg.send(p, Msg.PARTY_NO_PENDING_INVITE);
-            return;
-        }
-        if (pm.isPlayerInParty(p)) {
-            pm.declineInvite(p);
-            msg.send(p, Msg.PARTY_ALREADY_IN_PARTY);
-            return;
-        }
-        Party party = pm.getPendingInvite(p);
-        String adminName = "?";
-        if (party != null) {
-            Player admin = Bukkit.getPlayer(party.getAdmin());
-            if (admin != null) adminName = admin.getName();
-        }
-        final String finalAdminName = adminName;
-        if (!pm.acceptInvite(p)) {
-            msg.send(p, Msg.PARTY_NO_PENDING_INVITE);
-            return;
-        }
-        msg.send(p, Msg.PARTY_ACCEPTED, RenderContext.named(p, finalAdminName).withText("player", finalAdminName));
-        if (party != null) {
-            final String joinName = p.getName();
-            for (UUID memberId : party.getMembers()) {
-                if (memberId.equals(p.getUniqueId())) continue;
-                Player member = Bukkit.getPlayer(memberId);
-                if (member != null) {
-                    msg.send(member, Msg.PARTY_MEMBER_JOINED, RenderContext.named(member, joinName).withText("player", joinName));
-                }
-            }
-        }
+        actions(pm).accept(p);
     }
 
     private void handleDeny(Player p, PartyManager pm) {
@@ -160,35 +110,7 @@ public class PartyCommand implements TabExecutor {
     }
 
     private void handleLeave(Player p, PartyManager pm) {
-        Party party = pm.getParty(p);
-        if (party == null) {
-            msg.send(p, Msg.PARTY_NO_PARTY);
-            return;
-        }
-        List<UUID> membersBefore = new ArrayList<>(party.getMembers());
-        pm.leaveParty(p);
-        msg.send(p, Msg.PARTY_LEFT);
-
-        if (party.size() == 0) {
-            return;
-        }
-
-        final String leaverName = p.getName();
-        for (UUID memberId : membersBefore) {
-            if (memberId.equals(p.getUniqueId())) continue;
-            Player member = Bukkit.getPlayer(memberId);
-            if (member != null) {
-                msg.send(member, Msg.PARTY_MEMBER_LEFT, RenderContext.named(member, leaverName).withText("player", leaverName));
-            }
-        }
-
-        if (party.size() == 1) {
-            Player lastMember = Bukkit.getPlayer(party.getMembers().get(0));
-            pm.disbandParty(party);
-            if (lastMember != null) {
-                msg.send(lastMember, Msg.PARTY_DISBANDED);
-            }
-        }
+        actions(pm).leave(p);
     }
 
     private void handleList(Player p, PartyManager pm) {
@@ -207,100 +129,47 @@ public class PartyCommand implements TabExecutor {
     }
 
     private void handleKick(Player p, String[] args, PartyManager pm) {
-        Party party = pm.getParty(p);
-        if (party == null) {
-            msg.send(p, Msg.PARTY_NO_PARTY);
-            return;
-        }
-        if (!party.isAdmin(p.getUniqueId())) {
-            msg.send(p, Msg.PARTY_NOT_ADMIN);
-            return;
-        }
+        Party party = leaderParty(p, pm);
+        if (party == null) return;
         if (args.length < 2) {
             sendHelp(p);
             return;
         }
         String targetName = args[1];
-        if (targetName.equalsIgnoreCase(p.getName())) {
-            msg.send(p, Msg.PARTY_CANT_KICK_SELF);
-            return;
-        }
-        UUID targetId = null;
-        for (UUID memberId : party.getMembers()) {
-            Player member = Bukkit.getPlayer(memberId);
-            if (member != null && member.getName().equalsIgnoreCase(targetName)) {
-                targetId = memberId;
-                break;
-            }
-        }
-        if (targetId == null) {
-            msg.send(p, Msg.PARTY_NOT_FOUND, RenderContext.named(p, targetName).withText("player", targetName));
-            return;
-        }
-        final UUID finalTargetId = targetId;
-        final String finalTargetName = targetName;
-        Player targetPlayer = Bukkit.getPlayer(targetId);
-        pm.kickFromParty(party, targetId);
-        msg.send(p, Msg.PARTY_KICKED, RenderContext.named(p, finalTargetName).withText("player", finalTargetName));
-        if (targetPlayer != null) {
-            msg.send(targetPlayer, Msg.PARTY_YOU_WERE_KICKED);
-        }
-        for (UUID memberId : party.getMembers()) {
-            if (memberId.equals(p.getUniqueId())) continue;
-            Player member = Bukkit.getPlayer(memberId);
-            if (member != null) {
-                msg.send(member, Msg.PARTY_KICKED, RenderContext.named(member, finalTargetName).withText("player", finalTargetName));
-            }
-        }
+        UUID targetId = targetName.equalsIgnoreCase(p.getName()) ? p.getUniqueId() : memberByName(party, targetName);
+        actions(pm).kick(p, targetId, targetName);
     }
 
     private void handleAdmin(Player p, String[] args, PartyManager pm) {
-        Party party = pm.getParty(p);
-        if (party == null) {
-            msg.send(p, Msg.PARTY_NO_PARTY);
-            return;
-        }
-        if (!party.isAdmin(p.getUniqueId())) {
-            msg.send(p, Msg.PARTY_NOT_ADMIN);
-            return;
-        }
+        Party party = leaderParty(p, pm);
+        if (party == null) return;
         if (args.length < 2) {
             sendHelp(p);
             return;
         }
         String targetName = args[1];
-        UUID targetId = null;
-        for (UUID memberId : party.getMembers()) {
-            Player member = Bukkit.getPlayer(memberId);
-            if (member != null && member.getName().equalsIgnoreCase(targetName)) {
-                targetId = memberId;
-                break;
-            }
-        }
-        if (targetId == null) {
-            msg.send(p, Msg.PARTY_NOT_FOUND, RenderContext.named(p, targetName).withText("player", targetName));
-            return;
-        }
-        final UUID finalTargetId = targetId;
-        final String finalTargetName = targetName;
-        pm.transferAdmin(party, targetId);
-        msg.send(p, Msg.PARTY_ADMIN_TRANSFERRED, RenderContext.named(p, finalTargetName).withText("player", finalTargetName));
-        Player newAdmin = Bukkit.getPlayer(targetId);
-        if (newAdmin != null) {
-            msg.send(newAdmin, Msg.PARTY_YOU_ARE_ADMIN);
-        }
-        for (UUID memberId : party.getMembers()) {
-            if (memberId.equals(p.getUniqueId()) || memberId.equals(finalTargetId)) continue;
-            Player member = Bukkit.getPlayer(memberId);
-            if (member != null) {
-                msg.send(member, Msg.PARTY_ADMIN_TRANSFERRED, RenderContext.named(member, finalTargetName).withText("player", finalTargetName));
-            }
-        }
+        actions(pm).transfer(p, memberByName(party, targetName), targetName);
     }
 
-    private void sendInviteButtons(Player target, String inviterName) {
-        target.sendMessage(msg.render(target, Msg.PARTY_INVITE_BUTTONS, RenderContext.of(target),
-                Placeholder.parsed("player", safeArgument(inviterName))));
+    private Party leaderParty(Player p, PartyManager pm) {
+        Party party = pm.getParty(p);
+        if (party == null) {
+            msg.send(p, Msg.PARTY_NO_PARTY);
+            return null;
+        }
+        if (!party.isAdmin(p.getUniqueId())) {
+            msg.send(p, Msg.PARTY_NOT_ADMIN);
+            return null;
+        }
+        return party;
+    }
+
+    private static UUID memberByName(Party party, String name) {
+        for (UUID memberId : party.getMembers()) {
+            Player member = Bukkit.getPlayer(memberId);
+            if (member != null && member.getName().equalsIgnoreCase(name)) return memberId;
+        }
+        return null;
     }
 
     static String safeArgument(String value) {

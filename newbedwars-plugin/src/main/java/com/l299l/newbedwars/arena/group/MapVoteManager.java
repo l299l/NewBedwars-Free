@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.arena.group;
 
+import com.l299l.newbedwars.parties.PartyLookup;
+import com.l299l.newbedwars.utils.SafeRead;
 import com.l299l.newbedwars.gui.GuiText;
 import com.l299l.newbedwars.network.NetworkManager;
 import com.l299l.newbedwars.network.RemoteArena;
@@ -92,9 +94,22 @@ public final class MapVoteManager implements Listener {
         return votes.computeIfAbsent(key(ended), k -> new MapVote());
     }
 
+    public MapVote find(IArena ended) {
+        return votes.get(key(ended));
+    }
+
     public boolean isOpen(IArena ended) {
         MapVote v = votes.get(key(ended));
         return v != null && !v.isClosed() && ended.status() == GameStatus.ending;
+    }
+
+    public List<IArena> hosts(ArenaGroup group) {
+        List<IArena> hosts = new ArrayList<>();
+        for (String name : SafeRead.copy(votes.keySet())) {
+            IArena host = ArenaRegistry.find(name);
+            if (host != null && isOpen(host) && votingGroup(host) == group) hosts.add(host);
+        }
+        return hosts;
     }
 
     public List<IArena> options(IArena ended) {
@@ -153,7 +168,7 @@ public final class MapVoteManager implements Listener {
     private void onGameEnded(IArena arena) {
         votes.remove(key(arena));
         if (votingGroup(arena) == null) return;
-        vote(arena);
+        vote(arena).setClosesAt(System.currentTimeMillis() + (Properties.AfterGameWatchTime == null ? 0 : Properties.AfterGameWatchTime) * 1000L);
         for (Player p : voters(arena)) giveItem(p);
         arena.broadcast(Msg.MAP_VOTE_OPEN);
     }
@@ -201,10 +216,10 @@ public final class MapVoteManager implements Listener {
         for (Player p : movers) {
             if (!p.isOnline() || !handled.add(p.getUniqueId())) continue;
             List<Player> together = new ArrayList<>(List.of(p));
-            Party party = pm == null ? null : pm.getParty(p);
+            Party party = pm == null ? null : PartyLookup.of(p);
             if (party != null) {
                 for (Player other : movers) {
-                    if (other != p && other.isOnline() && party.equals(pm.getParty(other)) && handled.add(other.getUniqueId())) {
+                    if (other != p && other.isOnline() && party.contains(other.getUniqueId()) && handled.add(other.getUniqueId())) {
                         together.add(other);
                     }
                 }
@@ -219,11 +234,11 @@ public final class MapVoteManager implements Listener {
         Set<UUID> handled = new HashSet<>();
         for (Player p : movers) {
             if (!p.isOnline() || !handled.add(p.getUniqueId())) continue;
-            Party party = pm == null ? null : pm.getParty(p);
+            Party party = pm == null ? null : PartyLookup.of(p);
             if (party != null && Boolean.TRUE.equals(target.getGamerules().AllowParties)) {
                 List<Player> together = new ArrayList<>();
                 for (Player other : movers) {
-                    if (other.isOnline() && party.equals(pm.getParty(other))) {
+                    if (other.isOnline() && (other == p || party.contains(other.getUniqueId()))) {
                         together.add(other);
                         handled.add(other.getUniqueId());
                     }
@@ -252,8 +267,9 @@ public final class MapVoteManager implements Listener {
             return;
         }
         if (current.key().equalsIgnoreCase(v.voteOf(player.getUniqueId()))) return;
-        if (!ApiEvents.mapVote(ended, player, current)) return;
-        v.vote(player.getUniqueId(), current.key());
+        int weight = ApiEvents.mapVote(ended, player, current);
+        if (weight <= 0) return;
+        v.vote(player.getUniqueId(), current.key(), weight);
         int count = v.votes(current.key());
         ended.broadcast(Msg.MAP_VOTED, viewer -> RenderContext.about(viewer, player).withText("player", player.getName()).withText("arena", current.arenaName()).withText("votes", String.valueOf(count)));
         refreshMenus(ended);

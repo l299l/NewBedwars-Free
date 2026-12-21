@@ -30,9 +30,14 @@ public final class LeaderboardPlaceholders {
         BOARDS.put("kills", new Board(PlayerManager::getTopByKills, PlayerStats::kills));
         BOARDS.put("final_kills", new Board(PlayerManager::getTopByFinalKills, PlayerStats::finalKills));
         BOARDS.put("beds", new Board(PlayerManager::getTopByBeds, PlayerStats::bedsBroken));
+        BOARDS.put("best_win_streak", new Board(PlayerManager::getTopByBestWinStreak, PlayerStats::bestWinStreak));
+        BOARDS.put("playtime", new Board(PlayerManager::getTopByPlaytime,
+                s -> (int) Math.min(Integer.MAX_VALUE, s.playtimeSeconds())));
     }
 
     private static volatile Map<String, List<Entry>> snapshot = Map.of();
+    private static final Map<String, String> LAZY = Map.of("best_win_streak", "bestWinStreak", "playtime", "playtime");
+    private static volatile PlayerManager source;
     private static BukkitTask task;
 
     private LeaderboardPlaceholders() {
@@ -58,7 +63,10 @@ public final class LeaderboardPlaceholders {
 
     static void refresh(PlayerManager players) {
         Map<String, List<Entry>> next = new LinkedHashMap<>();
+        source = players;
         for (Map.Entry<String, Board> b : BOARDS.entrySet()) {
+            String lazy = LAZY.get(b.getKey());
+            if (lazy != null && !players.isBoardRequested(lazy)) continue;
             List<Entry> entries = new ArrayList<>();
             List<Map.Entry<String, PlayerStats>> top = b.getValue().top().apply(players, MAX_POSITION);
             if (top != null) {
@@ -74,6 +82,7 @@ public final class LeaderboardPlaceholders {
 
     static void clear() {
         snapshot = Map.of();
+        source = null;
     }
 
     public static String resolve(String params, String emptyName) {
@@ -93,6 +102,8 @@ public final class LeaderboardPlaceholders {
             return null;
         }
         if (position < 1 || position > MAX_POSITION) return null;
+        PlayerManager players = source;
+        if (players != null && LAZY.containsKey(stat)) players.requestBoard(LAZY.get(stat));
         List<Entry> board = snapshot.getOrDefault(stat, List.of());
         if (position > board.size()) return field.equals("name") ? emptyName : "0";
         Entry entry = board.get(position - 1);

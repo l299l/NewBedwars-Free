@@ -130,4 +130,26 @@ public final class ApiTeamEditor implements TeamEditor {
         team.setGenerator(null);
         editor.changed();
     }
+
+    @Override
+    public void setBaseRegion(Location first, Location second) {
+        MainThread.require("TeamEditor.setBaseRegion");
+        prepare(first);
+        prepare(second);
+        if (first == null || second == null) throw new IllegalArgumentException("both corners are needed");
+        team.setTeamBasePos1(first.clone());
+        team.setTeamBasePos2(second.clone());
+        editor.changed();
+    }
+
+    @Override
+    public void setBuildProtection(Location first, Location second) {
+        MainThread.require("TeamEditor.setBuildProtection");
+        prepare(first);
+        prepare(second);
+        if (first == null || second == null) throw new IllegalArgumentException("both corners are needed");
+        team.setTeamBuildProtAreaPos1(first.clone());
+        team.setTeamBuildProtAreaPos2(second.clone());
+        editor.changed();
+    }
 }

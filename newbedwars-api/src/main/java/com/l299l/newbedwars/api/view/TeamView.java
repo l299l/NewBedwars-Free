@@ -156,8 +156,9 @@ public interface TeamView {
     @NotNull List<Player> getAlivePlayers();
 
     /**
-     * Members that are out of the game: eliminated by a final kill or by an admin, or who left the running game.
-     * Empty before the game starts and after it was reset.
+     * Members that are out of the game: eliminated by a final kill or by an admin, or who left the running game for
+     * good. A player who left and can still rejoin is not listed. Empty before the game starts and after it was
+     * reset.
      *
      * @return a copy of their unique ids
      * @since 3.0.0

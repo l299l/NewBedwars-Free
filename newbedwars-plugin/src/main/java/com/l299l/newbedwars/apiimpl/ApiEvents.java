@@ -1,5 +1,9 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.api.events.ArenaSetupEvent;
+import com.l299l.newbedwars.api.events.ArenaCreatedEvent;
+import com.l299l.newbedwars.api.events.ArenaDeletedEvent;
+import com.l299l.newbedwars.api.events.PlayerLanguageChangeEvent;
 import com.l299l.newbedwars.api.display.NametagVisibility;
 import com.l299l.newbedwars.api.events.ArenaChatEvent;
 import com.l299l.newbedwars.api.events.ArenaMessageEvent;
@@ -25,6 +29,8 @@ import com.l299l.newbedwars.api.events.PlayerDeathArenaEvent;
 import com.l299l.newbedwars.api.events.PlayerRespawnArenaEvent;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
 import com.l299l.newbedwars.api.events.PlayerSpectateEvent;
+import com.l299l.newbedwars.api.events.PlayerStatsChangeEvent;
+import com.l299l.newbedwars.player.PlayerStats;
 import com.l299l.newbedwars.api.events.ScoreboardUpdateEvent;
 import com.l299l.newbedwars.api.events.ShopItemStackEvent;
 import com.l299l.newbedwars.api.events.TablistSortEvent;
@@ -218,13 +224,17 @@ public final class ApiEvents {
         return !call(new TeamPickEvent(view(arena), player, team == null ? null : view(team), previous == null ? null : view(previous), moved)).isCancelled();
     }
 
-    public static boolean mapVote(IArena host, Player player, IArena voted) {
-        return !call(new MapVoteEvent(view(host), player, view(voted))).isCancelled();
+    public static int mapVote(IArena host, Player player, IArena voted) {
+        return weight(call(new MapVoteEvent(view(host), player, view(voted))));
     }
 
-    public static boolean mapVote(IArena host, Player player, VoteOption voted) {
+    public static int mapVote(IArena host, Player player, VoteOption voted) {
         if (!voted.isRemote()) return mapVote(host, player, voted.localArena());
-        return !call(new MapVoteEvent(view(host), player, null, voted.remoteArena())).isCancelled();
+        return weight(call(new MapVoteEvent(view(host), player, null, voted.remoteArena())));
+    }
+
+    private static int weight(MapVoteEvent event) {
+        return event.isCancelled() ? 0 : event.getWeight();
     }
 
     public static void mapChosen(IArena host, ArenaGroup group, IArena chosen) {
@@ -369,5 +379,36 @@ public final class ApiEvents {
 
     public static ItemStack[] armorEquip(IArena arena, Player player, ItemStack[] armor) {
         return call(new ArmorEquipEvent(view(arena), player, armor)).getArmor();
+    }
+
+    public static void arenaSetup(IArena arena, Player player, ArenaSetupEvent.Stage stage) {
+        call(new ArenaSetupEvent(view(arena), player, stage));
+    }
+
+    public static void arenaCreated(IArena arena) {
+        call(new ArenaCreatedEvent(view(arena)));
+    }
+
+    public static void arenaDeleted(IArena arena) {
+        call(new ArenaDeletedEvent(view(arena)));
+    }
+
+    public static boolean hasStatsListeners() {
+        return listening(PlayerStatsChangeEvent.getHandlerList());
+    }
+
+    public static void statsChange(UUID player, PlayerStats before, PlayerStats after) {
+        if (!hasStatsListeners()) return;
+        for (String stat : PlayerStats.COLUMNS) {
+            long old = before.get(stat);
+            long value = after.get(stat);
+            if (old != value) call(new PlayerStatsChangeEvent(player, stat, old, value));
+        }
+    }
+
+    public static void languageChange(UUID id, String previous, String next) {
+        if (Bukkit.getServer() == null) return;
+        Player player = Bukkit.getPlayer(id);
+        if (player != null) call(new PlayerLanguageChangeEvent(player, previous, next));
     }
 }

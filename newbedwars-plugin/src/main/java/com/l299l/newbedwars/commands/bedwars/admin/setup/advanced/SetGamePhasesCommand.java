@@ -45,7 +45,7 @@ public class SetGamePhasesCommand extends BwCommand {
         msg.send(player, Msg.GAME_PHASES_SET, RenderContext.of(player).withText("id", phases.getID()));
     }
 
-    static GamePhases find(String id) {
+    public static GamePhases find(String id) {
         GamePhases exact = Properties.GamePhases.get(id);
         if (exact != null) return exact;
         for (Map.Entry<String, GamePhases> e : Properties.GamePhases.entrySet()) {

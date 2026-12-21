@@ -36,6 +36,12 @@ public final class Msg {
     public static final MessageKey ADMIN_SET_PLAYER_TEAM = new MessageKey("AdminSetPlayerTeam");
     public static final MessageKey ADMIN_TEAM_NOT_IN_GAME = new MessageKey("AdminTeamNotInGame");
     public static final MessageKey ADMIN_TIME_INVALID = new MessageKey("AdminTimeInvalid");
+    public static final MessageKey ADMIN_SET_STAT = new MessageKey("AdminSetStat");
+    public static final MessageKey ADMIN_RESET_STATS = new MessageKey("AdminResetStats");
+    public static final MessageKey ADMIN_NO_STATS = new MessageKey("AdminNoStats");
+    public static final MessageKey ADMIN_UNKNOWN_STAT = new MessageKey("AdminUnknownStat");
+    public static final MessageKey ADMIN_STAT_VALUE_INVALID = new MessageKey("AdminStatValueInvalid");
+    public static final MessageKey ADMIN_STATS_NOT_SAVED = new MessageKey("AdminStatsNotSaved");
     public static final MessageKey ADVANCED_SETUP = new MessageKey("AdvancedSetup");
     public static final MessageKey ADVANCED_SETUP_LORE = new MessageKey("AdvancedSetupLore");
     public static final MessageKey ADVANCED_SETUP_TEXT = new MessageKey("AdvancedSetupText");

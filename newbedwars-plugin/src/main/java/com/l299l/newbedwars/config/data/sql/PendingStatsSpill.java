@@ -38,6 +38,11 @@ final class PendingStatsSpill {
         o.addProperty("finalKills", d.finalKills());
         o.addProperty("bedsBroken", d.bedsBroken());
         o.addProperty("gamesPlayed", d.gamesPlayed());
+        o.addProperty("winStreak", d.winStreak());
+        o.addProperty("bestWinStreak", d.bestWinStreak());
+        o.addProperty("playtimeSeconds", d.playtimeSeconds());
+        o.addProperty("firstPlayed", d.firstPlayed());
+        o.addProperty("lastPlayed", d.lastPlayed());
         try {
             Files.createDirectories(file.toAbsolutePath().getParent());
             Files.writeString(file, o + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
@@ -103,13 +108,18 @@ final class PendingStatsSpill {
 
     private record Entry(UUID id, String name, PlayerStats delta) {}
 
+    private static long optional(JsonObject o, String name) {
+        return o.has(name) ? o.get(name).getAsLong() : 0L;
+    }
+
     private static Entry parse(String line) {
         try {
             JsonObject o = JsonParser.parseString(line).getAsJsonObject();
             return new Entry(UUID.fromString(o.get("id").getAsString()), o.get("name").getAsString(),
                     new PlayerStats(o.get("wins").getAsInt(), o.get("losses").getAsInt(), o.get("kills").getAsInt(),
                             o.get("deaths").getAsInt(), o.get("finalKills").getAsInt(), o.get("bedsBroken").getAsInt(),
-                            o.get("gamesPlayed").getAsInt()));
+                            o.get("gamesPlayed").getAsInt(), (int) optional(o, "winStreak"), (int) optional(o, "bestWinStreak"),
+                            optional(o, "playtimeSeconds"), optional(o, "firstPlayed"), optional(o, "lastPlayed")));
         } catch (RuntimeException e) {
             return null;
         }

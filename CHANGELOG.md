@@ -6,6 +6,8 @@ All notable changes to NewBedwars are documented here.
 
 ### Added
 - **Below-name title** - `BelowName.Title` in `tablists.yml` adds a separate second part after the health, for example `20 ❤`
+- **Win streaks and playtime** - Player stats now also track the current and best win streak, time played in games, and the first and last game. Existing players start at 0. With MySQL the new columns are added on the first start; if the database user may not change tables, a warning is shown and everything else keeps working
+- **Top lists for best win streak and playtime** - Two new leaderboards for placeholders
 
 ### Fixed
 - **Game rules on future Paper versions** - Arena and lobby world rules (keep inventory, no daylight or weather cycle, no mob spawning and so on) no longer depend on rule names that Paper 26.x is removing
@@ -32,6 +34,12 @@ All notable changes to NewBedwars are documented here.
 - **`PlayerDeathArenaEvent`** - Fires before a death in an arena is handled; cancel it to let the player survive, or change the respawn delay and whether the player keeps their resources
 - **`GameEndEvent`** - New `getReason()` and `getWinners()`; `ArenaView.setStatsRecorded` turns off stats for a game
 - **Rules for addons** - Every `register*` method has a matching `unregister*`; a broken addon callback is logged once with the addon's name instead of stopping the game logic; methods that change state must be called on the main thread; `ArenaView`/`TeamView.isValid()` and the new `NewBedwarsReloadEvent` tell when held views are stale
+- **Game control** - End a game with a chosen winner, move a player to another team, eliminate or respawn a player, set the phase time and the start countdown, cancel a rejoin slot; gamerules as an enum
+- **New events** - Game starting and countdown, arena messages per player (change or hide them), generator drops, shop open and close, arena setup start and finish, arena created and deleted, language change, stats change; arena chat can be cancelled; spectate events carry a reason; a cancelled join can show the addon's own message
+- **More data** - Full arena, team, player, generator and map-vote information, including player state in a game, kill weapon, void kills and assists
+- **Shop items** - Open the shop or upgrades for a player, recognise, create and give shop items; item logic gets the clicked block
+- **Parties, groups, language** - Party actions and party plugins as the party source (single server), create and edit arena groups, weighted map votes, set a player's language
+- **Player data and stats** - Addons can save their own data per player (MySQL or JSON) and read win streaks and playtime; admins can set or reset stats through the API
 
 ## [2.9-beta] - 08.12.2026 "Display Update"
 

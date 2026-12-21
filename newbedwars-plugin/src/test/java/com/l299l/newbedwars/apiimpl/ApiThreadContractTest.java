@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.apiimpl;
 
 import com.l299l.newbedwars.api.view.GamePlayerView;
+import com.l299l.newbedwars.api.edit.TeamEditor;
 import com.l299l.newbedwars.apiimpl.edit.ApiEditor;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import org.bukkit.plugin.Plugin;
@@ -48,9 +49,9 @@ import static org.mockito.Mockito.when;
 class ApiThreadContractTest {
     private static final Set<String> ANY_THREAD = Set.of("getVersion", "getApiVersion", "getGameControl", "getShop",
             "getModes", "getTablists", "getScoreboards", "getBossBars", "getText", "getNametags", "getBelowNames",
-            "getMaintenance", "getChat", "getShopItemName", "getArenaCommandMode", "getArenaCommands", "getNetworkMode", "getServerId",
+            "getMaintenance", "getChat", "getParties", "getShopItemName", "getArenaCommandMode", "getArenaCommands", "getNetworkMode", "getServerId",
             "getLeaderboard", "loadStats", "findPlayers", "onPluginDisable", "equals", "hashCode", "toString",
-            "parse", "legacy", "plain");
+            "parse", "legacy", "plain", "getPlayerData");
 
     private MockedStatic<Bukkit> bukkit;
 
@@ -76,7 +77,8 @@ class ApiThreadContractTest {
     }
 
     private static final Set<String> WRITES = Set.of("join", "leave", "spectate", "sendToLobby", "addStat", "edit",
-            "requestNetworkJoin", "requestNetworkRejoin", "openShop", "openUpgrades", "createShopItem", "giveShopItem", "markPlacedBlock", "unmarkPlacedBlock", "show", "hide",
+            "requestNetworkJoin", "requestNetworkRejoin", "openShop", "createParty", "invite", "accept", "kick", "disband",
+            "transferLeader", "createGroup", "deleteGroup", "addArenaToGroup", "removeArenaFromGroup", "openUpgrades", "createShopItem", "giveShopItem", "markPlacedBlock", "unmarkPlacedBlock", "show", "hide",
             "refresh");
 
     private static boolean isWrite(String name) {
@@ -196,7 +198,13 @@ class ApiThreadContractTest {
     void editorsThrowOffTheMainThread() {
         IArena arena = mock(IArena.class);
         when(arena.status()).thenReturn(GameStatus.waiting);
-        assertEquals(List.of(), notEnforced(new ApiEditor(arena), ApiEditor.class));
+        ApiEditor editor = new ApiEditor(arena);
+        assertEquals(List.of(), notEnforced(editor, ApiEditor.class));
+        bukkit.when(Bukkit::isPrimaryThread).thenReturn(true);
+        when(arena.getTeam("Red")).thenReturn(mock(Team.class));
+        TeamEditor team = editor.getTeam("Red").orElseThrow();
+        bukkit.when(Bukkit::isPrimaryThread).thenReturn(false);
+        assertEquals(List.of(), check(team, team.getClass(), name -> !name.equals("getName")));
     }
 
     @Test
@@ -209,6 +217,7 @@ class ApiThreadContractTest {
         assertEquals(List.of(), contract(api.getBelowNames(), api.getBelowNames().getClass()));
         assertEquals(List.of(), contract(api.getText(), api.getText().getClass()));
         assertEquals(List.of(), contract(api.getChat(), api.getChat().getClass()));
+        assertEquals(List.of(), contract(api.getParties(), api.getParties().getClass()));
     }
 
     @Test

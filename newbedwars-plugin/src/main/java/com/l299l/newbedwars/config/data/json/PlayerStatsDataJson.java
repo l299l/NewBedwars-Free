@@ -71,7 +71,12 @@ public class PlayerStatsDataJson {
                     toInt(m.get("deaths")),
                     toInt(m.get("finalKills")),
                     toInt(m.get("bedsBroken")),
-                    toInt(m.get("gamesPlayed"))
+                    toInt(m.get("gamesPlayed")),
+                    toInt(m.get("winStreak")),
+                    toInt(m.get("bestWinStreak")),
+                    toLong(m.get("playtimeSeconds")),
+                    toLong(m.get("firstPlayed")),
+                    toLong(m.get("lastPlayed"))
             );
             UUID id = parseUuid(entry.getKey());
             if (id != null) {
@@ -108,6 +113,11 @@ public class PlayerStatsDataJson {
             row.put("finalKills", s.finalKills());
             row.put("bedsBroken", s.bedsBroken());
             row.put("gamesPlayed", s.gamesPlayed());
+            row.put("winStreak", s.winStreak());
+            row.put("bestWinStreak", s.bestWinStreak());
+            row.put("playtimeSeconds", s.playtimeSeconds());
+            row.put("firstPlayed", s.firstPlayed());
+            row.put("lastPlayed", s.lastPlayed());
             out.put(e.getKey().toString(), row);
         }
         return out;
@@ -129,6 +139,11 @@ public class PlayerStatsDataJson {
         } else {
             write.run();
         }
+    }
+
+    private static long toLong(Object o) {
+        if (o instanceof Number n) return n.longValue();
+        return 0;
     }
 
     private static int toInt(Object o) {

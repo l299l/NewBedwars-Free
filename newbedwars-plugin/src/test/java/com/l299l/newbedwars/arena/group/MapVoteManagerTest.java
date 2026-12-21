@@ -3,6 +3,8 @@ package com.l299l.newbedwars.arena.group;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.apiimpl.view.ApiArenaGroup;
+import com.l299l.newbedwars.api.view.MapVoteView;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
@@ -156,6 +158,7 @@ class MapVoteManagerTest {
     @Test
     void partiesMoveTogether() {
         Party party = mock(Party.class);
+        when(party.contains(any())).thenReturn(true);
         when(parties.getParty(alice)).thenReturn(party);
         when(parties.getParty(bob)).thenReturn(party);
         MapVoteManager.gameEnded(ended);
@@ -237,5 +240,19 @@ class MapVoteManagerTest {
         when(ruins.join(any())).thenReturn(true);
         MapVoteManager.closeEndVote(ended).run();
         verify(ruins, times(1)).join(alice);
+    }
+
+    @Test
+    void theApiShowsTheOpenVoteOfTheGroup() {
+        MapVoteManager.gameEnded(ended);
+        votes.castVote(alice, ended, ruins);
+        ArenaRegistry.register(ended.getArenaName(), ended);
+
+        List<MapVoteView> open = new ApiArenaGroup(groups.groupOf(ended)).getVotes();
+
+        assertEquals(1, open.size());
+        assertEquals(ended.getArenaName(), open.get(0).getArenaName());
+        assertTrue(open.get(0).isOpen());
+        assertEquals(1, open.get(0).getVotes().get(ruins.getArenaName()));
     }
 }

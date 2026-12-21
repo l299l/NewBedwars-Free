@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.apiimpl.view;
 
+import com.l299l.newbedwars.api.view.MapVoteView;
+import com.l299l.newbedwars.arena.group.MapVote;
+import com.l299l.newbedwars.arena.group.MapVoteManager;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.api.view.ArenaGroupView;
 import com.l299l.newbedwars.api.view.ArenaView;
@@ -45,6 +48,18 @@ public final class ApiArenaGroup implements ArenaGroupView {
     @Override
     public List<String> getProblems() {
         return SafeRead.retry(() -> group.problems(ArenaRegistry::find), List.<String>of());
+    }
+
+    @Override
+    public List<MapVoteView> getVotes() {
+        MapVoteManager manager = MapVoteManager.get();
+        if (manager == null) return List.of();
+        List<MapVoteView> result = new ArrayList<>();
+        for (IArena host : SafeRead.retry(() -> manager.hosts(group), List.<IArena>of())) {
+            MapVote vote = SafeRead.retry(() -> manager.find(host), null);
+            if (vote != null) result.add(new ApiMapVote(manager, host, vote));
+        }
+        return result;
     }
 
     @Override

@@ -27,8 +27,7 @@ class PlayerSqlRepoTest {
         Connection c = mock(Connection.class);
         PreparedStatement ps = mock(PreparedStatement.class);
         when(c.prepareStatement(PlayerSqlRepo.ADD_STATS)).thenReturn(ps);
-        PlayerStats delta = PlayerSqlRepo.gameDelta(3, 1, 2, 1, true);
-        assertEquals(new PlayerStats(1, 0, 3, 1, 2, 1, 1), delta);
+        PlayerStats delta = PlayerStats.game(3, 1, 2, 1, true, 60, 1000);
         UUID id = UUID.randomUUID();
         PlayerSqlRepo.addStats(c, id, "Leo", delta);
         verify(ps).setString(1, id.toString());
@@ -48,6 +47,9 @@ class PlayerSqlRepoTest {
         when(st.executeQuery(anyString())).thenReturn(rs);
         when(rs.next()).thenReturn(true);
         when(rs.getInt(1)).thenReturn(0, 0);
+        PreparedStatement ps = mock(PreparedStatement.class);
+        when(c.prepareStatement(PlayerSqlRepo.SELECT_COLUMNS)).thenReturn(ps);
+        when(ps.executeQuery()).thenReturn(mock(ResultSet.class));
         PlayerSqlRepo.createTables(c);
         verify(st).executeUpdate(PlayerSqlRepo.CREATE_PLAYERS);
         verify(st).executeUpdate(PlayerSqlRepo.CREATE_STATS);

@@ -215,8 +215,8 @@ class ArenaTest {
         arena.persistStats(winner);
 
         assertFalse(arena.isPlayerInArena(bob));
-        verify(playerManager).addGameResult(any(), eq("Alice"), eq(aliceGp), eq(true));
-        verify(playerManager).addGameResult(any(), eq("Bob"), eq(bobGp), eq(false));
+        verify(playerManager).addGameResult(any(), eq("Alice"), argThat(d -> d.wins() == (true ? 1 : 0)));
+        verify(playerManager).addGameResult(any(), eq("Bob"), argThat(d -> d.wins() == (false ? 1 : 0)));
         verify(dataManager, times(2)).recordGameResult(any(), anyString(), any());
         verify(dataManager).savePlayerStats();
     }
@@ -232,8 +232,8 @@ class ArenaTest {
         arena.retire(bob.getUniqueId());
         arena.persistStats(winner);
 
-        verify(playerManager).addGameResult(any(), eq("Alice"), eq(aliceGp), eq(true));
-        verify(playerManager).addGameResult(any(), eq("Bob"), eq(bobGp), eq(true));
+        verify(playerManager).addGameResult(any(), eq("Alice"), argThat(d -> d.wins() == (true ? 1 : 0)));
+        verify(playerManager).addGameResult(any(), eq("Bob"), argThat(d -> d.wins() == (true ? 1 : 0)));
     }
 
     @Test
@@ -265,8 +265,8 @@ class ArenaTest {
         arena.leave(bob, LeaveReason.DISCONNECT);
         arena.persistStats(red);
 
-        verify(playerManager).addGameResult(any(), eq("Alice"), eq(aliceGp), eq(true));
-        verify(playerManager).addGameResult(any(), eq("Bob"), eq(bobGp), eq(false));
+        verify(playerManager).addGameResult(any(), eq("Alice"), argThat(d -> d.wins() == (true ? 1 : 0)));
+        verify(playerManager).addGameResult(any(), eq("Bob"), argThat(d -> d.wins() == (false ? 1 : 0)));
     }
 
     @Test
@@ -357,7 +357,7 @@ class ArenaTest {
         arena.startEnding(null);
 
         verify(dataManager, never()).savePlayerStats();
-        verify(playerManager, never()).addGameResult(any(), anyString(), any(), anyBoolean());
+        verify(playerManager, never()).addGameResult(any(), anyString(), any());
     }
 
     @Test
@@ -399,7 +399,7 @@ class ArenaTest {
         map("players").put(alice.getUniqueId(), gp);
         arena.persistStats(null);
 
-        verify(playerManager, times(1)).addGameResult(any(), eq("Alice"), eq(gp), eq(false));
+        verify(playerManager, times(1)).addGameResult(any(), eq("Alice"), argThat(d -> d.wins() == 0));
     }
 
     @Test
@@ -410,7 +410,7 @@ class ArenaTest {
         arena.retire(alice.getUniqueId());
         arena.persistStats(null);
 
-        verify(playerManager, never()).addGameResult(any(), anyString(), any(), anyBoolean());
+        verify(playerManager, never()).addGameResult(any(), anyString(), any());
     }
 
     @Test
@@ -428,7 +428,7 @@ class ArenaTest {
         assertFalse(arena.isPlayerInArena(alice));
         verify(red).removePlayer(alice);
         arena.persistStats(blue);
-        verify(playerManager).addGameResult(any(), eq("Alice"), eq(gp), eq(false));
+        verify(playerManager).addGameResult(any(), eq("Alice"), argThat(d -> d.wins() == (false ? 1 : 0)));
     }
 
     @Test
@@ -451,7 +451,7 @@ class ArenaTest {
 
         assertFalse(arena.isPlayerInArena(alice));
         arena.persistStats(blue);
-        verify(playerManager).addGameResult(any(), eq("Alice"), eq(gp), eq(false));
+        verify(playerManager).addGameResult(any(), eq("Alice"), argThat(d -> d.wins() == (false ? 1 : 0)));
     }
 
     @Test
@@ -469,6 +469,7 @@ class ArenaTest {
 
         verify(arena).startEnding(blue);
         assertFalse(arena.isPlayerInArena(alice));
+        assertEquals(1, arena.getFinishedPlayers().size());
     }
 
     @Test
@@ -878,7 +879,7 @@ class ArenaTest {
 
         assertTrue(endedWinners(GameEndEvent.Reason.ARENA_DISABLED, null).isEmpty());
         apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), times(1));
-        verify(playerManager, never()).addGameResult(any(), anyString(), any(), anyBoolean());
+        verify(playerManager, never()).addGameResult(any(), anyString(), any());
     }
 
     @Test
@@ -890,7 +891,7 @@ class ArenaTest {
 
         assertTrue(endedWinners(GameEndEvent.Reason.OTHER, null).isEmpty());
         apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), times(1));
-        verify(playerManager, never()).addGameResult(any(), anyString(), any(), anyBoolean());
+        verify(playerManager, never()).addGameResult(any(), anyString(), any());
     }
 
     @Test
@@ -987,7 +988,7 @@ class ArenaTest {
         arena.setStatsRecorded(addon, false);
         assertFalse(arena.isStatsRecorded());
         arena.persistStats(red);
-        verify(playerManager, never()).addGameResult(any(), anyString(), any(), anyBoolean());
+        verify(playerManager, never()).addGameResult(any(), anyString(), any());
         verify(dataManager, never()).savePlayerStats();
 
         arena.releaseStatsOptOut(other);
@@ -995,7 +996,7 @@ class ArenaTest {
         arena.releaseStatsOptOut(addon);
         assertTrue(arena.isStatsRecorded());
         arena.persistStats(red);
-        verify(playerManager).addGameResult(any(), eq("Alice"), any(), eq(true));
+        verify(playerManager).addGameResult(any(), eq("Alice"), argThat(d -> d.wins() == (true ? 1 : 0)));
     }
 
     @Test

@@ -14,6 +14,10 @@ import com.l299l.newbedwars.config.data.yaml.items.ItemsDataManager;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.gui.GUISave;
 import com.l299l.newbedwars.player.PlayerStats;
+import com.l299l.newbedwars.player.AddonData;
+import com.l299l.newbedwars.player.PlayerManager;
+import com.l299l.newbedwars.utils.MainThread;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 
@@ -48,6 +52,7 @@ public class DataManager {
         playerDataJson.load();
         playerStatsDataJson.load();
         if (playerDataSql != null) playerDataSql.load();
+        else saveAddonDataOnWrite();
         upgradePricing.load(legacyUpgradePrices);
         itemsDataManager.load();
         guiDataManager.load();
@@ -57,8 +62,32 @@ public class DataManager {
         return playerDataSql;
     }
 
+    private void saveAddonDataOnWrite() {
+        PlayerManager players = NewBedwars.plugin.getPlayerManager();
+        AddonData addons = players == null ? null : players.getAddonData();
+        if (addons == null) return;
+        AtomicBoolean queued = new AtomicBoolean();
+        addons.onWrite(false, () -> {
+            if (!queued.compareAndSet(false, true)) return;
+            boolean scheduled = MainThread.run(NewBedwars.plugin, () -> {
+                queued.set(false);
+                if (addons.takeDirty()) playerDataJson.save();
+            });
+            if (!scheduled) queued.set(false);
+        });
+    }
+
     public void stop() {
-        if (playerDataSql != null) playerDataSql.stop();
+        if (playerDataSql != null) {
+            playerDataSql.stop();
+            return;
+        }
+        PlayerManager players = NewBedwars.plugin == null ? null : NewBedwars.plugin.getPlayerManager();
+        AddonData addons = players == null ? null : players.getAddonData();
+        if (addons != null && addons.takeDirty()) {
+            playerDataJson.save();
+            IOExecutor.flush();
+        }
     }
 
     public void playerChanged(String name) {

@@ -1,5 +1,13 @@
 package com.l299l.newbedwars.apiimpl.edit;
 
+import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
+import com.l299l.newbedwars.arena.phases.GamePhases;
+import com.l299l.newbedwars.commands.bedwars.admin.setup.advanced.SetGamePhasesCommand;
+import com.l299l.newbedwars.config.ModesFile;
+import com.l299l.newbedwars.scoreboard.ScoreboardManager;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
 import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.apiimpl.ApiPersistence;
@@ -23,6 +31,8 @@ import org.bukkit.World;
 import java.util.Optional;
 
 public final class ApiEditor implements ArenaEditor {
+    private static final Pattern SHA1 = Pattern.compile("[0-9a-fA-F]{40}");
+
     private final IArena arena;
 
     public ApiEditor(IArena arena) {
@@ -150,6 +160,96 @@ public final class ApiEditor implements ArenaEditor {
         boolean removed = arena.removeGenerator(index) != null;
         if (removed) changed();
         return removed;
+    }
+
+    @Override
+    public void setWaitingRegion(Location first, Location second) {
+        MainThread.require("ArenaEditor.setWaitingRegion");
+        requireEditable();
+        requireInArenaWorld(first);
+        requireInArenaWorld(second);
+        arena.setWaitingPos1(first.clone());
+        arena.setWaitingPos2(second.clone());
+        changed();
+    }
+
+    @Override
+    public void setWaitingTime(int seconds) {
+        MainThread.require("ArenaEditor.setWaitingTime");
+        requireEditable();
+        if (seconds < 0) throw new IllegalArgumentException("waiting time can't be negative");
+        arena.setWaitingTime(seconds);
+        changed();
+    }
+
+    @Override
+    public void setRespawnTime(int seconds) {
+        MainThread.require("ArenaEditor.setRespawnTime");
+        requireEditable();
+        if (seconds < 0) throw new IllegalArgumentException("respawn time can't be negative");
+        arena.setRespawnTime(seconds);
+        changed();
+    }
+
+    @Override
+    public void setQuickVoidY(Integer y) {
+        MainThread.require("ArenaEditor.setQuickVoidY");
+        requireEditable();
+        if (y == null) arena.clearQuickVoidY();
+        else arena.setQuickVoidY(y);
+        changed();
+    }
+
+    @Override
+    public void setGamePhases(String id) {
+        MainThread.require("ArenaEditor.setGamePhases");
+        requireEditable();
+        GamePhases phases = id == null ? null : SetGamePhasesCommand.find(id);
+        if (phases == null) throw new IllegalArgumentException("there is no phase list " + id);
+        arena.setGamePhases(phases);
+        changed();
+    }
+
+    @Override
+    public void setGeneratorConfig(String id) {
+        MainThread.require("ArenaEditor.setGeneratorConfig");
+        requireEditable();
+        GeneratorLeveling leveling = id == null ? null : NewBedwars.plugin.getGeneratorLeveling().get(id);
+        if (leveling == null) throw new IllegalArgumentException("there is no generator config " + id);
+        arena.setGeneratorsLeveling(leveling);
+        changed();
+    }
+
+    @Override
+    public void setScoreboard(String state, String id) {
+        MainThread.require("ArenaEditor.setScoreboard");
+        requireEditable();
+        String key = ModesFile.SCOREBOARD_STATES.stream().filter(s -> s.equalsIgnoreCase(state)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("unknown scoreboard state " + state));
+        Map<String, String> ids = new LinkedHashMap<>(arena.getScoreboardIds());
+        if (id == null) {
+            ids.remove(key);
+        } else {
+            ScoreboardManager boards = NewBedwars.plugin.getScoreboardManager();
+            String found = boards == null ? null : boards.find(id);
+            if (found == null) throw new IllegalArgumentException("there is no scoreboard " + id);
+            ids.put(key, found);
+        }
+        arena.setScoreboardIds(ids);
+        changed();
+    }
+
+    @Override
+    public void setResourcePack(String url, String hash) {
+        MainThread.require("ArenaEditor.setResourcePack");
+        requireEditable();
+        if (hash != null && (url == null || !SHA1.matcher(hash).matches())) {
+            throw new IllegalArgumentException("the hash must be 40 hex characters and needs a link");
+        }
+        if (url != null && url.isBlank()) throw new IllegalArgumentException("the link is empty");
+        arena.setResourcePackUrl(url);
+        arena.setResourcePackHash(hash);
+        changed();
     }
 
     @Override

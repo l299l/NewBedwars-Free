@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.commands.bedwars.admin.managearena;
 
+import com.l299l.newbedwars.arena.setup.SetupSessions;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -55,7 +56,7 @@ public class SetupArenaCommand extends BwCommand {
             }
         }
         player.teleport(loc);
-        arena.getPlayersOnSetup().add(player.getUniqueId());
+        SetupSessions.enter(arena, player);
         if (arena.getSetupMode() == Setup.NO_SETUP || arena.getSetupMode() == null) {
             player.openInventory(new BasicConfigurationGUI(NewBedwars.plugin.getGuiManager(), player).getInventory());
         } else {
@@ -85,7 +86,7 @@ public class SetupArenaCommand extends BwCommand {
             return;
         }
         p.teleport(loc);
-        arena.getPlayersOnSetup().add(p.getUniqueId());
+        SetupSessions.enter(arena, p);
         p.setGameMode(GameMode.CREATIVE);
         fly(p);
         msg.send(p, Msg.ADDED_TO_SETUP_MODE);

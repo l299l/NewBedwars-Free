@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.api;
 
+import com.l299l.newbedwars.api.maintenance.MaintenanceResult;
+import com.l299l.newbedwars.api.view.ExtraData;
 import com.l299l.newbedwars.api.bossbar.BossBarService;
 import com.l299l.newbedwars.api.chat.ChatService;
 import com.l299l.newbedwars.api.display.BelowNameService;
@@ -34,7 +36,11 @@ import com.l299l.newbedwars.api.registry.UpgradeDefinition;
 import com.l299l.newbedwars.api.registry.ArmorTierDefinition;
 import com.l299l.newbedwars.api.registry.PhaseActionHandler;
 import com.l299l.newbedwars.api.registry.ShopLogic;
+import com.l299l.newbedwars.api.group.GroupResult;
+import com.l299l.newbedwars.api.party.PartyProvider;
+import com.l299l.newbedwars.api.party.PartyService;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -600,8 +606,132 @@ public interface NewBedwarsAPI {
     boolean unregisterMessages(@NotNull Plugin owner, @NotNull String language);
 
     /**
+     * Creating and changing parties like {@code /party}. Always the same instance.
+     *
+     * @since 3.0.0
+     */
+    @NotNull PartyService getParties();
+
+    /**
+     * Makes an addon's parties count when players join arenas, see {@link PartyProvider}. Unlike other
+     * {@code register*} methods this one never fails for a taken key: the provider registered last is the active
+     * one, and when it is removed the one before it takes over. Registering again replaces the owner's provider.
+     * Server thread only.
+     *
+     * @since 3.0.0
+     */
+    void registerPartyProvider(@NotNull Plugin owner, @NotNull PartyProvider provider);
+
+    /**
+     * Removes the party provider of {@code owner}.
+     *
+     * @return {@code false} when {@code owner} has none
+     * @since 3.0.0
+     */
+    boolean unregisterPartyProvider(@NotNull Plugin owner);
+
+    /**
+     * Creates an arena group like {@code /bw group create}; it is saved. Server thread only.
+     *
+     * @param item icon of the group's maps in the vote menu, or {@code null} for the default
+     * @since 3.0.0
+     */
+    @NotNull GroupResult createGroup(@NotNull String name, @Nullable Material item);
+
+    /**
+     * Deletes an arena group; its arenas stay. Server thread only.
+     *
+     * @since 3.0.0
+     */
+    @NotNull GroupResult deleteGroup(@NotNull String name);
+
+    /**
+     * Adds an arena to a group like {@code /bw group add}. On a network lobby server {@code arena} can name an arena
+     * of a game server, as {@code arena} or {@code server:arena}. Server thread only.
+     *
+     * @since 3.0.0
+     */
+    @NotNull GroupResult addArenaToGroup(@NotNull String group, @NotNull String arena);
+
+    /**
+     * Removes an arena from a group. Server thread only.
+     *
+     * @since 3.0.0
+     */
+    @NotNull GroupResult removeArenaFromGroup(@NotNull String group, @NotNull String arena);
+
+    /**
+     * Changes the language of a player like {@code /bw lang} (without its cooldown and message) and saves it.
+     * Server thread only.
+     *
+     * @param code one of {@link #getLanguages()}, any capitalization
+     * @return {@code false} for an unknown code
+     * @since 3.0.0
+     */
+    boolean setLanguage(@NotNull Player player, @NotNull String code);
+
+    /**
+     * The codes of the loaded language files. Safe from any thread.
+     *
+     * @return a copy
+     * @since 3.0.0
+     */
+    @NotNull List<String> getLanguages();
+
+    /**
+     * One arena of {@link #getNetworkArenas()}; both names are compared ignoring case. Safe from any thread.
+     *
+     * @since 3.0.0
+     */
+    @NotNull Optional<NetworkArenaView> getNetworkArena(@NotNull String server, @NotNull String name);
+
+    /**
      * Removes everything {@code owner} registered, including placeholders and the stats opt-out of
      * {@link ArenaView#setStatsRecorded}. Happens automatically when the plugin is disabled.
      */
     void unregisterAll(@NotNull Plugin owner);
+    /**
+     * Data an addon keeps on a player. Unlike the data of arenas it is stored with the player data (JSON file or
+     * MySQL) and stays when the addon is disabled. Each addon has its own namespace, by plugin name.
+     * <p>
+     * Limits: keys are 1 to 64 characters and don't end with a space, a value is at most 64 KB (UTF-8), and an
+     * addon keeps at most 256 keys per player. {@code set} throws {@link IllegalArgumentException} otherwise.
+     * <p>
+     * With MySQL the data arrives shortly after a player joins. Until then the getters return the defaults and
+     * {@code set} and {@code remove} throw {@link IllegalStateException}; use {@link #loadPlayerData} to wait for it.
+     *
+     * @throws IllegalArgumentException when the player is not online
+     * @since 3.0.0
+     */
+    @NotNull ExtraData getPlayerData(@NotNull Plugin owner, @NotNull Player player);
+
+    /**
+     * Like {@link #getPlayerData} for any player, also offline. Completes on the main thread once the data is
+     * loaded; changes made to it are saved.
+     *
+     * @since 3.0.0
+     */
+    @NotNull CompletableFuture<ExtraData> loadPlayerData(@NotNull Plugin owner, @NotNull UUID player);
+
+    /**
+     * Sets one saved stat of a player. {@code stat} is one of {@code wins}, {@code losses}, {@code kills},
+     * {@code deaths}, {@code final_kills}, {@code beds_broken}, {@code games_played}, {@code win_streak},
+     * {@code best_win_streak}, {@code playtime_seconds}, {@code first_played}, {@code last_played}. Any thread;
+     * completes on the main thread. An unknown stat or a negative or too large value gives
+     * {@link MaintenanceResult.Code#INVALID_NAME}. {@code arena} of the result is the player's UUID.
+     *
+     * @param actor who did it, for the console log
+     * @since 3.0.0
+     */
+    @NotNull CompletableFuture<MaintenanceResult> setStat(@NotNull UUID player, @NotNull String stat, long value,
+                                                          @NotNull String actor);
+
+    /**
+     * Sets every saved stat of a player to 0; {@link MaintenanceResult.Code#NOT_FOUND} when there are none.
+     * Otherwise like {@link #setStat}.
+     *
+     * @since 3.0.0
+     */
+    @NotNull CompletableFuture<MaintenanceResult> resetStats(@NotNull UUID player, @NotNull String actor);
+
 }

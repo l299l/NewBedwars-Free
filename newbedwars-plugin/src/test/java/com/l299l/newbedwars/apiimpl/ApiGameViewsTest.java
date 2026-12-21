@@ -26,6 +26,13 @@ import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.events.gameplay.CombatTracker;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import com.l299l.newbedwars.utils.TeamColorId;
+import com.l299l.newbedwars.arena.team.TeamBed;
+import com.l299l.newbedwars.arena.team.Team;
+import com.l299l.newbedwars.arena.shops.TeamUpgrades;
+import com.l299l.newbedwars.arena.shops.TeamShop;
+import com.l299l.newbedwars.apiimpl.view.ApiTeam;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -412,5 +419,76 @@ class ApiGameViewsTest {
         PhaseActionHandler legacy = (a, argument) -> calls.add(a.getName() + "/" + argument);
         legacy.execute(new PhaseActionContext(view, "x", List.of("x"), null, false));
         assertEquals(List.of("A1/x"), calls);
+    }
+
+    @Test
+    void teamAliveAndEliminatedPlayers() {
+        Team team = mock(Team.class);
+        Player alive = player("alive");
+        Player dead = player("dead");
+        Player out = player("out");
+        when(team.getArena()).thenReturn(arena);
+        when(team.getPlayers()).thenReturn(new ArrayList<>(List.of(alive, dead)));
+        when(arena.getSpectators()).thenReturn(new ArrayList<>(List.of(dead, out)));
+        GamePlayer gone = gamePlayer(out);
+        when(gone.getTeam()).thenReturn(team);
+        GamePlayer other = gamePlayer(player("other"));
+        when(other.getTeam()).thenReturn(mock(Team.class));
+        when(arena.getFinishedPlayers()).thenReturn(List.of(gone, other));
+        ApiTeam view = new ApiTeam(team);
+        assertEquals(List.of(alive), view.getAlivePlayers());
+        assertEquals(List.of(out.getUniqueId()), view.getEliminatedPlayers());
+    }
+
+    @Test
+    void teamUpgradeLevelsAndQueuedTraps() {
+        Team team = mock(Team.class);
+        ApiTeam view = new ApiTeam(team);
+        assertTrue(view.getUpgradeLevels().isEmpty());
+        assertTrue(view.getQueuedTraps().isEmpty());
+        TeamUpgrades upgrades = mock(TeamUpgrades.class);
+        when(team.getTeamUpgrades()).thenReturn(upgrades);
+        when(upgrades.levelsSnapshot(false)).thenReturn(Map.of("FORGE", 2));
+        when(upgrades.levelsSnapshot(true)).thenReturn(Map.of("ALARM", 2));
+        assertEquals(Map.of("FORGE", 2), view.getUpgradeLevels());
+        assertEquals(List.of("ALARM", "ALARM"), view.getQueuedTraps());
+    }
+
+    @Test
+    void teamNpcLocationsAreCopies() {
+        Team team = mock(Team.class);
+        ApiTeam view = new ApiTeam(team);
+        assertTrue(view.getShopLocation().isEmpty());
+        assertTrue(view.getUpgradesLocation().isEmpty());
+        TeamShop shop = mock(TeamShop.class);
+        TeamUpgrades upgrades = mock(TeamUpgrades.class);
+        when(shop.getLocation()).thenReturn(new Location(null, 1, 2, 3));
+        when(upgrades.getLocation()).thenReturn(new Location(null, 4, 5, 6));
+        when(team.getTeamShop()).thenReturn(shop);
+        when(team.getTeamUpgrades()).thenReturn(upgrades);
+        view.getShopLocation().orElseThrow().setX(99);
+        assertEquals(1, view.getShopLocation().orElseThrow().getX());
+        assertEquals(4, view.getUpgradesLocation().orElseThrow().getX());
+    }
+
+    @Test
+    void teamMaterialsAndBedBreakTime() {
+        Team team = mock(Team.class);
+        when(team.getColor()).thenReturn(TeamColorId.RED);
+        ApiTeam view = new ApiTeam(team);
+        assertEquals(Material.RED_WOOL, view.getWoolMaterial());
+        assertEquals(Material.RED_BED, view.getBedMaterial());
+        assertEquals(-1, view.getBedBrokenAt());
+        TeamBed bed = new TeamBed(null, team);
+        when(team.getTeamBed()).thenReturn(bed);
+        assertEquals(-1, view.getBedBrokenAt());
+        long before = System.currentTimeMillis();
+        bed.destroy();
+        assertTrue(view.getBedBrokenAt() >= before);
+        long first = view.getBedBrokenAt();
+        bed.destroy();
+        assertEquals(first, view.getBedBrokenAt());
+        bed.respawn();
+        assertEquals(-1, view.getBedBrokenAt());
     }
 }
