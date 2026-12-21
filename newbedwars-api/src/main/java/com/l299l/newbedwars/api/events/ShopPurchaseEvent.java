@@ -4,6 +4,9 @@ import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -20,13 +23,27 @@ public class ShopPurchaseEvent extends CancellableArenaEvent {
     private final TeamView team;
     private int price;
 
-    public ShopPurchaseEvent(ArenaView arena, Player player, String itemName, Kind kind, String priceType, int price) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public ShopPurchaseEvent(@NotNull ArenaView arena,
+                             @NotNull Player player,
+                             @NotNull String itemName,
+                             @NotNull Kind kind,
+                             @NotNull String priceType,
+                             int price) {
         this(arena, player, itemName, kind, priceType, price, null);
     }
 
     /** @since 2.8-beta */
-    public ShopPurchaseEvent(ArenaView arena, Player player, String itemName, Kind kind, String priceType, int price,
-                             TeamView team) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public ShopPurchaseEvent(@NotNull ArenaView arena,
+                             @NotNull Player player,
+                             @NotNull String itemName,
+                             @NotNull Kind kind,
+                             @NotNull String priceType,
+                             int price,
+                             @Nullable TeamView team) {
         super(arena);
         this.player = player;
         this.itemName = itemName;
@@ -41,7 +58,7 @@ public class ShopPurchaseEvent extends CancellableArenaEvent {
      *
      * @since 2.8-beta
      */
-    public Optional<TeamView> getTeam() {
+    public @NotNull Optional<TeamView> getTeam() {
         return Optional.ofNullable(team);
     }
 
@@ -58,16 +75,16 @@ public class ShopPurchaseEvent extends CancellableArenaEvent {
         this.price = price;
     }
 
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
     /** The item's name in items.yml, or the upgrade's name for {@link Kind#UPGRADE}. */
-    public String getItemName() {
+    public @NotNull String getItemName() {
         return itemName;
     }
 
-    public Kind getKind() {
+    public @NotNull Kind getKind() {
         return kind;
     }
 
@@ -75,7 +92,7 @@ public class ShopPurchaseEvent extends CancellableArenaEvent {
      * {@code IRON}, {@code GOLD}, {@code DIAMOND} or {@code EMERALD}. Free items use {@code NONE}; items with
      * {@code priceType: OTHER} give the material they cost, e.g. {@code NETHER_STAR}.
      */
-    public String getPriceType() {
+    public @NotNull String getPriceType() {
         return priceType;
     }
 
@@ -96,11 +113,11 @@ public class ShopPurchaseEvent extends CancellableArenaEvent {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

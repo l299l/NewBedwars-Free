@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.api.shop;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Result of a {@link ShopEditor} change.
  *
@@ -9,7 +12,7 @@ package com.l299l.newbedwars.api.shop;
  *               otherwise {@code null}
  * @since 2.7-beta
  */
-public record ShopResult(Code code, String detail) {
+public record ShopResult(@NotNull Code code, @Nullable String detail) {
     public enum Code {
         OK,
         /** No item or GUI with that name. */

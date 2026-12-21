@@ -3,6 +3,7 @@ package com.l299l.newbedwars.apiimpl;
 import com.l299l.newbedwars.api.display.NametagService;
 import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
 import com.l299l.newbedwars.display.AddonDisplay;
+import com.l299l.newbedwars.text.TextParser;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -42,10 +43,20 @@ public final class ApiNametags implements NametagService {
     }
 
     @Override
+    public void setPrefix(Plugin owner, Player target, String prefix) {
+        setPrefix(owner, target, prefix == null ? null : TextParser.parse(prefix));
+    }
+
+    @Override
     public void setSuffix(Plugin owner, Player target, Component suffix) {
         check(owner, target);
         track(registrations, tracked, owner);
         AddonDisplay.get().setSuffix(owner, target.getUniqueId(), suffix);
+    }
+
+    @Override
+    public void setSuffix(Plugin owner, Player target, String suffix) {
+        setSuffix(owner, target, suffix == null ? null : TextParser.parse(suffix));
     }
 
     @Override

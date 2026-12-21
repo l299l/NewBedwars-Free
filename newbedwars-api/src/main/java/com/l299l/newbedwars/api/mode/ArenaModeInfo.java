@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.api.mode;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * The mode-related settings an arena has right now (what {@link ModeService#applyMode} changes).
  *
@@ -13,6 +16,6 @@ package com.l299l.newbedwars.api.mode;
  * @param teams      number of teams
  * @since 2.8-beta
  */
-public record ArenaModeInfo(String arena, boolean waiting, String generators, String gamePhases, String shopGui,
-                            String upgradeGui, int maxInTeam, int teams) {
+public record ArenaModeInfo(@NotNull String arena, boolean waiting, @Nullable String generators, @Nullable String gamePhases,
+                            @Nullable String shopGui, @Nullable String upgradeGui, int maxInTeam, int teams) {
 }

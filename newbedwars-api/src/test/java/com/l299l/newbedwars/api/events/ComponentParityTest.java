@@ -127,11 +127,9 @@ class ComponentParityTest {
     }
 
     @Test
-    void modeInfoKeepsScoreboardsAndOldConstructorsWork() {
+    void modeInfoKeepsScoreboardsCopiedAndNullMeansEmpty() {
         ModeInfo full = new ModeInfo("M", null, null, null, null, 0, 0, false, "T", Map.of("Waiting", "Lobby"));
-        assertEquals(Map.of("Waiting", "Lobby"), full.getScoreboards());
-        assertEquals(Map.of(), new ModeInfo("M", null, null, null, null, 0, 0, false, "T").scoreboards());
-        assertEquals(Map.of(), new ModeInfo("M", null, null, null, null, 0, 0, false).scoreboards());
+        assertEquals(Map.of("Waiting", "Lobby"), full.scoreboards());
         assertEquals(Map.of(), new ModeInfo("M", null, null, null, null, 0, 0, false, null, null).scoreboards());
         assertThrows(UnsupportedOperationException.class, () -> full.scoreboards().put("x", "y"));
     }

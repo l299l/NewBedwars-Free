@@ -2,6 +2,8 @@ package com.l299l.newbedwars.api.game;
 
 import com.l299l.newbedwars.api.maintenance.MaintenanceResult;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -17,19 +19,19 @@ import java.util.concurrent.CompletableFuture;
  */
 public interface GameControl {
     /** Starts the countdown of a waiting arena. */
-    CompletableFuture<MaintenanceResult> start(String arena, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> start(@NotNull String arena, @NotNull String actor);
 
     /** Starts the game now, skipping the countdown. The arena must be waiting or counting down. */
-    CompletableFuture<MaintenanceResult> forceStart(String arena, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> forceStart(@NotNull String arena, @NotNull String actor);
 
     /** Ends a running game as a draw. Stats are saved. */
-    CompletableFuture<MaintenanceResult> stop(String arena, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> stop(@NotNull String arena, @NotNull String actor);
 
     /** Stops the arena at once, in any state, and resets it. */
-    CompletableFuture<MaintenanceResult> forceStop(String arena, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> forceStop(@NotNull String arena, @NotNull String actor);
 
     /** Skips to the next phase of a running game. */
-    CompletableFuture<MaintenanceResult> nextPhase(String arena, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> nextPhase(@NotNull String arena, @NotNull String actor);
 
     /**
      * Sends a highlighted chat message to every player and spectator of the arena. {@code &} color codes
@@ -37,7 +39,7 @@ public interface GameControl {
      *
      * @param message 1 to 256 characters, otherwise the result is {@link MaintenanceResult.Code#INVALID_NAME}
      */
-    CompletableFuture<MaintenanceResult> broadcast(String arena, String actor, String message);
+    @NotNull CompletableFuture<MaintenanceResult> broadcast(@NotNull String arena, @NotNull String actor, @NotNull String message);
 
     /**
      * Destroys the bed of a team in a running game, as if an enemy broke it: the team can't respawn any more.
@@ -47,7 +49,7 @@ public interface GameControl {
      *
      * @since 2.8-beta
      */
-    CompletableFuture<MaintenanceResult> destroyBed(String arena, String team, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> destroyBed(@NotNull String arena, @NotNull String team, @NotNull String actor);
 
     /**
      * Puts a team out of a running game: its bed is destroyed and its players become spectators, then the win
@@ -56,7 +58,7 @@ public interface GameControl {
      *
      * @since 2.8-beta
      */
-    CompletableFuture<MaintenanceResult> eliminateTeam(String arena, String team, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> eliminateTeam(@NotNull String arena, @NotNull String team, @NotNull String actor);
 
     /**
      * Sets the level of a team upgrade or the number of a trap in a running game, without a price. Raising an
@@ -67,7 +69,7 @@ public interface GameControl {
      * @param level 0 to the upgrade's highest level; otherwise the result is {@link MaintenanceResult.Code#INVALID_NAME}
      * @since 2.8-beta
      */
-    CompletableFuture<MaintenanceResult> setUpgradeLevel(String arena, String team, String upgrade, int level, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> setUpgradeLevel(@NotNull String arena, @NotNull String team, @NotNull String upgrade, int level, @NotNull String actor);
 
     /**
      * Gives a team an armor trim in a running game, replacing the {@code Trim} of its color in
@@ -78,7 +80,7 @@ public interface GameControl {
      * @param trim the trim to apply; {@code null} completes with {@link MaintenanceResult.Code#INVALID_NAME}
      * @since 2.9-beta
      */
-    CompletableFuture<MaintenanceResult> setArmorTrim(String arena, String team, ArmorTrim trim, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> setArmorTrim(@NotNull String arena, @NotNull String team, @Nullable ArmorTrim trim, @NotNull String actor);
 
     /**
      * Removes the override of {@link #setArmorTrim}: the team goes back to the {@code Trim} of its color in
@@ -86,5 +88,5 @@ public interface GameControl {
      *
      * @since 2.9-beta
      */
-    CompletableFuture<MaintenanceResult> clearArmorTrim(String arena, String team, String actor);
+    @NotNull CompletableFuture<MaintenanceResult> clearArmorTrim(@NotNull String arena, @NotNull String team, @NotNull String actor);
 }

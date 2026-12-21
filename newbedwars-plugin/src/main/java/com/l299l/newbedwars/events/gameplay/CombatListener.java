@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.events.gameplay;
 
 import com.l299l.newbedwars.text.TextOut;
+import com.l299l.newbedwars.version.CompatRule;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.arena.player.inventory.ArmorContents;
 import com.l299l.newbedwars.text.RenderContext;
@@ -13,7 +14,6 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.IronGolemLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.SilverfishLogic;
 import net.kyori.adventure.text.Component;
-import org.bukkit.GameRule;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.*;
 import com.l299l.newbedwars.arena.player.GamePlayer;
@@ -92,7 +92,7 @@ public class CombatListener implements Listener {
         if (message == null || message.equals(Component.empty())) return;
         Player dead = e.getEntity();
         if (dead != null && dead.getWorld() != null
-                && Boolean.FALSE.equals(dead.getWorld().getGameRuleValue(GameRule.SHOW_DEATH_MESSAGES))) return;
+                && Boolean.FALSE.equals(CompatRule.SHOW_DEATH_MESSAGES.get(dead.getWorld()))) return;
         boolean anyInArena = false;
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (ArenaRegistry.byWorld(online.getWorld()) != null) {

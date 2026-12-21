@@ -5,6 +5,8 @@ import com.l299l.newbedwars.api.view.TeamView;
 import com.l299l.newbedwars.api.NewBedwarsAPI;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -21,7 +23,7 @@ public final class UpgradeDefinition {
     @FunctionalInterface
     public interface Effect {
         /** @param level the team's level of this upgrade, 1 or higher */
-        void apply(Player player, TeamView team, int level);
+        void apply(@NotNull Player player, @NotNull TeamView team, int level);
     }
 
     /**
@@ -31,7 +33,7 @@ public final class UpgradeDefinition {
     @FunctionalInterface
     public interface Trap {
         /** @param team the team that owns the trap */
-        void trigger(Player enemy, TeamView team, ArenaView arena);
+        void trigger(@NotNull Player enemy, @NotNull TeamView team, @NotNull ArenaView arena);
     }
 
     private final String name;
@@ -42,7 +44,7 @@ public final class UpgradeDefinition {
     private final Trap trap;
     private boolean reapplyOnRespawn;
 
-    private UpgradeDefinition(String name, int maxLevel, Material icon, List<Integer> prices, Effect effect, Trap trap) {
+    private UpgradeDefinition(String name, int maxLevel, Material icon, List<Integer> prices, @Nullable Effect effect, @Nullable Trap trap) {
         this.name = name;
         this.maxLevel = maxLevel;
         this.icon = icon;
@@ -58,7 +60,8 @@ public final class UpgradeDefinition {
      * @param prices starting price of each level, in diamonds unless the server owner changed the default
      *               currency
      */
-    public static UpgradeDefinition upgrade(String name, int maxLevel, Material icon, List<Integer> prices, Effect effect) {
+    public static @NotNull UpgradeDefinition upgrade(@NotNull String name, int maxLevel, @NotNull Material icon,
+                                                     @NotNull List<Integer> prices, @NotNull Effect effect) {
         return new UpgradeDefinition(name, maxLevel, icon, prices, effect, null);
     }
 
@@ -67,17 +70,18 @@ public final class UpgradeDefinition {
      *
      * @param prices starting price of each level, as in {@link #upgrade}
      */
-    public static UpgradeDefinition trap(String name, int maxLevel, Material icon, List<Integer> prices, Trap trap) {
+    public static @NotNull UpgradeDefinition trap(@NotNull String name, int maxLevel, @NotNull Material icon,
+                                                  @NotNull List<Integer> prices, @NotNull Trap trap) {
         return new UpgradeDefinition(name, maxLevel, icon, prices, null, trap);
     }
 
     /** Applies the effect again when a team member respawns, for effects that don't survive death. */
-    public UpgradeDefinition reapplyOnRespawn() {
+    public @NotNull UpgradeDefinition reapplyOnRespawn() {
         this.reapplyOnRespawn = true;
         return this;
     }
 
-    public String getName() {
+    public @NotNull String getName() {
         return name;
     }
 
@@ -85,21 +89,21 @@ public final class UpgradeDefinition {
         return maxLevel;
     }
 
-    public Material getIcon() {
+    public @NotNull Material getIcon() {
         return icon;
     }
 
-    public List<Integer> getPrices() {
+    public @NotNull List<Integer> getPrices() {
         return prices;
     }
 
     /** {@code null} for traps. */
-    public Effect getEffect() {
+    public @Nullable Effect getEffect() {
         return effect;
     }
 
     /** {@code null} for plain upgrades. */
-    public Trap getTrap() {
+    public @Nullable Trap getTrap() {
         return trap;
     }
 

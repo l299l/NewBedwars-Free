@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.api.shop;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * The texts of a shop item in one language. {@code &} color codes work.
  *
@@ -9,7 +11,7 @@ package com.l299l.newbedwars.api.shop;
  * @param lore            lore of the bought item, one line per line break. Empty for none
  * @since 2.7-beta
  */
-public record ItemTexts(String name, String iconDescription, String lore) {
+public record ItemTexts(@NotNull String name, @NotNull String iconDescription, @NotNull String lore) {
     public ItemTexts {
         name = name == null ? "" : name;
         iconDescription = iconDescription == null ? "" : iconDescription;

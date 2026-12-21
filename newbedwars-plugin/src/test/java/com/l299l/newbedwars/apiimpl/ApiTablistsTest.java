@@ -13,7 +13,8 @@ import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.placeholder.registry.RegistryDefaults;
 import com.l299l.newbedwars.tablist.TablistConfig;
 import com.l299l.newbedwars.tablist.TablistManager;
-import com.l299l.newbedwars.placeholder.AddonPlaceholders;
+import com.l299l.newbedwars.api.text.PlaceholderScope;
+import com.l299l.newbedwars.placeholder.registry.PlaceholderRegistry;
 import com.l299l.newbedwars.testsupport.TabText;
 import com.l299l.newbedwars.text.TextOut;
 import net.kyori.adventure.text.Component;
@@ -36,6 +37,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.logging.Handler;
 import java.util.logging.LogRecord;
@@ -77,6 +79,10 @@ class ApiTablistsTest {
     private boolean savedEnabled;
     private ApiRegistrations registrations;
     private ApiTablists api;
+    private ApiText text;
+    private Plugin addon;
+    private Plugin other;
+    private final List<Plugin> owners = new ArrayList<>();
     private TablistManager manager;
     private Player player;
     private World world;
@@ -90,7 +96,9 @@ class ApiTablistsTest {
         savedEnabled = Properties.TablistEnabled;
         Properties.DefaultTablist = "Default";
         Properties.TablistEnabled = true;
-        AddonPlaceholders.clear();
+        owners.clear();
+        addon = owner("Addon");
+        other = owner("Other");
         bukkit = mockStatic(Bukkit.class);
         registry = mockStatic(ArenaRegistry.class);
         pm = mock(PluginManager.class);
@@ -108,6 +116,7 @@ class ApiTablistsTest {
         when(plugin.getTablistManager()).thenReturn(manager);
         registrations = new ApiRegistrations();
         api = new ApiTablists(registrations);
+        text = new ApiText(registrations, new ApiMessages());
 
         UUID id = UUID.randomUUID();
         player = mock(Player.class);
@@ -128,7 +137,7 @@ class ApiTablistsTest {
 
     @AfterEach
     void tearDown() {
-        AddonPlaceholders.clear();
+        for (Plugin o : owners) PlaceholderRegistry.get().unregisterAll(o);
         Properties.DefaultTablist = savedDefault;
         Properties.TablistEnabled = savedEnabled;
         NewBedwars.plugin = null;
@@ -143,7 +152,13 @@ class ApiTablistsTest {
     private Plugin owner(String name) {
         Plugin owner = mock(Plugin.class);
         when(owner.getName()).thenReturn(name);
+        owners.add(owner);
         return owner;
+    }
+
+    private void placeholder(Plugin o, String name, BiFunction<Player, ArenaView, Object> function) {
+        text.registerPlaceholder(o, name, PlaceholderScope.SERVER,
+                function == null ? null : (viewer, arena, team) -> function.apply(viewer, arena));
     }
 
     @Test
@@ -220,21 +235,21 @@ class ApiTablistsTest {
     @Test
     void placeholderNamesAreValidated() {
         Plugin o = owner("Addon");
-        for (String bad : new String[]{null, "", "a b", "x".repeat(33), "a-b", "{tag}", "ä"}) {
-            assertThrows(IllegalArgumentException.class, () -> api.registerPlaceholder(o, bad, (p, a) -> "x"), String.valueOf(bad));
+        for (String bad : new String[]{null, "", "a b", "x".repeat(49), "a-b", "{tag}", "ä"}) {
+            assertThrows(IllegalArgumentException.class, () -> placeholder(o, bad, (p, a) -> "x"), String.valueOf(bad));
         }
         for (String shadow : new String[]{"player", "arena", "TeamColor", "bedsBroken", "server"}) {
-            assertThrows(IllegalArgumentException.class, () -> api.registerPlaceholder(o, shadow, (p, a) -> "x"), shadow);
+            assertThrows(IllegalArgumentException.class, () -> placeholder(o, shadow, (p, a) -> "x"), shadow);
         }
-        assertThrows(IllegalArgumentException.class, () -> api.registerPlaceholder(o, "ok", null));
-        api.registerPlaceholder(o, "tag", (p, a) -> "x");
-        assertThrows(IllegalArgumentException.class, () -> api.registerPlaceholder(o, "tag", (p, a) -> "y"));
+        assertThrows(IllegalArgumentException.class, () -> placeholder(o, "ok", null));
+        placeholder(o, "tag", (p, a) -> "x");
+        assertThrows(IllegalArgumentException.class, () -> placeholder(o, "tag", (p, a) -> "y"));
     }
 
     @Test
     void placeholderRendersWithViewerAndArena() {
         List<Object> seen = new ArrayList<>();
-        api.registerPlaceholder(owner("Addon"), "tag", (p, a) -> {
+        placeholder(owner("Addon"), "tag", (p, a) -> {
             seen.add(p);
             seen.add(a == null ? null : a.getName());
             return "[T]";
@@ -248,7 +263,7 @@ class ApiTablistsTest {
 
     @Test
     void placeholderIsUsedInLayoutsAndNullIsEmpty() {
-        api.registerPlaceholder(owner("Addon"), "tag", (p, a) -> null);
+        placeholder(owner("Addon"), "tag", (p, a) -> null);
         when(arena.getTablistId()).thenReturn("Tagged");
         manager.update(player);
         verify(player).sendPlayerListHeaderAndFooter(text("T "), text(""));
@@ -275,10 +290,10 @@ class ApiTablistsTest {
         };
         log.addHandler(handler);
         try {
-            api.registerPlaceholder(owner("Addon"), "boom", (p, a) -> {
+            placeholder(owner("Addon"), "boom", (p, a) -> {
                 throw new IllegalStateException("bad");
             });
-            api.registerPlaceholder(owner("Addon"), "fine", (p, a) -> "ok");
+            placeholder(owner("Addon"), "fine", (p, a) -> "ok");
             assertEquals("a--ok", TabText.render("a-{boom}-{fine}", player, arena, player));
             assertEquals("", TabText.render("{boom}", player, arena, player));
         } finally {
@@ -291,12 +306,12 @@ class ApiTablistsTest {
     void unregisterAllAndDisableRemovePlaceholders() {
         Plugin a = owner("A");
         Plugin b = owner("B");
-        api.registerPlaceholder(a, "one", (p, x) -> "1");
-        api.registerPlaceholder(b, "two", (p, x) -> "2");
+        placeholder(a, "one", (p, x) -> "1");
+        placeholder(b, "two", (p, x) -> "2");
         assertEquals("1 2", TabText.render("{one} {two}", player, arena, player));
         registrations.releaseAll(a);
         assertEquals("{one} 2", TabText.render("{one} {two}", player, arena, player));
-        api.registerPlaceholder(a, "one", (p, x) -> "again");
+        placeholder(a, "one", (p, x) -> "again");
         assertEquals("again", TabText.render("{one}", player, arena, player));
         registrations.releaseAll(a);
         registrations.releaseAll(b);
@@ -308,23 +323,61 @@ class ApiTablistsTest {
         when(arena.getTablistId()).thenReturn("Zeta");
         manager.update(player);
         verify(player).sendPlayerListHeaderAndFooter(text("Z"), text(""));
-        api.setPlayerLayout(player, "alpha");
+        api.setPlayerLayout(addon, player, "alpha");
         verify(player).sendPlayerListHeaderAndFooter(text("A"), text(""));
-        api.clearPlayerLayout(player);
+        api.clearPlayerLayout(addon, player);
         verify(player, times(2)).sendPlayerListHeaderAndFooter(text("Z"), text(""));
     }
 
     @Test
+    void layoutsAreOwnedAndLastWriterWins() {
+        api.setPlayerLayout(addon, player, "Alpha");
+        api.setPlayerLayout(other, player, "Tagged");
+        assertEquals("Tagged", manager.layoutFor(arena, player).id());
+        api.clearPlayerLayout(addon, player);
+        assertEquals("Tagged", manager.layoutFor(arena, player).id());
+        api.clearPlayerLayout(other, player);
+        assertEquals("Default", manager.layoutFor(arena, player).id());
+    }
+
+    @Test
+    void clearByANonOwnerDoesNothing() {
+        api.setPlayerLayout(addon, player, "Alpha");
+        api.clearPlayerLayout(other, player);
+        assertEquals("Alpha", manager.layoutFor(arena, player).id());
+        api.clearPlayerLayout(addon, player);
+        assertEquals("Default", manager.layoutFor(arena, player).id());
+    }
+
+    @Test
+    void disablingTheOwnerReleasesItsLayoutsAndRefreshes() {
+        api.setPlayerLayout(addon, player, "Alpha");
+        verify(player).sendPlayerListHeaderAndFooter(text("A"), text(""));
+        api.setPlayerLayout(other, player, "Zeta");
+        registrations.releaseAll(addon);
+        assertEquals("Zeta", manager.layoutFor(arena, player).id());
+        registrations.releaseAll(other);
+        assertEquals("Default", manager.layoutFor(arena, player).id());
+        verify(player).sendPlayerListHeaderAndFooter(text("P castle"), text(""));
+    }
+
+    @Test
+    void ownerIsRequired() {
+        assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(null, player, "Zeta"));
+        assertThrows(IllegalArgumentException.class, () -> api.clearPlayerLayout(null, player));
+    }
+
+    @Test
     void unknownPlayerLayoutIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(player, "Nope"));
-        assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(player, null));
-        assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(null, "Zeta"));
+        assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(addon, player, "Nope"));
+        assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(addon, player, null));
+        assertThrows(IllegalArgumentException.class, () -> api.setPlayerLayout(addon, null, "Zeta"));
         verify(player, never()).sendPlayerListHeaderAndFooter(any(Component.class), any(Component.class));
     }
 
     @Test
     void playerLayoutClearsWhenLeavingTheArena() {
-        api.setPlayerLayout(player, "Alpha");
+        api.setPlayerLayout(addon, player, "Alpha");
         verify(player).sendPlayerListHeaderAndFooter(text("A"), text(""));
         registry.when(() -> ArenaRegistry.byWorld(world)).thenReturn(null);
         manager.update(player);
@@ -335,12 +388,12 @@ class ApiTablistsTest {
 
     @Test
     void playerLayoutClearsOnQuitAndWhenArenaChanges() {
-        api.setPlayerLayout(player, "Alpha");
+        api.setPlayerLayout(addon, player, "Alpha");
         manager.forget(player);
         manager.refresh(player);
         verify(player).sendPlayerListHeaderAndFooter(text("P castle"), text(""));
 
-        api.setPlayerLayout(player, "Alpha");
+        api.setPlayerLayout(addon, player, "Alpha");
         IArena other = mock(IArena.class);
         when(other.getArenaName()).thenReturn("other");
         UUID playerId = player.getUniqueId();
@@ -354,7 +407,7 @@ class ApiTablistsTest {
 
     @Test
     void playerLayoutSurvivesReload() {
-        api.setPlayerLayout(player, "Alpha");
+        api.setPlayerLayout(addon, player, "Alpha");
         TablistManager reloaded = new TablistManager(TablistConfig.parse(YamlConfiguration.loadConfiguration(new StringReader(YAML)), null), null);
         reloaded.inheritOverrides(manager);
         reloaded.update(player);

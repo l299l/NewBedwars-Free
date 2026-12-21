@@ -4,6 +4,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A boss bar an addon shows to one player, created with
@@ -13,21 +14,21 @@ import org.bukkit.entity.Player;
  */
 public interface AddonBossBar {
     /** The player who sees the bar. */
-    Player getPlayer();
+    @NotNull Player getPlayer();
 
     /** Changes the text; {@code &} colors and placeholders work as in {@link BossBarService#show}. */
-    void setText(String text);
+    void setText(@NotNull String text);
 
     /**
      * Sets the text to a finished component. Placeholders in it are not resolved.
      *
      * @since 2.9-beta
      */
-    void setText(Component text);
+    void setText(@NotNull Component text);
 
-    void setColor(BarColor color);
+    void setColor(@NotNull BarColor color);
 
-    void setStyle(BarStyle style);
+    void setStyle(@NotNull BarStyle style);
 
     /** Sets the fill; values outside {@code 0..1} are clamped. */
     void setProgress(double progress);

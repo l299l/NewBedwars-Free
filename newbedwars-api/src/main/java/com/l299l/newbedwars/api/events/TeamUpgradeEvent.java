@@ -4,6 +4,8 @@ import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /** Fired before a team upgrade or trap is bought. Cancelling it stops the purchase and nothing is charged. */
 public class TeamUpgradeEvent extends CancellableArenaEvent {
@@ -13,7 +15,13 @@ public class TeamUpgradeEvent extends CancellableArenaEvent {
     private final int newLevel;
     private final Player buyer;
 
-    public TeamUpgradeEvent(ArenaView arena, TeamView team, String upgrade, int newLevel, Player buyer) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public TeamUpgradeEvent(@NotNull ArenaView arena,
+                            @NotNull TeamView team,
+                            @NotNull String upgrade,
+                            int newLevel,
+                            @NotNull Player buyer) {
         super(arena);
         this.team = team;
         this.upgrade = upgrade;
@@ -21,12 +29,12 @@ public class TeamUpgradeEvent extends CancellableArenaEvent {
         this.buyer = buyer;
     }
 
-    public TeamView getTeam() {
+    public @NotNull TeamView getTeam() {
         return team;
     }
 
     /** For example {@code SHARPNESS} or {@code ALARMTRAP}. */
-    public String getUpgrade() {
+    public @NotNull String getUpgrade() {
         return upgrade;
     }
 
@@ -34,16 +42,16 @@ public class TeamUpgradeEvent extends CancellableArenaEvent {
         return newLevel;
     }
 
-    public Player getBuyer() {
+    public @NotNull Player getBuyer() {
         return buyer;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

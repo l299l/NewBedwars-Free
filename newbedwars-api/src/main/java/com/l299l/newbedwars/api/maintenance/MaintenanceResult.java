@@ -1,5 +1,8 @@
 package com.l299l.newbedwars.api.maintenance;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * Result of an {@link ArenaMaintenance} or {@link com.l299l.newbedwars.api.game.GameControl} action.
  *
@@ -10,7 +13,7 @@ package com.l299l.newbedwars.api.maintenance;
  * @param detail  depends on the action (see its method), {@code null} when there is nothing to add
  * @since 2.7-beta
  */
-public record MaintenanceResult(Code code, String arena, String message, String detail) {
+public record MaintenanceResult(@NotNull Code code, @NotNull String arena, @NotNull String message, @Nullable String detail) {
 
     public enum Code {
         /** Done. For {@code resetMap}: the reset has started. */

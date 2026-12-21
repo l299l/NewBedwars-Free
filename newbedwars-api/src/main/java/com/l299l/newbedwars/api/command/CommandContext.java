@@ -27,12 +27,5 @@ public enum CommandContext {
      *
      * @since 2.7-beta
      */
-    CONSOLE,
-    /**
-     * Same as {@link #SETUP_AUTOMATIC}.
-     *
-     * @deprecated renamed, use {@link #SETUP_AUTOMATIC}. Will be removed in the first stable release (3.0.0)
-     */
-    @Deprecated(since = "2.7-beta", forRemoval = true)
-    SETUP_BUILDING
+    CONSOLE
 }

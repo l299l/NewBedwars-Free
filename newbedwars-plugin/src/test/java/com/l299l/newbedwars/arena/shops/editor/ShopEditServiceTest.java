@@ -127,11 +127,11 @@ class ShopEditServiceTest {
     }
 
     private ShopItem spec(String name, String material) {
-        return new ShopItem(name, material, 4, 12, "GOLD", "GIVE_ITEM", "TNT", false, "", Map.of(), List.of("HIDE_ENCHANTS"), List.of());
+        return new ShopItem(name, material, 4, 12, "GOLD", "GIVE_ITEM", "TNT", false, "", Map.of(), List.of("HIDE_ENCHANTS"), List.of(), null, null, null, null);
     }
 
     private ShopGui gui(String id, List<String> slots, List<ShopCategory> categories) {
-        return new ShopGui(id, "&aTitle", 9, 0, 0, true, "ci:Fill", "empty", slots, categories, List.of(), List.of());
+        return new ShopGui(id, "&aTitle", 9, 0, 0, "ci:Fill", "empty", slots, categories, List.of(), List.of(), null, null);
     }
 
     private static List<String> slots(String... first) {
@@ -171,7 +171,7 @@ class ShopEditServiceTest {
             assertEquals(PriceType.IRON, created.getPriceType());
             assertEquals("&fEmerald Golem", langs.get("en").getString("CustomItemsNames.EmeraldGolemEgg-name"));
 
-            ShopEditService.saveItem(new ShopItem("EmeraldGolemEgg", "SNOWBALL", 1, 50, "GOLD", "GIVE_ITEM", "NONE", false, "", null, null, null));
+            ShopEditService.saveItem(new ShopItem("EmeraldGolemEgg", "SNOWBALL", 1, 50, "GOLD", "GIVE_ITEM", "NONE", false, "", null, null, null, null, null, null, null));
             assertFalse(api.registerShopItem(owner, egg));
             assertEquals(50, items.getCustomItem("EmeraldGolemEgg").getPrice());
             assertFalse(api.registerShopItem(owner, ShopItem.of("Wool", "STONE", 1, 1, "IRON", "NONE")));
@@ -199,11 +199,11 @@ class ShopEditServiceTest {
         assertEquals(Code.INVALID, ShopEditService.saveItem(spec("bad name", "STONE")).code());
         assertEquals(Code.INVALID, ShopEditService.saveItem(spec("A", "NOT_A_MATERIAL")).code());
         assertEquals(Code.INVALID, ShopEditService.saveItem(spec("A", "AIR")).code());
-        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 0, 1, "IRON", "GIVE_ITEM", "NONE", false, "", Map.of(), List.of(), List.of())).code());
-        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 1, 1, "COPPER", "GIVE_ITEM", "NONE", false, "", Map.of(), List.of(), List.of())).code());
-        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 1, 1, "IRON", "GIVE_ITEM", "NOT_A_LOGIC", false, "", Map.of(), List.of(), List.of())).code());
-        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 1, 1, "IRON", "GIVE_ITEM", "NONE", false, "a b", Map.of(), List.of(), List.of())).code());
-        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 1, 1, "IRON", "GIVE_ITEM", "NONE", false, "", Map.of(), List.of("NOPE"), List.of())).code());
+        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 0, 1, "IRON", "GIVE_ITEM", "NONE", false, "", Map.of(), List.of(), List.of(), null, null, null, null)).code());
+        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 1, 1, "COPPER", "GIVE_ITEM", "NONE", false, "", Map.of(), List.of(), List.of(), null, null, null, null)).code());
+        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 1, 1, "IRON", "GIVE_ITEM", "NOT_A_LOGIC", false, "", Map.of(), List.of(), List.of(), null, null, null, null)).code());
+        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 1, 1, "IRON", "GIVE_ITEM", "NONE", false, "a b", Map.of(), List.of(), List.of(), null, null, null, null)).code());
+        assertEquals(Code.INVALID, ShopEditService.saveItem(new ShopItem("A", "STONE", 1, 1, "IRON", "GIVE_ITEM", "NONE", false, "", Map.of(), List.of("NOPE"), List.of(), null, null, null, null)).code());
         assertNull(items.getCustomItem("A"));
     }
 
@@ -318,10 +318,10 @@ class ShopEditServiceTest {
                 new ShopCategory("a", "A", "Nope", "", List.of())))).code());
         assertEquals(Code.INVALID, ShopEditService.createGui(gui("g", slots(), List.of(
                 new ShopCategory("a", "A", "Wool", "", List.of()), new ShopCategory("a", "B", "Wool", "", List.of())))).code());
-        assertEquals(Code.INVALID, ShopEditService.createGui(new ShopGui("g", "T", 9, 4, 0, true, "empty", "empty",
-                slots(), List.of(), List.of(), List.of())).code());
-        assertEquals(Code.INVALID, ShopEditService.createGui(new ShopGui("g", "T", 9, 0, 0, true, "cat:x", "empty",
-                slots(), List.of(), List.of(), List.of())).code());
+        assertEquals(Code.INVALID, ShopEditService.createGui(new ShopGui("g", "T", 9, 4, 0, "empty", "empty",
+                slots(), List.of(), List.of(), List.of(), null, null)).code());
+        assertEquals(Code.INVALID, ShopEditService.createGui(new ShopGui("g", "T", 9, 0, 0, "cat:x", "empty",
+                slots(), List.of(), List.of(), List.of(), null, null)).code());
     }
 
     @Test
@@ -331,15 +331,15 @@ class ShopEditServiceTest {
         assertEquals(List.of("config:DefaultTeamShopGui"), current.usedBy());
         List<String> slots = new ArrayList<>(current.slots());
         slots.set(3, "ci:Wool");
-        ShopGui changed = new ShopGui("shop", "New", 9, 0, 0, false, current.fill(), current.empty(), slots,
-                current.categories(), List.of(), List.of());
+        ShopGui changed = new ShopGui("shop", "New", 9, 0, 0, current.fill(), current.empty(), slots,
+                current.categories(), List.of(), List.of(), null, null);
         assertEquals(Code.OK, ShopEditService.saveGui(changed).code());
         assertEquals("New", guis.get("shop").getName());
         assertEquals("ci:OldThing", guis.get("shop").getDefinition().slots().get(2));
 
         slots.set(4, "ci:AnotherMissing");
-        assertEquals(Code.INVALID, ShopEditService.saveGui(new ShopGui("shop", "New", 9, 0, 0, false, current.fill(),
-                current.empty(), slots, current.categories(), List.of(), List.of())).code());
+        assertEquals(Code.INVALID, ShopEditService.saveGui(new ShopGui("shop", "New", 9, 0, 0, current.fill(),
+                current.empty(), slots, current.categories(), List.of(), List.of(), null, null)).code());
         assertEquals(Code.NOT_FOUND, ShopEditService.saveGui(gui("nothing", slots(), List.of())).code());
     }
 
@@ -390,24 +390,24 @@ class ShopEditServiceTest {
     void guiPriceOverridesAreSavedKeptAndRemoved() {
         ShopGui current = ShopEditService.gui("shop").orElseThrow();
         assertTrue(current.upgradePrices().isEmpty());
-        ShopGui withOverride = new ShopGui("shop", current.title(), 9, 0, 0, false, current.fill(), current.empty(),
+        ShopGui withOverride = new ShopGui("shop", current.title(), 9, 0, 0, current.fill(), current.empty(),
                 current.slots(), current.categories(), List.of(), List.of(),
-                Map.of("haste", List.of(new UpgradeTier(1, "GOLD"))));
+                Map.of("haste", List.of(new UpgradeTier(1, "GOLD"))), null);
         assertEquals(Code.OK, ShopEditService.saveGui(withOverride).code());
         assertEquals(Map.of("HASTE", List.of(new UpgradeTier(1, "GOLD"))), ShopEditService.gui("shop").orElseThrow().upgradePrices());
         assertEquals(1, pricing.maxLevel(Upgrade.HASTE, guis.get("shop").getDefinition()));
 
-        ShopGui keep = new ShopGui("shop", "Renamed", 9, 0, 0, false, current.fill(), current.empty(),
-                current.slots(), current.categories(), List.of(), List.of());
+        ShopGui keep = new ShopGui("shop", "Renamed", 9, 0, 0, current.fill(), current.empty(),
+                current.slots(), current.categories(), List.of(), List.of(), null, null);
         assertEquals(Code.OK, ShopEditService.saveGui(keep).code());
         assertEquals(1, ShopEditService.gui("shop").orElseThrow().upgradePrices().size());
 
-        assertEquals(Code.INVALID, ShopEditService.saveGui(new ShopGui("shop", "R", 9, 0, 0, false, current.fill(),
+        assertEquals(Code.INVALID, ShopEditService.saveGui(new ShopGui("shop", "R", 9, 0, 0, current.fill(),
                 current.empty(), current.slots(), current.categories(), List.of(), List.of(),
-                Map.of("NOPE", List.of()))).code());
+                Map.of("NOPE", List.of()), null)).code());
 
-        assertEquals(Code.OK, ShopEditService.saveGui(new ShopGui("shop", "R", 9, 0, 0, false, current.fill(),
-                current.empty(), current.slots(), current.categories(), List.of(), List.of(), Map.of())).code());
+        assertEquals(Code.OK, ShopEditService.saveGui(new ShopGui("shop", "R", 9, 0, 0, current.fill(),
+                current.empty(), current.slots(), current.categories(), List.of(), List.of(), Map.of(), null)).code());
         assertTrue(ShopEditService.gui("shop").orElseThrow().upgradePrices().isEmpty());
         assertFalse(guis.get("shop").getDefinition().extra().containsKey(UpgradePricing.GUI_KEY));
     }

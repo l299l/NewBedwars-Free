@@ -4,6 +4,8 @@ import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Fired after a player respawned at their team spawn (after the respawn countdown), with their armor,
@@ -16,26 +18,28 @@ public class PlayerRespawnArenaEvent extends ArenaEvent {
     private final Player player;
     private final TeamView team;
 
-    public PlayerRespawnArenaEvent(ArenaView arena, Player player, TeamView team) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public PlayerRespawnArenaEvent(@NotNull ArenaView arena, @NotNull Player player, @NotNull TeamView team) {
         super(arena);
         this.player = player;
         this.team = team;
     }
 
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
-    public TeamView getTeam() {
+    public @NotNull TeamView getTeam() {
         return team;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

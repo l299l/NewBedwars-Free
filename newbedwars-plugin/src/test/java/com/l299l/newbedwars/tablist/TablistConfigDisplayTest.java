@@ -144,4 +144,13 @@ class TablistConfigDisplayTest {
         assertEquals(TablistConfig.TabHealth.NONE, config.tabHealth());
         assertEquals(NametagConfig.Visibility.ALWAYS, config.find("Default").resolve(TablistLayout.State.WAITING).nametag().visibilityOrDefault());
     }
+
+    @Test
+    void belowNameTitleParsing() {
+        assertEquals("", parse("BelowName:\n  Enabled: true\n").belowName().title());
+        assertEquals("", parse("BelowName:\n  Enabled: true\n  Title: \"   \"\n").belowName().title());
+        assertEquals("", parse("BelowName:\n  Enabled: true\n  Title: 5\n").belowName().title());
+        assertEquals("", parse("BelowName:\n  Enabled: true\n  Title: [a, b]\n").belowName().title());
+        assertEquals("<gold>HP", parse("BelowName:\n  Enabled: true\n  Title: \"<gold>HP\"\n").belowName().title());
+    }
 }

@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.shop;
 
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The values a shop editor can offer on this server.
@@ -15,8 +16,9 @@ import java.util.List;
  * @param languages    language codes of the language files ({@code en}, {@code pl}, ...)
  * @since 2.7-beta
  */
-public record ShopOptions(List<String> materials, List<String> enchantments, List<String> flags, List<String> logicKeys,
-                          List<String> upgrades, List<String> priceTypes, List<String> onBuyActions, List<String> languages) {
+public record ShopOptions(@NotNull List<String> materials, @NotNull List<String> enchantments, @NotNull List<String> flags,
+                          @NotNull List<String> logicKeys, @NotNull List<String> upgrades, @NotNull List<String> priceTypes,
+                          @NotNull List<String> onBuyActions, @NotNull List<String> languages) {
     public ShopOptions {
         materials = List.copyOf(materials);
         enchantments = List.copyOf(enchantments);

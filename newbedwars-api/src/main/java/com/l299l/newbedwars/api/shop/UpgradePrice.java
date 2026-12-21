@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.shop;
 
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * The server-wide prices of one upgrade or trap.
@@ -12,7 +13,7 @@ import java.util.List;
  * @param builtIn  false for upgrades registered by addons
  * @since 2.7-beta
  */
-public record UpgradePrice(String name, List<UpgradeTier> tiers, int maxLevel, boolean builtIn) {
+public record UpgradePrice(@NotNull String name, @NotNull List<UpgradeTier> tiers, int maxLevel, boolean builtIn) {
     public UpgradePrice {
         tiers = tiers == null ? List.of() : List.copyOf(tiers);
     }

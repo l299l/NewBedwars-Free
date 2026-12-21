@@ -1,0 +1,490 @@
+{
+  "schemaVersion" : 2,
+  "arenaName" : "TestArena2",
+  "worldName" : "TestArena2",
+  "minPlayers" : 4,
+  "maxInTeam" : 4,
+  "waitingTime" : 10,
+  "respawnTime" : 5,
+  "setup" : "READY",
+  "enabled" : true,
+  "quickVoidY" : 43,
+  "waitingPos1" : {
+    "x" : "-6.2003309150091415",
+    "y" : "185.16802744554178",
+    "z" : "-20.428924399224545",
+    "yaw" : "44.85962",
+    "pitch" : "1.0499684",
+    "world" : "TestArena2"
+  },
+  "waitingPos2" : {
+    "x" : "-21.76125564536099",
+    "y" : "195.6502659497291",
+    "z" : "-3.5072065255478195",
+    "yaw" : "-134.09009",
+    "pitch" : "65.84993",
+    "world" : "TestArena2"
+  },
+  "waitingSpawn" : {
+    "x" : "-13.592157589755644",
+    "y" : "189.0",
+    "z" : "-12.365627711915522",
+    "yaw" : "-46.041016",
+    "pitch" : "89.7",
+    "world" : "TestArena2"
+  },
+  "gamePhasesId" : "Default",
+  "generatorsLeveling" : "DefaultGenerators",
+  "gamerules" : {
+    "RandomTeams" : true,
+    "AllowParties" : true,
+    "AllowSpectators" : true,
+    "AllowTeamChat" : true,
+    "AllowGlobalChat" : true,
+    "AllowPrivateChat" : true,
+    "AllowTeamDamage" : false,
+    "MakeSwordsPermanent" : false,
+    "AllowMultipleGolems" : true,
+    "SplitPartiesToStart" : true,
+    "MapVote" : true
+  },
+  "teams" : [ {
+    "color" : "RED",
+    "name" : "RED",
+    "extra" : { },
+    "teamBed" : {
+      "x" : "-13.478116502588106",
+      "y" : "74.5625",
+      "z" : "78.59694106545449",
+      "yaw" : "171.5877",
+      "pitch" : "86.99999",
+      "world" : "TestArena2"
+    },
+    "teamSpawn" : {
+      "x" : "-18.519278333254622",
+      "y" : "74.0",
+      "z" : "101.5223161781695",
+      "yaw" : "171.4364",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    },
+    "teamBuildProtAreaPos1" : {
+      "x" : "-5.1129667119627875",
+      "y" : "70.64697353697017",
+      "z" : "88.13090195701112",
+      "yaw" : "88.331665",
+      "pitch" : "9.150011",
+      "world" : "TestArena2"
+    },
+    "teamBuildProtAreaPos2" : {
+      "x" : "-27.720654552715406",
+      "y" : "81.12453470005718",
+      "z" : "111.7365305509158",
+      "yaw" : "-93.91528",
+      "pitch" : "17.850021",
+      "world" : "TestArena2"
+    },
+    "teamBasePos1" : {
+      "x" : "-2.5140705883543117",
+      "y" : "63.903178001525234",
+      "z" : "74.78441170718796",
+      "yaw" : "67.78613",
+      "pitch" : "-20.849949",
+      "world" : "TestArena2"
+    },
+    "teamBasePos2" : {
+      "x" : "-38.19393212037665",
+      "y" : "109.64168468337083",
+      "z" : "118.64844835581167",
+      "yaw" : "-139.52039",
+      "pitch" : "25.800014",
+      "world" : "TestArena2"
+    },
+    "teamAccessories" : null,
+    "teamShop" : {
+      "location" : {
+        "x" : "-23.491952007286343",
+        "y" : "74.0",
+        "z" : "98.4226008310619",
+        "yaw" : "-83.413635",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      },
+      "uuid" : "c4c18350-b536-4358-9c03-1cb1133da9ca",
+      "entityType" : "ZOMBIE"
+    },
+    "teamUpgrades" : {
+      "location" : {
+        "x" : "-11.490796333665443",
+        "y" : "74.0",
+        "z" : "95.46224971812939",
+        "yaw" : "84.58618",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      },
+      "uuid" : "9561ba2c-a4db-4adf-933a-fab1beefb581",
+      "entityType" : "CREEPER"
+    },
+    "generator" : {
+      "type" : "BASIC",
+      "location" : {
+        "x" : "-18.469199724971556",
+        "y" : "74.0",
+        "z" : "105.4906954032268",
+        "yaw" : "176.83618",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      }
+    }
+  }, {
+    "color" : "BLUE",
+    "name" : "BLUE",
+    "extra" : { },
+    "teamBed" : {
+      "x" : "96.67070411722013",
+      "y" : "74.5625",
+      "z" : "6.372194121707437",
+      "yaw" : "87.43262",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    },
+    "teamSpawn" : {
+      "x" : "119.50779638972254",
+      "y" : "74.0",
+      "z" : "11.576725466694636",
+      "yaw" : "89.98291",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    },
+    "teamBuildProtAreaPos1" : {
+      "x" : "107.87632664706025",
+      "y" : "70.64466947502562",
+      "z" : "-1.755896605906881",
+      "yaw" : "-1.2131348",
+      "pitch" : "-0.749984",
+      "world" : "TestArena2"
+    },
+    "teamBuildProtAreaPos2" : {
+      "x" : "130.578567327476",
+      "y" : "78.89504774332673",
+      "z" : "19.64373777168425",
+      "yaw" : "178.63538",
+      "pitch" : "27.750002",
+      "world" : "TestArena2"
+    },
+    "teamBasePos1" : {
+      "x" : "90.60950070152458",
+      "y" : "64.66204012288773",
+      "z" : "-1.8349025128596363",
+      "yaw" : "-38.265015",
+      "pitch" : "-37.800007",
+      "world" : "TestArena2"
+    },
+    "teamBasePos2" : {
+      "x" : "133.3865888485485",
+      "y" : "110.01857258340323",
+      "z" : "30.931748555920738",
+      "yaw" : "151.63232",
+      "pitch" : "1.0498998",
+      "world" : "TestArena2"
+    },
+    "teamAccessories" : null,
+    "teamShop" : {
+      "location" : {
+        "x" : "116.50969358166732",
+        "y" : "74.0",
+        "z" : "16.309870457492874",
+        "yaw" : "-174.46667",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      },
+      "uuid" : "4c30020b-484e-4806-9a62-2212ade2082d",
+      "entityType" : "ZOMBIE"
+    },
+    "teamUpgrades" : {
+      "location" : {
+        "x" : "113.44094015079664",
+        "y" : "74.0",
+        "z" : "4.5753444803741905",
+        "yaw" : "-9.164795",
+        "pitch" : "78.3",
+        "world" : "TestArena2"
+      },
+      "uuid" : "18cbaf18-78bf-4316-9085-f84f1082bf19",
+      "entityType" : "CREEPER"
+    },
+    "generator" : {
+      "type" : "BASIC",
+      "location" : {
+        "x" : "123.48243476104119",
+        "y" : "74.0",
+        "z" : "11.493405578049073",
+        "yaw" : "91.93347",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      }
+    }
+  }, {
+    "color" : "YELLOW",
+    "name" : "YELLOW",
+    "extra" : { },
+    "teamBed" : {
+      "x" : "-99.34237200755244",
+      "y" : "74.5625",
+      "z" : "-24.468827566666118",
+      "yaw" : "-91.80362",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    },
+    "teamSpawn" : {
+      "x" : "-121.51340208709188",
+      "y" : "74.0",
+      "z" : "-29.445034510074713",
+      "yaw" : "-94.354034",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    },
+    "teamBuildProtAreaPos1" : {
+      "x" : "-109.51595713867043",
+      "y" : "70.14058936392051",
+      "z" : "-17.450391681748897",
+      "yaw" : "162.14752",
+      "pitch" : "0.59999436",
+      "world" : "TestArena2"
+    },
+    "teamBuildProtAreaPos2" : {
+      "x" : "-132.7919837265683",
+      "y" : "81.37847538960158",
+      "z" : "-37.79570884278855",
+      "yaw" : "-39.609985",
+      "pitch" : "29.249989",
+      "world" : "TestArena2"
+    },
+    "teamBasePos1" : {
+      "x" : "-94.02282080568995",
+      "y" : "63.391566609082034",
+      "z" : "-13.288425686564398",
+      "yaw" : "130.49054",
+      "pitch" : "-7.350017",
+      "world" : "TestArena2"
+    },
+    "teamBasePos2" : {
+      "x" : "-139.58874622891028",
+      "y" : "109.88038813661042",
+      "z" : "-47.93335745632889",
+      "yaw" : "-60.16211",
+      "pitch" : "25.199982",
+      "world" : "TestArena2"
+    },
+    "teamAccessories" : null,
+    "teamShop" : {
+      "location" : {
+        "x" : "-118.59706646546428",
+        "y" : "74.0",
+        "z" : "-34.569613371044966",
+        "yaw" : "-1.203949",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      },
+      "uuid" : "9ed02096-571a-464a-8160-208b72ab5e9c",
+      "entityType" : "ZOMBIE"
+    },
+    "teamUpgrades" : {
+      "location" : {
+        "x" : "-115.47892461814152",
+        "y" : "74.0",
+        "z" : "-22.30000001192093",
+        "yaw" : "-179.85345",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      },
+      "uuid" : "b7a1c633-40b8-46e8-8925-c4a5ce3f02e3",
+      "entityType" : "CREEPER"
+    },
+    "generator" : {
+      "type" : "BASIC",
+      "location" : {
+        "x" : "-125.52307431996954",
+        "y" : "74.0",
+        "z" : "-29.464983692549364",
+        "yaw" : "-91.35437",
+        "pitch" : "87.60006",
+        "world" : "TestArena2"
+      }
+    }
+  }, {
+    "color" : "GREEN",
+    "name" : "GREEN",
+    "extra" : { },
+    "teamBed" : {
+      "x" : "0.45015339722931214",
+      "y" : "74.5625",
+      "z" : "-101.60982207770236",
+      "yaw" : "-4.1998587",
+      "pitch" : "88.94999",
+      "world" : "TestArena2"
+    },
+    "teamSpawn" : {
+      "x" : "5.544291080495125",
+      "y" : "74.0",
+      "z" : "-124.51749300638657",
+      "yaw" : "-7.500206",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    },
+    "teamBuildProtAreaPos1" : {
+      "x" : "-5.794409871400418",
+      "y" : "71.30296715433016",
+      "z" : "-114.54849574127888",
+      "yaw" : "-93.900024",
+      "pitch" : "-0.74999267",
+      "world" : "TestArena2"
+    },
+    "teamBuildProtAreaPos2" : {
+      "x" : "13.44202475004612",
+      "y" : "81.05642096667941",
+      "z" : "-134.97111958642114",
+      "yaw" : "46.49994",
+      "pitch" : "24.449978",
+      "world" : "TestArena2"
+    },
+    "teamBasePos1" : {
+      "x" : "-12.429556015336868",
+      "y" : "63.06793126976631",
+      "z" : "-98.78853777957708",
+      "yaw" : "-141.14923",
+      "pitch" : "-58.95001",
+      "world" : "TestArena2"
+    },
+    "teamBasePos2" : {
+      "x" : "22.853809012523495",
+      "y" : "106.55659558985322",
+      "z" : "-138.92397640655054",
+      "yaw" : "39.74762",
+      "pitch" : "14.3998785",
+      "world" : "TestArena2"
+    },
+    "teamAccessories" : null,
+    "teamShop" : {
+      "location" : {
+        "x" : "10.508746179053045",
+        "y" : "74.0",
+        "z" : "-121.51064689336913",
+        "yaw" : "83.399826",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      },
+      "uuid" : "a8e2d04e-c25d-445c-9d96-b48d4398b0a2",
+      "entityType" : "ZOMBIE"
+    },
+    "teamUpgrades" : {
+      "location" : {
+        "x" : "-1.300000011920929",
+        "y" : "74.0",
+        "z" : "-118.45493542914797",
+        "yaw" : "-95.25015",
+        "pitch" : "87.75",
+        "world" : "TestArena2"
+      },
+      "uuid" : "c54e6c36-be95-4d98-9b99-47b8f5d04b5a",
+      "entityType" : "CREEPER"
+    },
+    "generator" : {
+      "type" : "BASIC",
+      "location" : {
+        "x" : "5.5419128243442985",
+        "y" : "74.0",
+        "z" : "-128.50395653433836",
+        "yaw" : "1.3498498",
+        "pitch" : "90.0",
+        "world" : "TestArena2"
+      }
+    }
+  } ],
+  "generators" : [ {
+    "type" : "EMERALD",
+    "location" : {
+      "x" : "0.5333836200069996",
+      "y" : "75.0",
+      "z" : "0.5309393884998962",
+      "yaw" : "-125.699974",
+      "pitch" : "89.7",
+      "world" : "TestArena2"
+    }
+  }, {
+    "type" : "EMERALD",
+    "location" : {
+      "x" : "-12.30847766854562",
+      "y" : "75.0",
+      "z" : "-4.6036572250592975",
+      "yaw" : "83.40021",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    }
+  }, {
+    "type" : "EMERALD",
+    "location" : {
+      "x" : "1.3797252319118458",
+      "y" : "75.0",
+      "z" : "-24.511580807459815",
+      "yaw" : "-4.4997907",
+      "pitch" : "86.85",
+      "world" : "TestArena2"
+    }
+  }, {
+    "type" : "EMERALD",
+    "location" : {
+      "x" : "11.500487484028824",
+      "y" : "75.0",
+      "z" : "-16.560670400398433",
+      "yaw" : "-86.54983",
+      "pitch" : "89.24999",
+      "world" : "TestArena2"
+    }
+  }, {
+    "type" : "DIAMOND",
+    "location" : {
+      "x" : "58.53515861587746",
+      "y" : "75.0",
+      "z" : "70.54528118318893",
+      "yaw" : "169.95024",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    }
+  }, {
+    "type" : "DIAMOND",
+    "location" : {
+      "x" : "75.63383056811873",
+      "y" : "75.0",
+      "z" : "-76.45412991100781",
+      "yaw" : "-165.59993",
+      "pitch" : "86.70001",
+      "world" : "TestArena2"
+    }
+  }, {
+    "type" : "DIAMOND",
+    "location" : {
+      "x" : "-81.46349228116075",
+      "y" : "77.0",
+      "z" : "50.50372663609218",
+      "yaw" : "174.30037",
+      "pitch" : "90.0",
+      "world" : "TestArena2"
+    }
+  }, {
+    "type" : "DIAMOND",
+    "location" : {
+      "x" : "-70.40959618589417",
+      "y" : "76.0",
+      "z" : "-92.47694905354903",
+      "yaw" : "-177.44942",
+      "pitch" : "89.7",
+      "world" : "TestArena2"
+    }
+  } ],
+  "resourcePackUrl" : "https://cdn.modrinth.com/data/uvpymuxq/versions/w4ReEpuG/Better-Leaves-9.6.zip?mr_download_reason=standalone&mr_game_version=26.2&mr_loader=minecraft",
+  "resourcePackHash" : null,
+  "shopGuiId" : "exampleShop",
+  "upgradeGuiId" : "exampleUpgrade",
+  "extra" : { }
+}

@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.mode;
 
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Result of editing modes, phase lists or generator configs through {@link ModeService}.
@@ -10,7 +11,7 @@ import java.util.List;
  * @param usedBy   with {@link Code#IN_USE}: who still uses it, e.g. {@code mode Squads} or {@code arena castle}
  * @since 2.8-beta
  */
-public record EditResult(Code code, List<String> problems, List<String> usedBy) {
+public record EditResult(@NotNull Code code, @NotNull List<String> problems, @NotNull List<String> usedBy) {
     public EditResult {
         problems = problems == null ? List.of() : List.copyOf(problems);
         usedBy = usedBy == null ? List.of() : List.copyOf(usedBy);

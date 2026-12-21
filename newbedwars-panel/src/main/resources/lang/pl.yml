@@ -35,6 +35,8 @@ NetworkUsage: "&7Użycie: &f/nbwpanel network status&7, &f/nbwpanel network secr
 NetworkUsageForget: "&7Użycie: &f/nbwpanel network forget <serwer>"
 NetworkSecret: "&7Nowy sekret sieci: &e{0}"
 NetworkSecretNote: "&7Wpisz go w &fNetwork.Secret &7w config.yml panelu bramy i każdego węzła, potem zrestartuj. Ta komenda go nie zapisuje."
+NetworkSecretFile: "&7Nowy sekret sieci zapisano w &f{0}&7 (nie jest tu wyświetlany, żeby nie trafił do logu serwera). Skopiuj go do &fNetwork.Secret &7w config.yml panelu bramy i każdego węzła, zrestartuj, potem usuń plik."
+NetworkSecretFileFailed: "&cNie udało się zapisać sekretu sieci w &f{0}&c. Wpisz tę komendę jako gracz."
 NetworkRole: "&7Rola w sieci: &f{0} &7(ten serwer: &f{1}&7)"
 NetworkPeer: "&8- &f{0} &7{1} &8- &f{2} &8(certyfikat: {3})"
 NetworkNotContacted: "jeszcze bez połączenia"

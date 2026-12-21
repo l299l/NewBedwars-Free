@@ -114,7 +114,7 @@ class ApiModeServiceTest {
         mode("Custom", null, null, 0, 0);
         List<ModeInfo> modes = ApiModeService.modes();
         assertEquals(2, modes.size());
-        assertEquals(new ModeInfo("Squads", "fast", "quick", null, null, 4, 4, true), modes.get(0));
+        assertEquals(new ModeInfo("Squads", "fast", "quick", null, null, 4, 4, true, null, null), modes.get(0));
         assertFalse(modes.get(1).builtIn());
     }
 
@@ -228,7 +228,7 @@ class ApiModeServiceTest {
     }
 
     private static ModeInfo info(String id, String gen, String phases, int size, int teams) {
-        return new ModeInfo(id, gen, phases, null, null, size, teams, false);
+        return new ModeInfo(id, gen, phases, null, null, size, teams, false, null, null);
     }
 
     @Test
@@ -255,13 +255,13 @@ class ApiModeServiceTest {
         for (String id : new String[]{null, "", "a b", "x".repeat(33), "true", "-", "a:b"}) {
             assertEquals(EditResult.Code.INVALID, run(ModeEdits.saveMode(info(id, null, null, 0, 0))).code(), String.valueOf(id));
         }
-        EditResult result = run(ModeEdits.saveMode(new ModeInfo("Bad", "NoGen", "NoPhases", "shop", "noUpgrade", 101, -1, false)));
+        EditResult result = run(ModeEdits.saveMode(new ModeInfo("Bad", "NoGen", "NoPhases", "shop", "noUpgrade", 101, -1, false, null, null)));
         assertEquals(EditResult.Code.INVALID, result.code());
         assertEquals(5, result.problems().size());
         assertTrue(result.problems().contains("unknown generator config: NoGen"));
         assertFalse(Properties.Modes.containsKey("Bad"));
         assertEquals(EditResult.Code.INVALID, run(ModeEdits.saveMode(null)).code());
-        assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(new ModeInfo("Good", null, "Default", "shop", null, 100, 0, true))).code());
+        assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(new ModeInfo("Good", null, "Default", "shop", null, 100, 0, true, null, null))).code());
         assertFalse(ApiModeService.modes().stream().filter(m -> m.id().equals("Good")).findFirst().orElseThrow().builtIn());
     }
 
@@ -275,7 +275,7 @@ class ApiModeServiceTest {
     void modeTablistRoundTrip() throws Exception {
         loadBundled();
         withTablists();
-        assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 0, 0, false, "fancy"))).code());
+        assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 0, 0, false, "fancy", null))).code());
         assertEquals("Fancy", Properties.Modes.get("Fun").tablist());
         assertTrue(Files.readString(dir.resolve("modes.yml")).contains("Tablist: \"Fancy\""));
         assertEquals("Fancy", ApiModeService.modes().stream().filter(m -> m.id().equals("Fun")).findFirst().orElseThrow().tablist());
@@ -301,7 +301,7 @@ class ApiModeServiceTest {
         assertTrue(file.contains("Scoreboards:"));
         assertTrue(file.contains("Waiting: \"Lobby\""));
         ModeInfo listed = ApiModeService.modes().stream().filter(m -> m.id().equals("Fun")).findFirst().orElseThrow();
-        assertEquals(Map.of("Waiting", "Lobby", "InGame", "Game"), listed.getScoreboards());
+        assertEquals(Map.of("Waiting", "Lobby", "InGame", "Game"), listed.scoreboards());
         assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 3, 0, false, null, listed.scoreboards()))).code());
         assertEquals(Map.of("Waiting", "Lobby", "InGame", "Game"), Properties.Modes.get("Fun").scoreboards());
         assertEquals(EditResult.Code.OK, run(ModeEdits.saveMode(info("Fun", null, null, 3, 0))).code());
@@ -322,17 +322,17 @@ class ApiModeServiceTest {
     @Test
     void modeWithUnknownTablistIsInvalid() throws Exception {
         loadBundled();
-        EditResult none = run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 0, 0, false, "Nope")));
+        EditResult none = run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 0, 0, false, "Nope", null)));
         assertEquals(EditResult.Code.INVALID, none.code());
         assertEquals(List.of("unknown tablist: Nope"), none.problems());
         withTablists();
-        assertEquals(List.of("unknown tablist: Nope"), run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 0, 0, false, "Nope"))).problems());
+        assertEquals(List.of("unknown tablist: Nope"), run(ModeEdits.saveMode(new ModeInfo("Fun", null, null, null, null, 0, 0, false, "Nope", null))).problems());
         assertFalse(Properties.Modes.containsKey("Fun"));
     }
 
     @Test
     void oldEightComponentConstructorMeansNoTablist() {
-        assertNull(new ModeInfo("A", null, null, null, null, 0, 0, false).tablist());
+        assertNull(new ModeInfo("A", null, null, null, null, 0, 0, false, null, null).tablist());
     }
 
     @Test

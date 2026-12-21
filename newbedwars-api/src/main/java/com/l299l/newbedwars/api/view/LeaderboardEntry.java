@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.api.view;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * One row of a leaderboard: the player's name and all their statistics.
  *
@@ -9,16 +11,16 @@ public final class LeaderboardEntry {
     private final String name;
     private final PlayerStatsView stats;
 
-    public LeaderboardEntry(String name, PlayerStatsView stats) {
+    public LeaderboardEntry(@NotNull String name, @NotNull PlayerStatsView stats) {
         this.name = name;
         this.stats = stats;
     }
 
-    public String getName() {
+    public @NotNull String getName() {
         return name;
     }
 
-    public PlayerStatsView getStats() {
+    public @NotNull PlayerStatsView getStats() {
         return stats;
     }
 }

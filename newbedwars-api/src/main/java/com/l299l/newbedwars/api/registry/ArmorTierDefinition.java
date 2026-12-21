@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.registry;
 
 import org.bukkit.Material;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A custom armor tier. A shop item with {@code onBuyEvent: GIVE_ARMOR} whose material is one of this tier's
@@ -13,5 +14,6 @@ import org.bukkit.Material;
  * @param chestplate material of the chestplate
  * @param helmet     material of the helmet
  */
-public record ArmorTierDefinition(String name, int rank, Material boots, Material leggings, Material chestplate, Material helmet) {
+public record ArmorTierDefinition(@NotNull String name, int rank, @NotNull Material boots, @NotNull Material leggings,
+                                  @NotNull Material chestplate, @NotNull Material helmet) {
 }

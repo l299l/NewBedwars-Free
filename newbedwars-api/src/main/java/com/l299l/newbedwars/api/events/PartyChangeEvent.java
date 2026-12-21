@@ -3,6 +3,9 @@ package com.l299l.newbedwars.api.events;
 import com.l299l.newbedwars.api.view.PartyView;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -34,32 +37,34 @@ public class PartyChangeEvent extends Event {
         DISBANDED
     }
 
-    public PartyChangeEvent(PartyView party, UUID player, Change change) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public PartyChangeEvent(@NotNull PartyView party, @Nullable UUID player, @NotNull Change change) {
         this.party = party;
         this.player = player;
         this.change = change;
     }
 
     /** The party after the change; empty after {@link Change#DISBANDED}. */
-    public PartyView getParty() {
+    public @NotNull PartyView getParty() {
         return party;
     }
 
     /** The player the change is about; null for {@link Change#DISBANDED}. */
-    public UUID getPlayer() {
+    public @Nullable UUID getPlayer() {
         return player;
     }
 
-    public Change getChange() {
+    public @NotNull Change getChange() {
         return change;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

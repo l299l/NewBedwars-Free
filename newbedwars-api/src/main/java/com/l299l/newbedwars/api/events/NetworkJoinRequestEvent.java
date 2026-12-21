@@ -4,6 +4,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Fired on a lobby server right before a join, rejoin or spectate request goes to the proxy, from a command,
@@ -30,23 +33,25 @@ public class NetworkJoinRequestEvent extends Event implements Cancellable {
     private final String target;
     private boolean cancelled;
 
-    public NetworkJoinRequestEvent(Player player, Kind kind, String target) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public NetworkJoinRequestEvent(@NotNull Player player, @NotNull Kind kind, @Nullable String target) {
         this.player = player;
         this.kind = kind;
         this.target = target;
     }
 
     /** The player who asked. For a party this is its admin, and the whole party is moved. */
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
-    public Kind getKind() {
+    public @NotNull Kind getKind() {
         return kind;
     }
 
     /** The group or arena name, {@code null} for {@link Kind#ANY} and {@link Kind#REJOIN}. */
-    public String getTarget() {
+    public @Nullable String getTarget() {
         return target;
     }
 
@@ -61,11 +66,11 @@ public class NetworkJoinRequestEvent extends Event implements Cancellable {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

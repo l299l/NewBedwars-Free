@@ -4,6 +4,9 @@ import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -23,7 +26,13 @@ public class TeamPickEvent extends CancellableArenaEvent {
     private final TeamView previousTeam;
     private final List<Player> movedPlayers;
 
-    public TeamPickEvent(ArenaView arena, Player player, TeamView team, TeamView previousTeam, List<Player> movedPlayers) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public TeamPickEvent(@NotNull ArenaView arena,
+                         @NotNull Player player,
+                         @Nullable TeamView team,
+                         @Nullable TeamView previousTeam,
+                         @NotNull List<Player> movedPlayers) {
         super(arena);
         this.player = player;
         this.team = team;
@@ -31,31 +40,31 @@ public class TeamPickEvent extends CancellableArenaEvent {
         this.movedPlayers = Collections.unmodifiableList(new ArrayList<>(movedPlayers));
     }
 
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
     /** The picked team, or empty when the pick is cleared and the team is chosen automatically at the start. */
-    public Optional<TeamView> getTeam() {
+    public @NotNull Optional<TeamView> getTeam() {
         return Optional.ofNullable(team);
     }
 
     /** The team the player was picked into before, if any. */
-    public Optional<TeamView> getPreviousTeam() {
+    public @NotNull Optional<TeamView> getPreviousTeam() {
         return Optional.ofNullable(previousTeam);
     }
 
     /** Every player this pick applies to: the picker, plus the whole party when the party leader picks. */
-    public List<Player> getMovedPlayers() {
+    public @NotNull List<Player> getMovedPlayers() {
         return movedPlayers;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

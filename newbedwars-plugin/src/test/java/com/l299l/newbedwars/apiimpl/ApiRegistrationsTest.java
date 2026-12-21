@@ -104,13 +104,6 @@ class ApiRegistrationsTest {
     }
 
     @Test
-    @SuppressWarnings("deprecation")
-    void deprecatedBuildingContextMapsToAutomatic() {
-        assertEquals(MainCommand.Context.SETUP_AUTOMATIC, NewBedwarsApiImpl.toInternal(CommandContext.SETUP_BUILDING));
-        assertEquals(MainCommand.Context.SETUP_AUTOMATIC, NewBedwarsApiImpl.toInternal(CommandContext.SETUP_AUTOMATIC));
-    }
-
-    @Test
     void shopLogicIsResolvedByKey() {
         List<String> calls = new ArrayList<>();
         api.registerShopLogic(addon, "MY_LOGIC", (player, arena) -> { calls.add(arena.getName()); return true; });

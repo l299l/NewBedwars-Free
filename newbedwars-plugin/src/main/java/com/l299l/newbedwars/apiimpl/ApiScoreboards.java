@@ -6,11 +6,46 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.scoreboard.ScoreboardManager;
 import com.l299l.newbedwars.scoreboard.ScoreboardOverrides;
+import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 public final class ApiScoreboards implements ScoreboardService {
+    private final ApiRegistrations registrations;
+    private final Set<Plugin> tracked = new HashSet<>();
+
+    public ApiScoreboards(ApiRegistrations registrations) {
+        this.registrations = registrations;
+    }
+
+    private void track(Plugin owner) {
+        boolean first;
+        synchronized (tracked) {
+            first = tracked.add(owner);
+        }
+        if (first) {
+            registrations.add(owner, () -> {
+                synchronized (tracked) {
+                    tracked.remove(owner);
+                }
+                for (UUID id : ScoreboardOverrides.releaseOwner(owner)) {
+                    Player player = Bukkit.getPlayer(id);
+                    if (player != null) refreshNow(player);
+                }
+            });
+        }
+    }
+
+    private static void requireOwner(Plugin owner) {
+        if (owner == null) throw new IllegalArgumentException("owner is null");
+    }
+
     private static ScoreboardManager manager() {
         return NewBedwars.plugin == null ? null : NewBedwars.plugin.getScoreboardManager();
     }
@@ -46,31 +81,37 @@ public final class ApiScoreboards implements ScoreboardService {
     }
 
     @Override
-    public void setPlayerScoreboard(Player player, String id) {
+    public void setPlayerScoreboard(Plugin owner, Player player, String id) {
+        requireOwner(owner);
         if (player == null) throw new IllegalArgumentException("player is null");
         ScoreboardManager manager = manager();
         String found = manager == null ? null : manager.find(id);
         if (found == null) throw new IllegalArgumentException("there is no scoreboard " + id);
         IArena arena = membership(player);
-        ScoreboardOverrides.set(player, found, arena == null ? null : arena.getArenaName());
+        track(owner);
+        ScoreboardOverrides.set(owner, player, found, arena == null ? null : arena.getArenaName());
         refreshNow(player);
     }
 
     @Override
-    public void clearPlayerScoreboard(Player player) {
-        if (player != null && ScoreboardOverrides.clear(player)) refreshNow(player);
+    public void clearPlayerScoreboard(Plugin owner, Player player) {
+        requireOwner(owner);
+        if (player != null && ScoreboardOverrides.clear(owner, player)) refreshNow(player);
     }
 
     @Override
-    public void hide(Player player) {
+    public void hide(Plugin owner, Player player) {
+        requireOwner(owner);
         if (player == null) return;
-        ScoreboardOverrides.hide(player);
+        track(owner);
+        ScoreboardOverrides.hide(owner, player);
         refreshNow(player);
     }
 
     @Override
-    public void show(Player player) {
-        if (player != null && ScoreboardOverrides.unhide(player)) refreshNow(player);
+    public void show(Plugin owner, Player player) {
+        requireOwner(owner);
+        if (player != null && ScoreboardOverrides.unhide(owner, player)) refreshNow(player);
     }
 
     @Override

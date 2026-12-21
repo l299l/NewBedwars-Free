@@ -171,6 +171,8 @@
   "error.password_weak": "Hasło nie może być nazwą konta.",
   "error.wrong_password": "Obecne hasło jest złe.",
   "error.locked": "Za dużo błędnych prób. Odczekaj kilka minut.",
+  "error.one_time_expired": "To hasło jednorazowe wygasło. Poproś admina o ponowne zresetowanie.",
+  "error.busy": "Serwer sprawdza inne logowania. Spróbuj ponownie za sekundę.",
   "error.exists": "Konto o tej nazwie już istnieje.",
   "error.not_found": "Nie znaleziono.",
   "error.invalid_name": "Nazwa: 3-32 znaki, litery, cyfry, _ . -",

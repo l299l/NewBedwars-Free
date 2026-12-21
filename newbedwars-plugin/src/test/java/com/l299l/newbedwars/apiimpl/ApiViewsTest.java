@@ -21,7 +21,6 @@ import com.l299l.newbedwars.arena.team.Team;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -147,7 +146,6 @@ class ApiViewsTest {
         Optional<TeamView> team = new ApiArena(arena).getTeam("Red");
         assertTrue(team.isPresent());
         assertEquals("Red", team.get().getName());
-        assertEquals(ChatColor.RED, team.get().getColor());
         assertFalse(team.get().isBedDestroyed());
         assertTrue(team.get().getPlayers().isEmpty());
         assertTrue(new ApiArena(arena).getTeam("Nope").isEmpty());
@@ -162,7 +160,6 @@ class ApiViewsTest {
         assertEquals("R", view.getShortName());
         assertEquals("Red", TextOut.plain(view.getDisplayNameComponent()));
         assertEquals(NamedTextColor.RED, view.getDisplayNameComponent().color());
-        assertEquals(ChatColor.RED, view.getColor());
     }
 
     @Test
@@ -180,7 +177,6 @@ class ApiViewsTest {
             assertEquals("Rd", view.getShortName());
             assertEquals(TextColor.color(0xFF8800), view.getTextColor());
             assertEquals("RED", view.getColorId());
-            assertEquals(ChatColor.RED, view.getColor());
         } finally {
             TeamStyles.reset();
         }

@@ -3,9 +3,9 @@ package com.l299l.newbedwars.world.template;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.utils.MainThread;
+import com.l299l.newbedwars.version.CompatRule;
 import com.l299l.newbedwars.version.VersionCompat;
 import org.bukkit.Bukkit;
-import org.bukkit.GameRule;
 import org.bukkit.World;
 
 import java.io.IOException;
@@ -118,10 +118,10 @@ public final class ArenaMaps {
 
     public static void applyWorldRules(World world) {
         world.setAutoSave(false);
-        world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
-        world.setGameRule(GameRule.DO_FIRE_TICK, false);
-        world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
-        world.setGameRule(GameRule.KEEP_INVENTORY, true);
+        CompatRule.DAYLIGHT_CYCLE.set(world, false);
+        CompatRule.FIRE_TICK.set(world, false);
+        CompatRule.WEATHER_CYCLE.set(world, false);
+        CompatRule.KEEP_INVENTORY.set(world, true);
         VersionCompat.disableLocatorBar(world);
     }
 }

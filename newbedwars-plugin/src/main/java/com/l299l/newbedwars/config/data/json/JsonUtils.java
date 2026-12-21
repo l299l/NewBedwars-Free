@@ -1,8 +1,11 @@
 package com.l299l.newbedwars.config.data.json;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.l299l.newbedwars.arena.generators.CustomGenerator;
 import com.l299l.newbedwars.arena.generators.Generator;
@@ -12,6 +15,8 @@ import java.io.IOException;
 import java.util.Map;
 
 public class JsonUtils {
+
+    private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().serializeNulls().create();
 
     public static String quote(String value) {
         return value == null ? "null" : new JsonPrimitive(value).toString();
@@ -44,9 +49,11 @@ public class JsonUtils {
     }
 
     public static String beautifyJson(String json) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        Object jsonObject = mapper.readValue(json, Object.class);
-        return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(jsonObject);
+        try {
+            return PRETTY.toJson(JsonParser.parseString(json));
+        } catch (JsonParseException e) {
+            throw new IOException(e.getMessage(), e);
+        }
     }
 
     public static void renameWorld(JsonElement element, String oldWorld, String newWorld) {

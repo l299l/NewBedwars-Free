@@ -7,7 +7,6 @@ import com.l299l.newbedwars.arena.shops.Upgrade;
 import com.l299l.newbedwars.arena.team.Team;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
@@ -32,12 +31,6 @@ public final class ApiTeam implements TeamView {
     @Override
     public String getDisplayName() {
         return team.getDisplayName();
-    }
-
-    @Override
-    @Deprecated
-    public ChatColor getColor() {
-        return ChatColor.valueOf(team.getColor().name());
     }
 
     @Override

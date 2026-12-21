@@ -1,11 +1,13 @@
 package com.l299l.newbedwars.api.view;
 
 import org.bukkit.Location;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public interface GeneratorView {
-    GeneratorKind getKind();
+    @NotNull GeneratorKind getKind();
 
-    Location getLocation();
+    @NotNull Location getLocation();
 
     /**
      * The id of a {@link GeneratorKind#CUSTOM} generator in the {@code CustomGenerators} section of the
@@ -13,7 +15,5 @@ public interface GeneratorView {
      *
      * @since 2.8-beta
      */
-    default String getCustomId() {
-        return null;
-    }
+    @Nullable String getCustomId();
 }

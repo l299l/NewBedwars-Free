@@ -35,6 +35,8 @@ NetworkUsage: "&7Usage: &f/nbwpanel network status&7, &f/nbwpanel network secret
 NetworkUsageForget: "&7Usage: &f/nbwpanel network forget <server>"
 NetworkSecret: "&7New network secret: &e{0}"
 NetworkSecretNote: "&7Put it into &fNetwork.Secret &7in the panel config.yml of the gateway and every node, then restart. It is not stored by this command."
+NetworkSecretFile: "&7The new network secret was written to &f{0}&7 (not shown here so it stays out of the server log). Copy it into &fNetwork.Secret &7in the panel config.yml of the gateway and every node, restart, then delete the file."
+NetworkSecretFileFailed: "&cCould not write the network secret to &f{0}&c. Run the command as a player instead."
 NetworkRole: "&7Network role: &f{0} &7(this server: &f{1}&7)"
 NetworkPeer: "&8- &f{0} &7{1} &8- &f{2} &8(certificate: {3})"
 NetworkNotContacted: "not contacted yet"

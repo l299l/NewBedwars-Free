@@ -3,6 +3,8 @@ package com.l299l.newbedwars.api.events;
 import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.GeneratorKind;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Fired when a game phase upgrades the diamond or emerald generators.
@@ -14,13 +16,15 @@ public class GeneratorUpgradeEvent extends ArenaEvent {
     private final GeneratorKind kind;
     private final int level;
 
-    public GeneratorUpgradeEvent(ArenaView arena, GeneratorKind kind, int level) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public GeneratorUpgradeEvent(@NotNull ArenaView arena, @NotNull GeneratorKind kind, int level) {
         super(arena);
         this.kind = kind;
         this.level = level;
     }
 
-    public GeneratorKind getKind() {
+    public @NotNull GeneratorKind getKind() {
         return kind;
     }
 
@@ -30,11 +34,11 @@ public class GeneratorUpgradeEvent extends ArenaEvent {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

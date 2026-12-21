@@ -36,11 +36,18 @@ public final class AccountStore {
 
     public static AccountStore open(Path file, byte[] key) throws IOException {
         AccountStore store = new AccountStore(file, new SecretFile(key));
-        if (Files.exists(file)) store.load();
+        if (Files.exists(file) && store.load()) {
+            try {
+                store.save();
+            } catch (IOException ignored) {
+            }
+        }
         return store;
     }
 
-    private void load() throws IOException {
+    private boolean load() throws IOException {
+        boolean migrated = false;
+        long now = System.currentTimeMillis();
         byte[] plain;
         try {
             plain = crypto.decrypt(Files.readAllBytes(file));
@@ -59,10 +66,17 @@ public final class AccountStore {
         }
         for (JsonElement e : root.getAsJsonArray("accounts")) {
             JsonObject a = e.getAsJsonObject();
+            boolean mustChange = a.get("mustChange").getAsBoolean();
+            long issued = a.has("oneTimeIssued") ? a.get("oneTimeIssued").getAsLong() : 0;
+            if (mustChange && issued <= 0) {
+                issued = now;
+                migrated = true;
+            }
             Account account = new Account(a.get("name").getAsString(), a.get("hash").getAsString(),
-                    a.get("role").getAsString(), a.get("mustChange").getAsBoolean(), a.get("created").getAsLong());
+                    a.get("role").getAsString(), mustChange, a.get("created").getAsLong(), mustChange ? issued : 0);
             accounts.put(account.key(), account);
         }
+        return migrated;
     }
 
     private void save() throws IOException {
@@ -86,6 +100,7 @@ public final class AccountStore {
             a.addProperty("role", account.role());
             a.addProperty("mustChange", account.mustChangePassword());
             a.addProperty("created", account.created());
+            if (account.mustChangePassword() && account.oneTimeIssued() > 0) a.addProperty("oneTimeIssued", account.oneTimeIssued());
             accountArray.add(a);
         }
         root.add("accounts", accountArray);

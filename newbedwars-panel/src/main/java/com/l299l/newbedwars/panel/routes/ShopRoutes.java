@@ -298,7 +298,7 @@ public final class ShopRoutes {
             }
         }
         return new ShopGui(id, str(j, "title"), integer(j.get("size")), integer(j.get("headerSize")),
-                integer(j.get("footerSize")), false, str(j, "fill"), str(j, "empty"),
+                integer(j.get("footerSize")), str(j, "fill"), str(j, "empty"),
                 strings(j.get("slots")), categories, List.of(), List.of(), prices, itemPrices);
     }
 

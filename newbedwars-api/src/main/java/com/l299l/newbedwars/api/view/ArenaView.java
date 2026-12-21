@@ -5,6 +5,8 @@ import com.l299l.newbedwars.api.NewBedwarsAPI;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -12,32 +14,32 @@ import java.util.UUID;
 
 /** Read-only view of an arena. Get one from {@link NewBedwarsAPI}. */
 public interface ArenaView {
-    String getName();
+    @NotNull String getName();
 
-    ArenaState getState();
+    @NotNull ArenaState getState();
 
     boolean isEnabled();
 
     /** The arena's world. It is replaced after every map reset, so don't keep a reference to it. */
-    World getWorld();
+    @NotNull World getWorld();
 
     int getMinPlayers();
 
     int getMaxInTeam();
 
     /** Players taking part, without spectators. */
-    List<Player> getPlayers();
+    @NotNull List<Player> getPlayers();
 
-    List<Player> getSpectators();
+    @NotNull List<Player> getSpectators();
 
-    List<TeamView> getTeams();
+    @NotNull List<TeamView> getTeams();
 
-    Optional<TeamView> getTeam(String name);
+    @NotNull Optional<TeamView> getTeam(@NotNull String name);
 
-    Optional<GamePlayerView> getGamePlayer(UUID player);
+    @NotNull Optional<GamePlayerView> getGamePlayer(@NotNull UUID player);
 
     /** The current phase's name, or {@code null} when no game is running. */
-    String getCurrentPhase();
+    @Nullable String getCurrentPhase();
 
     /** Seconds since the game started, 0 when no game is running. */
     int getGameTime();
@@ -47,7 +49,7 @@ public interface ArenaView {
      *
      * @since 2.7-beta
      */
-    String getNextPhase();
+    @Nullable String getNextPhase();
 
     /**
      * Seconds until the current phase ends, or -1 when no phase timer runs.
@@ -57,44 +59,38 @@ public interface ArenaView {
     int getPhaseTimeLeft();
 
     /**
-     * Id of the GUI the item shop opens.
+     * Id of the GUI the item shop opens, or {@code null} when the arena has none set.
      *
      * @since 2.7-beta
      */
-    String getShopGui();
+    @Nullable String getShopGui();
 
     /**
-     * Id of the GUI the team upgrade shop opens.
+     * Id of the GUI the team upgrade shop opens, or {@code null} when the arena has none set.
      *
      * @since 2.7-beta
      */
-    String getUpgradeGui();
+    @Nullable String getUpgradeGui();
 
     /**
      * The Y level below which players die instantly, or {@code null} while it isn't set.
      *
      * @since 2.7-beta
      */
-    default Integer getQuickVoidY() {
-        return null;
-    }
+    @Nullable Integer getQuickVoidY();
 
     /**
      * Online players who are setting this arena up in setup mode.
      *
      * @since 2.7-beta
      */
-    default List<Player> getSetupPlayers() {
-        return List.of();
-    }
+    @NotNull List<Player> getSetupPlayers();
 
     /** Diamond and emerald generators, in the order {@link ArenaEditor#removeGenerator} uses. */
-    List<GeneratorView> getGenerators();
+    @NotNull List<GeneratorView> getGenerators();
 
     /** Why the arena was loaded disabled, e.g. broken or missing settings. Empty when it loaded fine. */
-    default List<String> getLoadProblems() {
-        return List.of();
-    }
+    @NotNull List<String> getLoadProblems();
 
     /**
      * The most players the arena takes: teams times {@link #getMaxInTeam()}.
@@ -111,7 +107,7 @@ public interface ArenaView {
      *
      * @since 2.8-beta
      */
-    default Optional<TeamView> getTeam(Player player) {
+    default @NotNull Optional<TeamView> getTeam(@Nullable Player player) {
         if (player == null) return Optional.empty();
         return getGamePlayer(player.getUniqueId()).flatMap(GamePlayerView::getTeam);
     }
@@ -122,7 +118,7 @@ public interface ArenaView {
      *
      * @since 2.8-beta
      */
-    default boolean isSpectator(Player player) {
+    default boolean isSpectator(@Nullable Player player) {
         return player != null && getSpectators().contains(player);
     }
 
@@ -132,27 +128,21 @@ public interface ArenaView {
      *
      * @since 2.8-beta
      */
-    default List<String> getCustomGeneratorIds() {
-        return List.of();
-    }
+    @NotNull List<String> getCustomGeneratorIds();
 
     /**
      * Id of the generator config ({@code generators/*.yml}) the arena uses, or {@code null} if none is set.
      *
      * @since 2.8-beta
      */
-    default String getGeneratorConfig() {
-        return null;
-    }
+    @Nullable String getGeneratorConfig();
 
     /**
      * Id of the phase list ({@code GamePhases} in {@code modes.yml}) the arena uses, or {@code null} if none is set.
      *
      * @since 2.8-beta
      */
-    default String getGamePhases() {
-        return null;
-    }
+    @Nullable String getGamePhases();
 
     /**
      * Id of the tab list layout ({@code tablists.yml}) set on this arena, or {@code null} for the server default
@@ -160,10 +150,8 @@ public interface ArenaView {
      *
      * @since 2.8-beta
      */
-    default String getTablist() {
-        return null;
-    }
+    @Nullable String getTablist();
 
     /** Data {@code owner} keeps on this arena, saved with the arena file. */
-    ExtraData getExtra(Plugin owner);
+    @NotNull ExtraData getExtra(@NotNull Plugin owner);
 }

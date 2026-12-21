@@ -7,6 +7,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -34,8 +37,14 @@ public class NametagUpdateEvent extends Event implements Cancellable {
     private NametagVisibility visibility;
     private boolean cancelled;
 
-    public NametagUpdateEvent(Player viewer, Player target, ArenaView arena, Component prefix, Component suffix,
-                              NametagVisibility visibility) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public NametagUpdateEvent(@NotNull Player viewer,
+                              @NotNull Player target,
+                              @Nullable ArenaView arena,
+                              @Nullable Component prefix,
+                              @Nullable Component suffix,
+                              @Nullable NametagVisibility visibility) {
         this.viewer = viewer;
         this.target = target;
         this.arena = arena;
@@ -45,44 +54,44 @@ public class NametagUpdateEvent extends Event implements Cancellable {
     }
 
     /** The player who sees the tag. */
-    public Player getViewer() {
+    public @NotNull Player getViewer() {
         return viewer;
     }
 
     /** The player the tag belongs to. */
-    public Player getTarget() {
+    public @NotNull Player getTarget() {
         return target;
     }
 
     /** The arena of the viewer, empty in the lobby. */
-    public Optional<ArenaView> getArena() {
+    public @NotNull Optional<ArenaView> getArena() {
         return Optional.ofNullable(arena);
     }
 
-    public Component getPrefix() {
+    public @NotNull Component getPrefix() {
         return prefix;
     }
 
     /** {@code null} counts as empty. */
-    public void setPrefix(Component prefix) {
+    public void setPrefix(@Nullable Component prefix) {
         this.prefix = prefix == null ? Component.empty() : prefix;
     }
 
-    public Component getSuffix() {
+    public @NotNull Component getSuffix() {
         return suffix;
     }
 
     /** {@code null} counts as empty. */
-    public void setSuffix(Component suffix) {
+    public void setSuffix(@Nullable Component suffix) {
         this.suffix = suffix == null ? Component.empty() : suffix;
     }
 
-    public NametagVisibility getVisibility() {
+    public @NotNull NametagVisibility getVisibility() {
         return visibility;
     }
 
     /** {@code null} is ignored. */
-    public void setVisibility(NametagVisibility visibility) {
+    public void setVisibility(@Nullable NametagVisibility visibility) {
         if (visibility != null) this.visibility = visibility;
     }
 
@@ -97,11 +106,11 @@ public class NametagUpdateEvent extends Event implements Cancellable {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

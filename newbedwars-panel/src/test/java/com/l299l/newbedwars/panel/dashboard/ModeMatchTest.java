@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class ModeMatchTest {
     private static ModeInfo mode(String id, String gen, String phases, String shop, String upgrade, int size) {
-        return new ModeInfo(id, gen, phases, shop, upgrade, size, 0, false);
+        return new ModeInfo(id, gen, phases, shop, upgrade, size, 0, false, null, null);
     }
 
     @Test

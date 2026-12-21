@@ -69,7 +69,7 @@ public final class ManagedBossBar {
                 @Override
                 public void run() {
                     final int step = i;
-                    ErrorOnce.run(NewBedwars.plugin.getLogger(), "boss bar update", () -> showStep(step, false));
+                    ErrorOnce.run(NewBedwars.plugin.getLogger(), "boss bar update", describe(), () -> showStep(step, false));
                     i++;
                     if (i == save.getTexts().length) i = 0;
                 }
@@ -79,10 +79,14 @@ public final class ManagedBossBar {
             tasks.add(new BukkitRunnable() {
                 @Override
                 public void run() {
-                    ErrorOnce.run(NewBedwars.plugin.getLogger(), "boss bar progress", () -> updateProgress());
+                    ErrorOnce.run(NewBedwars.plugin.getLogger(), "boss bar progress", describe(), () -> updateProgress());
                 }
             }.runTaskTimer(NewBedwars.plugin, 20, 20));
         }
+    }
+
+    private String describe() {
+        return arena == null ? id : id + "@" + arena.getArenaName();
     }
 
     public boolean isPerPlayer() {

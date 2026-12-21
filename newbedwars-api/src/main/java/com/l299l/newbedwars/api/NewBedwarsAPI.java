@@ -6,7 +6,6 @@ import com.l299l.newbedwars.api.display.NametagService;
 import com.l299l.newbedwars.api.mode.ModeService;
 import com.l299l.newbedwars.api.scoreboard.ScoreboardService;
 import com.l299l.newbedwars.api.tablist.TablistService;
-import com.l299l.newbedwars.api.text.TextPlaceholder;
 import com.l299l.newbedwars.api.text.TextService;
 import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.NetworkArenaView;
@@ -37,6 +36,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Map;
@@ -54,6 +55,12 @@ import com.l299l.newbedwars.api.view.PartyView;
  * <p>
  * Everything an addon registers is removed again when that addon is disabled; registering a name that
  * already exists throws {@link IllegalArgumentException}.
+ * <p>
+ * <b>Null rules.</b> Every parameter and return value of this API is non-null unless it is annotated
+ * {@link Nullable}. Lookups by name or id return an {@link Optional}. Getters of views and events whose value can
+ * be missing (a spawn that is not set, a killer that is not a player) are {@link Nullable}. Collections, maps and
+ * arrays that are returned are never {@code null}; they are snapshots or copies, so changing them does not change
+ * NewBedwars.
  */
 public interface NewBedwarsAPI {
     /**
@@ -61,18 +68,18 @@ public interface NewBedwarsAPI {
      *
      * @throws IllegalStateException when NewBedwars is not enabled
      */
-    static NewBedwarsAPI get() {
+    static @NotNull NewBedwarsAPI get() {
         NewBedwarsAPI api = Bukkit.getServicesManager().load(NewBedwarsAPI.class);
         if (api == null) throw new IllegalStateException("NewBedwars is not enabled");
         return api;
     }
 
-    /** For example {@code 2.7-beta}. */
-    String getVersion();
+    /** The plugin version, for example {@code 3.0.0}. */
+    @NotNull String getVersion();
 
     /**
      * The version of this addon API: a number that goes up by one in every NewBedwars release that adds
-     * something to the API ({@code 1} = 2.8-beta, {@code 2} = 2.9-beta). Check it to find out whether a method, event or field
+     * something to the API ({@code 1} = 2.8-beta, {@code 2} = 2.9-beta, {@code 3} = 3.0.0). Check it to find out whether a method, event or field
      * exists on the running server, instead of parsing {@link #getVersion()}. It is read from the running
      * plugin, not copied into your addon when it is compiled.
      * <p>
@@ -83,35 +90,35 @@ public interface NewBedwarsAPI {
      * @since 2.8-beta
      */
     default int getApiVersion() {
-        return 2;
+        return 3;
     }
 
-    Collection<ArenaView> getArenas();
+    @NotNull Collection<ArenaView> getArenas();
 
-    Optional<ArenaView> getArena(String name);
+    @NotNull Optional<ArenaView> getArena(@NotNull String name);
 
-    Optional<ArenaView> getArena(World world);
+    @NotNull Optional<ArenaView> getArena(@NotNull World world);
 
     /** The arena the player plays or spectates in. */
-    Optional<ArenaView> getArena(Player player);
+    @NotNull Optional<ArenaView> getArena(@NotNull Player player);
 
     /** All arena groups (maps that are voted between), read-only. */
-    Collection<ArenaGroupView> getGroups();
+    @NotNull Collection<ArenaGroupView> getGroups();
 
     /** Case-insensitive. */
-    Optional<ArenaGroupView> getGroup(String name);
+    @NotNull Optional<ArenaGroupView> getGroup(@NotNull String name);
 
     /** How this server takes part in a Velocity network. */
-    NetworkMode getNetworkMode();
+    @NotNull NetworkMode getNetworkMode();
 
     /**
      * Arenas of all game servers, as last reported by the proxy. Filled on {@code LOBBY} and {@code GAME}
      * servers, empty on {@link NetworkMode#NONE}.
      */
-    Collection<NetworkArenaView> getNetworkArenas();
+    @NotNull Collection<NetworkArenaView> getNetworkArenas();
 
     /** This server's name in the proxy, empty on {@link NetworkMode#NONE}. */
-    Optional<String> getServerId();
+    @NotNull Optional<String> getServerId();
 
     /**
      * LOBBY servers: asks the proxy to send {@code player} (and their party, if they are its admin) to a game.
@@ -121,20 +128,20 @@ public interface NewBedwarsAPI {
      * @return false when this is not a lobby server, a check failed, a {@link NetworkJoinRequestEvent} listener
      *         cancelled it, or the proxy can't be reached
      */
-    boolean requestNetworkJoin(Player player, String target);
+    boolean requestNetworkJoin(@NotNull Player player, @Nullable String target);
 
     /** LOBBY servers: sends {@code player} back to the game they left, like {@code /bw rejoin}. */
-    boolean requestNetworkRejoin(Player player);
+    boolean requestNetworkRejoin(@NotNull Player player);
 
     /** LOBBY servers: the network arena {@code player} can still rejoin, if any. */
-    Optional<NetworkArenaView> getNetworkRejoin(Player player);
+    @NotNull Optional<NetworkArenaView> getNetworkRejoin(@NotNull Player player);
 
     /**
      * Stats of a player this server has loaded, i.e. who is online or joined since the server started. Other
      * players get all zeros; use {@link #loadStats(String)} for them. With MySQL storage the values are
      * network-wide.
      */
-    PlayerStatsView getStats(String playerName);
+    @NotNull PlayerStatsView getStats(@NotNull String playerName);
 
     /**
      * The best players by one statistic, best first, ties sorted by name. Offline players are included.
@@ -145,7 +152,7 @@ public interface NewBedwarsAPI {
      * @param limit clamped to 1..100
      * @since 2.7-beta
      */
-    CompletableFuture<List<LeaderboardEntry>> getLeaderboard(StatType stat, int limit);
+    @NotNull CompletableFuture<List<LeaderboardEntry>> getLeaderboard(@NotNull StatType stat, int limit);
 
     /**
      * Stats of any player who ever played, online or not. Empty when the player has none. Threading as in
@@ -153,7 +160,7 @@ public interface NewBedwarsAPI {
      *
      * @since 2.7-beta
      */
-    CompletableFuture<Optional<PlayerStatsView>> loadStats(String playerName);
+    @NotNull CompletableFuture<Optional<PlayerStatsView>> loadStats(@NotNull String playerName);
 
     /**
      * Names of players with stats that start with {@code prefix}, case-insensitive and sorted. Threading as in
@@ -162,21 +169,21 @@ public interface NewBedwarsAPI {
      * @param limit clamped to 1..100
      * @since 2.7-beta
      */
-    CompletableFuture<List<String>> findPlayers(String prefix, int limit);
+    @NotNull CompletableFuture<List<String>> findPlayers(@NotNull String prefix, int limit);
 
     /**
      * {@link #getStats(String)} by UUID, which still works after a player changed their name.
      *
      * @since 2.8-beta
      */
-    PlayerStatsView getStats(UUID player);
+    @NotNull PlayerStatsView getStats(@NotNull UUID player);
 
     /**
      * {@link #loadStats(String)} by UUID. Threading as in {@link #getLeaderboard(StatType, int)}.
      *
      * @since 2.8-beta
      */
-    CompletableFuture<Optional<PlayerStatsView>> loadStats(UUID player);
+    @NotNull CompletableFuture<Optional<PlayerStatsView>> loadStats(@NotNull UUID player);
 
     /**
      * Adds to a statistic of a player, e.g. a win for an addon game mode. It is saved like the stats of a game:
@@ -190,7 +197,7 @@ public interface NewBedwarsAPI {
      * @throws IllegalStateException    when not called on the server thread
      * @since 2.8-beta
      */
-    void addStat(UUID player, String name, StatType stat, int amount);
+    void addStat(@NotNull UUID player, @NotNull String name, @NotNull StatType stat, int amount);
 
     /**
      * Joins the waiting lobby of an arena like {@code /bw join <arena>}: a party leader brings their party,
@@ -200,7 +207,7 @@ public interface NewBedwarsAPI {
      *
      * @since 2.8-beta
      */
-    JoinResult join(Player player, ArenaView arena);
+    @NotNull JoinResult join(@NotNull Player player, @NotNull ArenaView arena);
 
     /**
      * Spectates a running game like {@code /bw spectate <arena>}, without checking the
@@ -209,7 +216,7 @@ public interface NewBedwarsAPI {
      *
      * @since 2.8-beta
      */
-    JoinResult spectate(Player player, ArenaView arena);
+    @NotNull JoinResult spectate(@NotNull Player player, @NotNull ArenaView arena);
 
     /**
      * Takes a player out of the arena they play, wait or spectate in, like {@code /bw lobby} in a game, and sends
@@ -219,7 +226,7 @@ public interface NewBedwarsAPI {
      * @return {@code false} when the player is not in an arena
      * @since 2.8-beta
      */
-    boolean leave(Player player);
+    boolean leave(@NotNull Player player);
 
     /**
      * Sends a player to the lobby. A player in an arena leaves it first ({@link #leave(Player)}); otherwise
@@ -229,14 +236,14 @@ public interface NewBedwarsAPI {
      * @return {@code false} when there is no lobby or the teleport was cancelled
      * @since 2.8-beta
      */
-    boolean sendToLobby(Player player);
+    boolean sendToLobby(@NotNull Player player);
 
     /**
      * The party of a player on this server. In network mode this is the copy the proxy sends.
      *
      * @since 2.8-beta
      */
-    Optional<PartyView> getParty(Player player);
+    @NotNull Optional<PartyView> getParty(@NotNull Player player);
 
     /**
      * The code of the language a player chose with {@code /lang}: {@code en}, {@code pl}, {@code de},
@@ -244,7 +251,7 @@ public interface NewBedwarsAPI {
      *
      * @since 2.8-beta
      */
-    String getLanguage(Player player);
+    @NotNull String getLanguage(@NotNull Player player);
 
     /**
      * A message in the player's language: a message an addon registered with {@link #registerMessages}, or
@@ -253,14 +260,14 @@ public interface NewBedwarsAPI {
      *
      * @since 2.8-beta
      */
-    String getMessage(Player player, String key);
+    @NotNull String getMessage(@NotNull Player player, @NotNull String key);
 
     /**
      * {@link #getMessage(Player, String)} with placeholders replaced, e.g. {@code Map.of("/player/", name)}.
      *
      * @since 2.8-beta
      */
-    default String getMessage(Player player, String key, Map<String, String> replacements) {
+    default @NotNull String getMessage(@NotNull Player player, @NotNull String key, @Nullable Map<String, String> replacements) {
         String message = getMessage(player, key);
         if (replacements != null) {
             for (Map.Entry<String, String> e : replacements.entrySet()) {
@@ -280,7 +287,7 @@ public interface NewBedwarsAPI {
      * @throws IllegalArgumentException for an unknown language
      * @since 2.8-beta
      */
-    void registerMessages(Plugin owner, String language, Map<String, String> messages);
+    void registerMessages(@NotNull Plugin owner, @NotNull String language, @NotNull Map<String, String> messages);
 
     /**
      * Changes the setup of an arena.
@@ -288,103 +295,87 @@ public interface NewBedwarsAPI {
      * @throws IllegalStateException    when the arena is not {@link ArenaState#WAITING}
      * @throws IllegalArgumentException when the arena no longer exists
      */
-    ArenaEditor edit(ArenaView arena);
+    @NotNull ArenaEditor edit(@NotNull ArenaView arena);
 
     /** Enables, disables, backs up, restores, exports, imports, copies, resets and deletes arenas. */
-    ArenaMaintenance getMaintenance();
+    @NotNull ArenaMaintenance getMaintenance();
 
     /**
      * Start, stop, skip a phase or broadcast in a game, like {@code /bw game}.
      *
      * @since 2.7-beta
      */
-    GameControl getGameControl();
+    @NotNull GameControl getGameControl();
 
     /**
      * Reads and changes shop items, their texts and shop GUIs, like the web panel's shop editor.
      *
      * @since 2.7-beta
      */
-    ShopEditor getShop();
+    @NotNull ShopEditor getShop();
 
     /**
      * Game modes and phase lists from {@code modes.yml}, and applying a mode to an arena.
      *
      * @since 2.8-beta
      */
-    ModeService getModes();
+    @NotNull ModeService getModes();
 
     /**
      * The custom tab list: layouts, your own placeholders and per-player layouts.
      *
      * @since 2.8-beta
      */
-    TablistService getTablists();
+    @NotNull TablistService getTablists();
 
     /**
      * The sidebar scoreboards: which exist, per-player overrides, hiding and refreshing.
      *
      * @since 2.8-beta
      */
-    ScoreboardService getScoreboards();
+    @NotNull ScoreboardService getScoreboards();
 
     /**
      * The boss bars of {@code bossBars.yml} and boss bars shown by addons.
      *
      * @since 2.8-beta
      */
-    BossBarService getBossBars();
-
-    /**
-     * Adds a custom placeholder for the texts NewBedwars renders: {@code {name}} in {@code tablists.yml}, and
-     * {@code /name/} in {@code scoreboards.yml}, {@code bossBars.yml} and addon boss bars. One registration works
-     * everywhere. It is resolved before {@code &} color codes are translated. A placeholder that throws is logged
-     * once and renders as empty. It is removed when {@code owner} is disabled or {@link #unregisterAll} is called.
-     * Since 2.9-beta it is a {@code SERVER} placeholder of the {@link #getText() text service}, so it also works in
-     * messages, chat, holograms and {@code %newbedwars_name%}.
-     *
-     * @param name letters, digits and {@code _}, 1 to 32 characters, without the braces or slashes
-     * @throws IllegalArgumentException for an invalid name, a name any of the three systems already uses
-     *                                  (such as {@code player} or {@code arena}, compared ignoring case) and a name
-     *                                  that is already registered
-     * @since 2.8-beta
-     */
-    void registerPlaceholder(Plugin owner, String name, TextPlaceholder placeholder);
+    @NotNull BossBarService getBossBars();
 
     /**
      * Text parsing and rendering, your own placeholders and addon messages with components.
      *
      * @since 2.9-beta
      */
-    TextService getText();
+    @NotNull TextService getText();
 
     /**
      * Name tags above players: addon prefixes and suffixes that win over {@code tablists.yml}.
      *
      * @since 2.9-beta
      */
-    NametagService getNametags();
+    @NotNull NametagService getNametags();
 
     /**
      * The text below player names ({@code BelowName} of {@code tablists.yml}).
      *
      * @since 2.9-beta
      */
-    BelowNameService getBelowNames();
+    @NotNull BelowNameService getBelowNames();
 
     /**
      * The {@code ArenaCommands.Mode} setting: how commands are restricted for players in arenas.
      *
      * @since 2.9-beta
      */
-    ArenaCommandMode getArenaCommandMode();
+    @NotNull ArenaCommandMode getArenaCommandMode();
 
     /**
      * The {@code ArenaCommands.Commands} setting: lowercase command names without a slash. Unmodifiable.
      *
      * @since 2.9-beta
      */
-    List<String> getArenaCommands();
+    @NotNull List<String> getArenaCommands();
 
     /**
      * Whether NewBedwars would block {@code commandLine} (with or without the leading slash) for {@code player}.
@@ -396,30 +387,30 @@ public interface NewBedwarsAPI {
      *
      * @since 2.9-beta
      */
-    boolean isCommandBlocked(Player player, String commandLine);
+    boolean isCommandBlocked(@NotNull Player player, @Nullable String commandLine);
 
     /**
      * The arena {@code player} is setting up in setup mode.
      *
      * @since 2.7-beta
      */
-    Optional<ArenaView> getSetupArena(Player player);
+    @NotNull Optional<ArenaView> getSetupArena(@NotNull Player player);
 
     /**
      * Everyone in setup mode right now, with the arena they are setting up.
      *
      * @since 2.7-beta
      */
-    Map<Player, ArenaView> getSetupPlayers();
+    @NotNull Map<Player, ArenaView> getSetupPlayers();
 
     /**
      * Adds an action that admins can use in the {@code GamePhases} of config.yml, as {@code NAME} or
      * {@code NAME:argument}. The handler runs on the server thread when the phase's time is over.
      */
-    void registerPhaseAction(Plugin owner, String name, PhaseActionHandler handler);
+    void registerPhaseAction(@NotNull Plugin owner, @NotNull String name, @NotNull PhaseActionHandler handler);
 
     /** Adds a {@code /bw} subcommand in one context. */
-    default void registerCommand(Plugin owner, AddonCommand command, CommandContext context) {
+    default void registerCommand(@NotNull Plugin owner, @NotNull AddonCommand command, @NotNull CommandContext context) {
         registerCommand(owner, command, context, new CommandContext[0]);
     }
 
@@ -432,19 +423,19 @@ public interface NewBedwarsAPI {
      *                                  {@code GAME} and {@code GAME_ADMIN}, and all {@code SETUP_*} contexts.
      * @since 2.7-beta
      */
-    void registerCommand(Plugin owner, AddonCommand command, CommandContext context, CommandContext... more);
+    void registerCommand(@NotNull Plugin owner, @NotNull AddonCommand command, @NotNull CommandContext context, @NotNull CommandContext... more);
 
     /** Adds shop item logic. Admins use {@code key} as {@code itemLogic} in items.yml. */
-    void registerShopLogic(Plugin owner, String key, ShopLogic logic);
+    void registerShopLogic(@NotNull Plugin owner, @NotNull String key, @NotNull ShopLogic logic);
 
     /** Adds an armor tier that shop items with {@code onBuyEvent: GIVE_ARMOR} can give. */
-    void registerArmorTier(Plugin owner, ArmorTierDefinition tier);
+    void registerArmorTier(@NotNull Plugin owner, @NotNull ArmorTierDefinition tier);
 
     /**
      * Adds a team upgrade or trap. Its shop icon item, named like the upgrade, is added to items.yml when it
      * doesn't exist yet.
      */
-    void registerUpgrade(Plugin owner, UpgradeDefinition upgrade);
+    void registerUpgrade(@NotNull Plugin owner, @NotNull UpgradeDefinition upgrade);
 
     /**
      * Adds a shop item to items.yml unless an item with that name already exists. An existing item is never
@@ -461,13 +452,13 @@ public interface NewBedwarsAPI {
      * @throws IllegalStateException    when not called on the server thread
      * @since 2.7-beta
      */
-    boolean registerShopItem(Plugin owner, ShopItem item, Map<String, ItemTexts> texts);
+    boolean registerShopItem(@NotNull Plugin owner, @NotNull ShopItem item, @Nullable Map<String, ItemTexts> texts);
 
     /** {@link #registerShopItem(Plugin, ShopItem, Map)} without texts. */
-    default boolean registerShopItem(Plugin owner, ShopItem item) {
+    default boolean registerShopItem(@NotNull Plugin owner, @NotNull ShopItem item) {
         return registerShopItem(owner, item, null);
     }
 
     /** Removes everything {@code owner} registered. Happens automatically when the plugin is disabled. */
-    void unregisterAll(Plugin owner);
+    void unregisterAll(@NotNull Plugin owner);
 }

@@ -13,7 +13,6 @@ import com.l299l.newbedwars.api.mode.ModeService;
 import com.l299l.newbedwars.api.scoreboard.ScoreboardService;
 import com.l299l.newbedwars.api.shop.ShopEditor;
 import com.l299l.newbedwars.api.tablist.TablistService;
-import com.l299l.newbedwars.api.text.TextPlaceholder;
 import com.l299l.newbedwars.api.text.TextService;
 import com.l299l.newbedwars.api.view.NetworkArenaView;
 import com.l299l.newbedwars.api.view.NetworkMode;
@@ -98,8 +97,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     private final ApiModeService modeService = new ApiModeService();
     private final ApiMessages messages = new ApiMessages();
     private final ApiTablists tablists = new ApiTablists(registrations);
-    private final ApiPlaceholders placeholders = new ApiPlaceholders(registrations);
-    private final ApiScoreboards scoreboards = new ApiScoreboards();
+    private final ApiScoreboards scoreboards = new ApiScoreboards(registrations);
     private final ApiBossBars bossBars = new ApiBossBars(registrations);
     private final ApiText text = new ApiText(registrations, messages);
     private final ApiNametags nametags = new ApiNametags(registrations);
@@ -249,11 +247,6 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     }
 
     @Override
-    public void registerPlaceholder(Plugin owner, String name, TextPlaceholder placeholder) {
-        placeholders.register(owner, name, placeholder);
-    }
-
-    @Override
     public CompletableFuture<List<LeaderboardEntry>> getLeaderboard(StatType stat, int limit) {
         return stats.leaderboard(stat, limit);
     }
@@ -313,10 +306,8 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
         registrations.add(owner, () -> main.unregister(subCommand));
     }
 
-    @SuppressWarnings("deprecation")
     static MainCommand.Context toInternal(CommandContext context) {
         if (context == null) throw new IllegalArgumentException("null command context");
-        if (context == CommandContext.SETUP_BUILDING) return MainCommand.Context.SETUP_AUTOMATIC;
         return MainCommand.Context.valueOf(context.name());
     }
 

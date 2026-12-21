@@ -6,6 +6,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -44,7 +47,14 @@ public class ShopItemStackEvent extends Event {
         GIVEN
     }
 
-    public ShopItemStackEvent(Player player, String itemName, Use use, ItemStack item, ArenaView arena, TeamView team) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public ShopItemStackEvent(@NotNull Player player,
+                              @NotNull String itemName,
+                              @NotNull Use use,
+                              @NotNull ItemStack item,
+                              @Nullable ArenaView arena,
+                              @Nullable TeamView team) {
         this.player = player;
         this.itemName = itemName;
         this.use = use;
@@ -54,21 +64,21 @@ public class ShopItemStackEvent extends Event {
     }
 
     /** The player who sees the icon or gets the item. */
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
     /** The name of the shop item in items.yml. */
-    public String getItemName() {
+    public @NotNull String getItemName() {
         return itemName;
     }
 
-    public Use getUse() {
+    public @NotNull Use getUse() {
         return use;
     }
 
     /** The stack NewBedwars built. It can be changed in place. */
-    public ItemStack getItem() {
+    public @NotNull ItemStack getItem() {
         return item;
     }
 
@@ -77,27 +87,27 @@ public class ShopItemStackEvent extends Event {
      *
      * @throws IllegalArgumentException for null or air
      */
-    public void setItem(ItemStack item) {
+    public void setItem(@NotNull ItemStack item) {
         if (item == null || item.getType().isAir()) throw new IllegalArgumentException("the item must not be null or air");
         this.item = item;
     }
 
     /** The arena the player is in; empty outside arenas. */
-    public Optional<ArenaView> getArena() {
+    public @NotNull Optional<ArenaView> getArena() {
         return Optional.ofNullable(arena);
     }
 
     /** The player's team; empty before the teams are assigned and outside arenas. */
-    public Optional<TeamView> getTeam() {
+    public @NotNull Optional<TeamView> getTeam() {
         return Optional.ofNullable(team);
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

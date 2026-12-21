@@ -220,18 +220,20 @@ class ApiEventsTest {
     @Test
     void armorEquipReturnsArmorReplacedByListener() {
         ItemStack[] original = new ItemStack[4];
-        ItemStack[] replacement = new ItemStack[4];
+        ItemStack[] replacement = new ItemStack[]{mock(ItemStack.class), null, null, null};
         doAnswer(inv -> {
             ((ArmorEquipEvent) inv.getArgument(0)).setArmor(replacement);
             return null;
         }).when(pm).callEvent(any(Event.class));
-        assertSame(replacement, ApiEvents.armorEquip(arena, player, original));
+        ItemStack[] result = ApiEvents.armorEquip(arena, player, original);
+        assertNotSame(replacement, result);
+        assertArrayEquals(replacement, result);
     }
 
     @Test
     void armorEquipKeepsArmorWhenNobodyChangesIt() {
         ItemStack[] original = new ItemStack[4];
-        assertSame(original, ApiEvents.armorEquip(arena, player, original));
+        assertArrayEquals(original, ApiEvents.armorEquip(arena, player, original));
     }
 
     @Test

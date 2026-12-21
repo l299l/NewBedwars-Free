@@ -35,6 +35,7 @@ import com.l299l.newbedwars.panel.auth.Account;
 import com.l299l.newbedwars.panel.auth.AccountStore;
 import com.l299l.newbedwars.panel.auth.LoginLimiter;
 import com.l299l.newbedwars.panel.auth.PasswordHasher;
+import com.l299l.newbedwars.panel.auth.VerificationGate;
 import com.l299l.newbedwars.panel.auth.Permission;
 import com.l299l.newbedwars.panel.auth.Role;
 import com.l299l.newbedwars.panel.auth.SessionManager;
@@ -76,6 +77,7 @@ class PanelRoutesTest {
 
     private final HttpClient client = HttpClient.newHttpClient();
     private final PasswordHasher hasher = new PasswordHasher(1);
+    private final VerificationGate gate = new VerificationGate(VerificationGate.DEFAULT_PERMITS);
     private AccountStore accounts;
     private SessionManager sessions;
     private AuditLog audit;
@@ -105,7 +107,7 @@ class PanelRoutesTest {
         SessionCookie cookies = new SessionCookie(false, false);
         UserCommands users = new UserCommands(accounts, sessions, hasher, audit, System::currentTimeMillis);
         router = new Router();
-        new AuthRoutes(accounts, sessions, limiter, hasher, cookies, audit, "pl").register(router);
+        new AuthRoutes(accounts, sessions, limiter, hasher, cookies, audit, "pl", AuthRoutes.NetworkInfo.NONE, gate).register(router);
         new ArenaRoutes(maintenance, audit, 1024).register(router);
         new AdminRoutes(accounts, users, audit).register(router);
         api = mock(NewBedwarsAPI.class);
@@ -183,6 +185,33 @@ class PanelRoutesTest {
         assertEquals(429, locked.statusCode());
         assertTrue(json(locked).get("retryAfter").getAsLong() > 0);
         assertTrue(locked.headers().firstValue("Retry-After").isPresent());
+    }
+
+    @Test
+    void anExpiredOneTimePasswordIsRefused() throws Exception {
+        long old = System.currentTimeMillis() - Account.ONE_TIME_LIFETIME_MILLIS - 60_000;
+        accounts.put(new Account("late", hasher.hash("late-password".toCharArray()), "staff", true, 0, old));
+        accounts.put(new Account("ontime", hasher.hash("ontime-password".toCharArray()), "staff", true, 0,
+                System.currentTimeMillis() - 60_000));
+        HttpResponse<String> late = loginRaw("late", "late-password");
+        assertEquals(403, late.statusCode());
+        assertEquals("one_time_expired", json(late).get("error").getAsString());
+        assertFalse(late.headers().firstValue("Set-Cookie").isPresent());
+        assertTrue(audit.recent(10).stream().anyMatch(e -> "one_time_expired".equals(e.result())));
+        assertEquals(401, loginRaw("late", "wrong").statusCode());
+        assertEquals(200, loginRaw("ontime", "ontime-password").statusCode());
+    }
+
+    @Test
+    void passwordChecksAreLimitedToTwoAtATime() throws Exception {
+        assertTrue(gate.tryEnter());
+        assertTrue(gate.tryEnter());
+        HttpResponse<String> busy = loginRaw("boss", "boss-password");
+        assertEquals(429, busy.statusCode());
+        assertEquals("busy", json(busy).get("error").getAsString());
+        gate.leave();
+        assertEquals(200, loginRaw("boss", "boss-password").statusCode());
+        gate.leave();
     }
 
     @Test
@@ -354,8 +383,8 @@ class PanelRoutesTest {
 
     @Test
     void modesAreListedWithPhaseStarts() throws Exception {
-        var squads = new ModeInfo("Squads", "fast", "quick", null, "ups", 4, 2, true);
-        var plain = new ModeInfo("Plain", null, null, null, null, 0, 0, false);
+        var squads = new ModeInfo("Squads", "fast", "quick", null, "ups", 4, 2, true, null, null);
+        var plain = new ModeInfo("Plain", null, null, null, null, 0, 0, false, null, null);
         var phases = new PhaseListInfo("quick", List.of(
                 new PhaseInfo("One", 60, List.of("A:1")),
                 new PhaseInfo("Two", 120, List.of()),
@@ -386,7 +415,7 @@ class PanelRoutesTest {
 
     @Test
     void arenaModesAreDerivedPerArena() throws Exception {
-        var squads = new ModeInfo("Squads", "fast", "quick", null, "ups", 4, 2, true);
+        var squads = new ModeInfo("Squads", "fast", "quick", null, "ups", 4, 2, true, null, null);
         when(modeService.getModes()).thenReturn(CompletableFuture.completedFuture(List.of(squads)));
         when(modeService.getArenaModes()).thenReturn(CompletableFuture.completedFuture(List.of(
                 new ArenaModeInfo("castle", true, "fast", "quick", "shop", "ups", 4, 2),
@@ -465,10 +494,10 @@ class PanelRoutesTest {
     void savingAModeParsesTheBodyMapsCodesAndAudits() throws Exception {
         Login boss = login("boss", "boss-password");
         when(modeService.getModes()).thenReturn(CompletableFuture.completedFuture(List.of(
-                new ModeInfo("squads", null, null, null, null, 4, 4, true, "Compact"))));
-        var ok = new ModeInfo("Squads", "fast", null, "shop", null, 4, 2, false, "Compact");
+                new ModeInfo("squads", null, null, null, null, 4, 4, true, "Compact", null))));
+        var ok = new ModeInfo("Squads", "fast", null, "shop", null, 4, 2, false, "Compact", null);
         when(modeService.saveMode(ok)).thenReturn(edit(EditResult.Code.OK, List.of(), List.of()));
-        when(modeService.saveMode(new ModeInfo("Bad", null, null, null, null, 0, 0, false)))
+        when(modeService.saveMode(new ModeInfo("Bad", null, null, null, null, 0, 0, false, null, null)))
                 .thenReturn(edit(EditResult.Code.INVALID, List.of("no such phase list"), List.of()));
 
         HttpResponse<String> saved = send("PUT", "/api/modes/Squads", boss,
@@ -582,7 +611,7 @@ class PanelRoutesTest {
         Login boss = login("boss", "boss-password");
         Login helper = login("helper", "helper-password");
         var wool = new ShopItem("Wool", "WHITE_WOOL", 16, 4, "IRON", "GIVE_ITEM", "NONE", false, "",
-                Map.of("sharpness", 2), List.of("HIDE_ENCHANTS"), List.of("gui:shop"));
+                Map.of("sharpness", 2), List.of("HIDE_ENCHANTS"), List.of("gui:shop"), null, null, null, null);
         when(shop.getItems()).thenReturn(CompletableFuture.completedFuture(List.of(wool)));
         when(shop.getItem("Wool")).thenReturn(CompletableFuture.completedFuture(Optional.of(wool)));
         when(shop.getItem("Nope")).thenReturn(CompletableFuture.completedFuture(Optional.empty()));
@@ -698,7 +727,7 @@ class PanelRoutesTest {
         assertEquals(403, send("POST", "/api/shop/guis/shop", keeper, gui).statusCode());
         assertEquals(200, send("POST", "/api/shop/guis/shop", master, gui).statusCode());
 
-        var existing = new ShopGui("menu", "t", 54, 0, 0, false, null, null, List.of(),
+        var existing = new ShopGui("menu", "t", 54, 0, 0, null, null, List.of(),
                 List.of(new ShopCategory("c", "C", "STONE", "", List.of("Reward"))),
                 List.of(), List.of(), null,
                 Map.of("Reward", new ItemPrice(5, "IRON", 1)));
@@ -768,7 +797,7 @@ class PanelRoutesTest {
         when(shop.getArenaShops()).thenReturn(CompletableFuture.completedFuture(List.of(
                 new ArenaShops("Castle", false, "shop", "upgrades"))));
 
-        String gui = "{\"id\":\"fresh\",\"title\":\"&aShop\",\"size\":9,\"headerSize\":0,\"footerSize\":0,\"closeOnTransaction\":true,"
+        String gui = "{\"id\":\"fresh\",\"title\":\"&aShop\",\"size\":9,\"headerSize\":0,\"footerSize\":0,"
                 + "\"fill\":\"empty\",\"empty\":\"empty\",\"slots\":[\"cat:a\",\"ci:Wool\",\"empty\",\"empty\",\"empty\",\"empty\",\"empty\",\"empty\",\"fill\"],"
                 + "\"categories\":[{\"id\":\"a\",\"name\":\"A\",\"icon\":\"Wool\",\"description\":\"\",\"items\":[\"Wool\",\"upg:Forge\"]}]}";
         assertTrue(json(send("POST", "/api/shop/guis", boss, gui)).get("ok").getAsBoolean());

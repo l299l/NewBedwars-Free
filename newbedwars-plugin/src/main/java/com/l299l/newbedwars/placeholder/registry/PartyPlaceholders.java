@@ -3,6 +3,7 @@ package com.l299l.newbedwars.placeholder.registry;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.parties.Party;
 import com.l299l.newbedwars.parties.PartyManager;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 
 import java.util.UUID;
@@ -14,7 +15,7 @@ public final class PartyPlaceholders {
     public static void registerAll(PlaceholderRegistry r) {
         r.register("party_leader", PlaceholderScope.PLAYER, ctx -> {
             Party party = partyOf(ctx.subjectPlayer());
-            return party == null ? "" : manager().nameOf(party.getAdmin());
+            return party == null ? Component.empty() : Component.text(manager().nameOf(party.getAdmin()));
         });
         r.register("party_size", PlaceholderScope.PLAYER, ctx -> {
             Party party = partyOf(ctx.subjectPlayer());
@@ -22,7 +23,7 @@ public final class PartyPlaceholders {
         });
         r.register("party_members", PlaceholderScope.PLAYER, ctx -> {
             Party party = partyOf(ctx.subjectPlayer());
-            if (party == null) return "";
+            if (party == null) return Component.empty();
             PartyManager manager = manager();
             StringBuilder names = new StringBuilder();
             names.append(manager.nameOf(party.getAdmin()));
@@ -30,7 +31,7 @@ public final class PartyPlaceholders {
                 if (id.equals(party.getAdmin())) continue;
                 names.append(", ").append(manager.nameOf(id));
             }
-            return names.toString();
+            return Component.text(names.toString());
         });
     }
 

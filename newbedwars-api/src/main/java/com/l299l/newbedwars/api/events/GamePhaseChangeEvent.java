@@ -2,6 +2,9 @@ package com.l299l.newbedwars.api.events;
 
 import com.l299l.newbedwars.api.view.ArenaView;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Fired when a game moves to its next phase, after the phase timer or because an admin skipped it.
@@ -14,7 +17,12 @@ public class GamePhaseChangeEvent extends ArenaEvent {
     private final String next;
     private final boolean forced;
 
-    public GamePhaseChangeEvent(ArenaView arena, String previous, String next, boolean forced) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public GamePhaseChangeEvent(@NotNull ArenaView arena,
+                                @Nullable String previous,
+                                @NotNull String next,
+                                boolean forced) {
         super(arena);
         this.previous = previous;
         this.next = next;
@@ -22,12 +30,12 @@ public class GamePhaseChangeEvent extends ArenaEvent {
     }
 
     /** The phase that ended, or {@code null} when the first phase starts. */
-    public String getPrevious() {
+    public @Nullable String getPrevious() {
         return previous;
     }
 
     /** The phase that starts now. */
-    public String getNext() {
+    public @NotNull String getNext() {
         return next;
     }
 
@@ -37,11 +45,11 @@ public class GamePhaseChangeEvent extends ArenaEvent {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

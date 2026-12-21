@@ -3,6 +3,8 @@ package com.l299l.newbedwars.api.events;
 import com.l299l.newbedwars.api.view.ArenaView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /** Fired before a player joins or rejoins an arena. Cancelling it keeps them out. */
 public class PlayerJoinArenaEvent extends CancellableArenaEvent {
@@ -10,13 +12,15 @@ public class PlayerJoinArenaEvent extends CancellableArenaEvent {
     private final Player player;
     private final boolean rejoin;
 
-    public PlayerJoinArenaEvent(ArenaView arena, Player player, boolean rejoin) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public PlayerJoinArenaEvent(@NotNull ArenaView arena, @NotNull Player player, boolean rejoin) {
         super(arena);
         this.player = player;
         this.rejoin = rejoin;
     }
 
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
@@ -26,11 +30,11 @@ public class PlayerJoinArenaEvent extends CancellableArenaEvent {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

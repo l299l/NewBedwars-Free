@@ -15,7 +15,6 @@ import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.tablist.TablistLayout;
 import com.l299l.newbedwars.tablist.TablistManager;
 import com.l299l.newbedwars.utils.TeamColorId;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
 
@@ -72,14 +71,6 @@ public final class ApiEditor implements ArenaEditor {
         requireInArenaWorld(location);
         arena.setWaitingSpawn(location.clone());
         changed();
-    }
-
-    @Override
-    @Deprecated
-    public TeamEditor createTeam(String name, ChatColor color) {
-        requireEditable();
-        if (color == null || !color.isColor()) throw new IllegalArgumentException("not a color: " + color);
-        return createTeam(name, color.name());
     }
 
     @Override

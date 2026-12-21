@@ -115,7 +115,8 @@ public final class ApiArena implements ArenaView {
 
     @Override
     public String getCurrentPhase() {
-        return arena.getCurrentGamePhase();
+        String current = arena.getCurrentGamePhase();
+        return current == null || current.isEmpty() ? null : current;
     }
 
     @Override

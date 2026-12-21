@@ -41,6 +41,7 @@ class UserCommandsTest {
         Account boss = store.find("boss").orElseThrow();
         assertTrue(boss.mustChangePassword());
         assertEquals(42L, boss.created());
+        assertEquals(42L, boss.oneTimeIssued());
         assertTrue(hasher.verify(r.password().toCharArray(), boss.passwordHash()));
         assertEquals("user.create", audit.recent(1).get(0).action());
         assertEquals("created", audit.recent(1).get(0).result());
@@ -68,6 +69,8 @@ class UserCommandsTest {
         Account helper = store.find("helper").orElseThrow();
         assertTrue(hasher.verify(r.password().toCharArray(), helper.passwordHash()));
         assertFalse(hasher.verify(first.toCharArray(), helper.passwordHash()));
+        assertTrue(helper.mustChangePassword());
+        assertEquals(42L, helper.oneTimeIssued());
         assertTrue(sessions.get(session.id()).isEmpty());
         assertEquals(UserCommands.Code.NOT_FOUND, users.reset("console", "ghost").code());
     }

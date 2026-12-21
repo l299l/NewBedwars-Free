@@ -65,6 +65,7 @@ public class ArenaDataJson {
         Gson gson = new Gson();
         String loadingArena = null;
         World loadingWorld = null;
+        IArena loadingInstance = null;
         try {
             JsonObject jsonObject = ArenaMigrator.migrate(gson.fromJson(json, JsonObject.class));
             String arenaName = jsonObject.get("arenaName").getAsString();
@@ -109,6 +110,7 @@ public class ArenaDataJson {
             Location waitingPos1 = getLocation(gson.fromJson(jsonObject.get("waitingPos1"), Object.class));
             Location waitingPos2 = getLocation(gson.fromJson(jsonObject.get("waitingPos2"), Object.class));
             IArena arena = new Arena(arenaName, Objects.requireNonNull(NewBedwars.plugin.getServer().getWorld(worldName)));
+            loadingInstance = arena;
             if (minPlayers != null) arena.setMinPlayers(minPlayers);
             if (maxInTeam != null) arena.setMaxInTeam(maxInTeam);
             if (waitingTime != null) arena.setWaitingTime(waitingTime);
@@ -274,6 +276,13 @@ public class ArenaDataJson {
         } catch (Exception e) {
             String what = loadingArena != null ? loadingArena : sourceFile != null ? "file " + sourceFile : "(unknown file)";
             NewBedwars.plugin.getLogger().log(Level.SEVERE, "Could not load arena " + what + ": " + e, e);
+            if (loadingInstance != null) {
+                try {
+                    loadingInstance.discardDisplay();
+                } catch (RuntimeException cleanup) {
+                    NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not discard the display of arena " + what, cleanup);
+                }
+            }
             if (loadingArena != null) {
                 ArenaRegistry.unregister(loadingArena, loadingWorld);
             }

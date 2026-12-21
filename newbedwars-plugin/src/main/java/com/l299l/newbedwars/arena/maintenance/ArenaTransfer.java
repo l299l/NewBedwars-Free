@@ -60,6 +60,11 @@ final class ArenaTransfer {
                 if (teamName == null || !teamName.isJsonPrimitive() || !SAFE_TEAM_NAME.matcher(teamName.getAsString()).matches()) {
                     throw new IOException("a team name contains illegal characters");
                 }
+                JsonElement display = team.getAsJsonObject().get("displayName");
+                if (display != null && display.isJsonPrimitive() && !isSafeDisplayName(display.getAsString())) {
+                    throw new IOException("the display name of team " + teamName.getAsString()
+                            + " is longer than 32 characters or contains < > & or colour characters");
+                }
             }
         }
         Path template = unpacked.resolve(TEMPLATE_ENTRY);
@@ -73,5 +78,16 @@ final class ArenaTransfer {
         json.remove("resourcePackUrl");
         json.remove("resourcePackHash");
         return new Imported(name, worldName, json, template);
+    }
+
+    static boolean isSafeDisplayName(String value) {
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) return true;
+        if (trimmed.length() > 32) return false;
+        for (int i = 0; i < trimmed.length(); i++) {
+            char c = trimmed.charAt(i);
+            if (c == '<' || c == '>' || c == '\u00a7' || c == '&' || Character.isISOControl(c)) return false;
+        }
+        return true;
     }
 }

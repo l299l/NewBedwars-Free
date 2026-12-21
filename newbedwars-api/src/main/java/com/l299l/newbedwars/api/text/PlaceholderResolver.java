@@ -3,6 +3,7 @@ package com.l299l.newbedwars.api.text;
 import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Supplies the value of a placeholder registered with
@@ -25,5 +26,5 @@ public interface PlaceholderResolver {
      *         MiniMessage, {@code &} codes and {@code &#RRGGBB}), a {@code Number} or any other object (its
      *         {@code toString()}, as plain text); {@code null} counts as empty
      */
-    Object resolve(Player viewer, ArenaView arena, TeamView team);
+    @Nullable Object resolve(@Nullable Player viewer, @Nullable ArenaView arena, @Nullable TeamView team);
 }

@@ -2,6 +2,8 @@ package com.l299l.newbedwars.api.shop;
 
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A shop or upgrade GUI, one file in {@code data/guis/}.
@@ -11,8 +13,6 @@ import java.util.Map;
  * @param size               9, 18, 27, 36, 45 or 54
  * @param headerSize         slots at the top that stay the same on every page, a multiple of 9
  * @param footerSize         slots at the bottom that stay the same on every page, a multiple of 9
- * @param closeOnTransaction deprecated and without effect. Always {@code false}, ignored when saving. Will be
- *                           removed in the first stable release (3.0.0)
  * @param fill               item used by {@code fill} slots: {@code ci:<item>} or {@code empty}
  * @param empty              item used by {@code empty} slots: {@code ci:<item>} or {@code empty}
  * @param slots              one entry per slot: {@code fill}, {@code empty}, {@code ci:<item>},
@@ -29,31 +29,17 @@ import java.util.Map;
  *                           map removes them. Since 2.8-beta
  * @since 2.7-beta
  */
-public record ShopGui(String id, String title, int size, int headerSize, int footerSize, @Deprecated(since = "2.8-beta", forRemoval = true) boolean closeOnTransaction,
-                      String fill, String empty, List<String> slots, List<ShopCategory> categories,
-                      List<String> problems, List<String> usedBy, Map<String, List<UpgradeTier>> upgradePrices,
-                      Map<String, ItemPrice> itemPrices) {
+public record ShopGui(@NotNull String id, @NotNull String title, int size, int headerSize, int footerSize,
+                      @NotNull String fill, @NotNull String empty, @NotNull List<String> slots,
+                      @NotNull List<ShopCategory> categories, @NotNull List<String> problems, @NotNull List<String> usedBy,
+                      @Nullable Map<String, List<UpgradeTier>> upgradePrices,
+                      @Nullable Map<String, ItemPrice> itemPrices) {
     public ShopGui {
-        closeOnTransaction = false;
         slots = slots == null ? List.of() : List.copyOf(slots);
         categories = categories == null ? List.of() : List.copyOf(categories);
         problems = problems == null ? List.of() : List.copyOf(problems);
         usedBy = usedBy == null ? List.of() : List.copyOf(usedBy);
         upgradePrices = upgradePrices == null ? null : Map.copyOf(upgradePrices);
         itemPrices = itemPrices == null ? null : Map.copyOf(itemPrices);
-    }
-
-    public ShopGui(String id, String title, int size, int headerSize, int footerSize, boolean closeOnTransaction,
-                   String fill, String empty, List<String> slots, List<ShopCategory> categories,
-                   List<String> problems, List<String> usedBy, Map<String, List<UpgradeTier>> upgradePrices) {
-        this(id, title, size, headerSize, footerSize, closeOnTransaction, fill, empty, slots, categories, problems, usedBy,
-                upgradePrices, null);
-    }
-
-    public ShopGui(String id, String title, int size, int headerSize, int footerSize, boolean closeOnTransaction,
-                   String fill, String empty, List<String> slots, List<ShopCategory> categories,
-                   List<String> problems, List<String> usedBy) {
-        this(id, title, size, headerSize, footerSize, closeOnTransaction, fill, empty, slots, categories, problems, usedBy,
-                null, null);
     }
 }

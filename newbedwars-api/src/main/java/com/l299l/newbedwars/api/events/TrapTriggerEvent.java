@@ -4,6 +4,8 @@ import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Fired before one trap of a team is set off by an enemy entering the team's base. A team with several traps
@@ -17,7 +19,12 @@ public class TrapTriggerEvent extends CancellableArenaEvent {
     private final Player enemy;
     private final String trap;
 
-    public TrapTriggerEvent(ArenaView arena, TeamView team, Player enemy, String trap) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public TrapTriggerEvent(@NotNull ArenaView arena,
+                            @NotNull TeamView team,
+                            @NotNull Player enemy,
+                            @NotNull String trap) {
         super(arena);
         this.team = team;
         this.enemy = enemy;
@@ -25,26 +32,26 @@ public class TrapTriggerEvent extends CancellableArenaEvent {
     }
 
     /** The team that owns the trap. */
-    public TeamView getTeam() {
+    public @NotNull TeamView getTeam() {
         return team;
     }
 
     /** The player who walked into the base. */
-    public Player getEnemy() {
+    public @NotNull Player getEnemy() {
         return enemy;
     }
 
     /** The upgrade name of the trap, e.g. {@code ALARMTRAP} or the name of an addon trap. */
-    public String getTrap() {
+    public @NotNull String getTrap() {
         return trap;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

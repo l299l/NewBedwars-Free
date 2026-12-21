@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.view;
 
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.UUID;
@@ -12,16 +13,16 @@ import java.util.UUID;
  */
 public interface PartyView {
     /** The party leader. */
-    UUID getLeader();
+    @NotNull UUID getLeader();
 
     /** Every member including the leader, online or not. Empty once the party is disbanded. */
-    List<UUID> getMembers();
+    @NotNull List<UUID> getMembers();
 
     /** The members who are online on this server. */
-    List<Player> getOnlineMembers();
+    @NotNull List<Player> getOnlineMembers();
 
     /** Whether the player is a member of this party. */
-    boolean contains(UUID player);
+    boolean contains(@NotNull UUID player);
 
     /** The number of members. */
     default int size() {

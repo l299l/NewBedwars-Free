@@ -68,7 +68,7 @@ public class NScoreboard {
         task = new BukkitRunnable() {
             @Override
             public void run() {
-                ErrorOnce.run(NewBedwars.plugin.getLogger(), "scoreboard update", NScoreboard.this::update);
+                ErrorOnce.run(NewBedwars.plugin.getLogger(), "scoreboard update", name, NScoreboard.this::update);
             }
         }.runTaskTimer(NewBedwars.plugin, 0, period);
         effectTask = animator == null ? null : new BukkitRunnable() {

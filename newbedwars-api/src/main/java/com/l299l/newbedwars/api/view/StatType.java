@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.api.view;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A player statistic that can be ranked.
  *
@@ -14,7 +16,7 @@ public enum StatType {
     BEDS_BROKEN,
     GAMES_PLAYED;
 
-    public int of(PlayerStatsView stats) {
+    public int of(@NotNull PlayerStatsView stats) {
         switch (this) {
             case WINS: return stats.getWins();
             case LOSSES: return stats.getLosses();

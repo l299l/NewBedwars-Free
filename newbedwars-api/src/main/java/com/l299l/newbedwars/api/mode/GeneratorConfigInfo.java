@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.api.mode;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A generator config file in {@code plugins/NewBedwars/generators/}.
  *
@@ -8,5 +10,5 @@ package com.l299l.newbedwars.api.mode;
  * @param builtIn  {@code true} for a config that ships with NewBedwars
  * @since 2.8-beta
  */
-public record GeneratorConfigInfo(String id, String fileName, boolean builtIn) {
+public record GeneratorConfigInfo(@NotNull String id, @NotNull String fileName, boolean builtIn) {
 }

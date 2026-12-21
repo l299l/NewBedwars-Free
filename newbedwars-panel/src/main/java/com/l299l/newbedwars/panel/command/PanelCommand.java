@@ -3,6 +3,7 @@ package com.l299l.newbedwars.panel.command;
 import com.l299l.newbedwars.panel.NewBedwarsPanel;
 import com.l299l.newbedwars.panel.PanelMessages;
 import com.l299l.newbedwars.panel.auth.Account;
+import com.l299l.newbedwars.panel.auth.SecretFile;
 import com.l299l.newbedwars.panel.network.NetworkService;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
@@ -14,6 +15,9 @@ import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -23,6 +27,7 @@ import java.util.function.Supplier;
 
 public final class PanelCommand implements TabExecutor {
     public static final String PERMISSION = "newbedwars.panel.manage";
+    public static final String SECRET_FILE = "network-secret.txt";
     private static final List<String> ROOT = List.of("status", "user", "network");
     private static final List<String> NETWORK = List.of("status", "secret", "forget");
     private static final List<String> USER = List.of("create", "reset", "delete", "list");
@@ -77,8 +82,19 @@ public final class PanelCommand implements TabExecutor {
             case "secret" -> {
                 byte[] bytes = new byte[36];
                 new SecureRandom().nextBytes(bytes);
-                send(sender, "NetworkSecret", Base64.getUrlEncoder().withoutPadding().encodeToString(bytes));
-                send(sender, "NetworkSecretNote");
+                String secret = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+                if (sender instanceof Player) {
+                    send(sender, "NetworkSecret", secret);
+                    send(sender, "NetworkSecretNote");
+                } else {
+                    Path file = plugin.getDataFolder().toPath().resolve(SECRET_FILE);
+                    try {
+                        SecretFile.writeAtomically(file, (secret + System.lineSeparator()).getBytes(StandardCharsets.UTF_8));
+                        send(sender, "NetworkSecretFile", file.toAbsolutePath().toString());
+                    } catch (IOException e) {
+                        send(sender, "NetworkSecretFileFailed", file.toAbsolutePath().toString());
+                    }
+                }
             }
             case "forget" -> {
                 if (!mayChange(sender)) {

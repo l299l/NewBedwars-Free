@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.view;
 
 import java.util.Optional;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A snapshot of an arena on a game server, as the proxy last reported it. Available on
@@ -8,15 +9,15 @@ import java.util.Optional;
  */
 public interface NetworkArenaView {
     /** The game server's name in the proxy. */
-    String getServer();
+    @NotNull String getServer();
 
-    String getName();
+    @NotNull String getName();
 
     /** The arena group, if the arena is in one. */
-    Optional<String> getGroup();
+    @NotNull Optional<String> getGroup();
 
     /** Empty when the arena is disabled. */
-    Optional<ArenaState> getState();
+    @NotNull Optional<ArenaState> getState();
 
     int getPlayerCount();
 

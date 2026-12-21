@@ -67,7 +67,7 @@ The answer contains a **one-time password**, shown only this once:
 [NBW Panel] It works once: the panel asks for a new password at the first login. It is not shown again.
 ```
 
-Log in with it. The panel then asks you to choose your own password (10 to 128 characters) before anything else can be used. After that, create further accounts in the panel under **Accounts**, or with the same command.
+Log in with it. The panel then asks you to choose your own password (10 to 128 characters) before anything else can be used. A one-time password is valid for 24 hours; after that the login is refused and you must run `nbwpanel user reset <name>` again. (Accounts that were waiting for a first login before this limit existed get their 24 hours counted from the first start with it.) After that, create further accounts in the panel under **Accounts**, or with the same command.
 
 If somebody forgets their password, run `nbwpanel user reset <name>`, or click **New password** in the panel. They get a new one-time password and are logged out everywhere.
 
@@ -177,7 +177,7 @@ Permission `newbedwars.panel.manage` (default: op). The console can always use t
 | `/nbwpanel user delete <name>` | deletes the account and logs it out (not the last admin) |
 | `/nbwpanel user list` | all accounts with their role; marks passwords that were not changed yet |
 | `/nbwpanel network status` | the panel's network role and, on a gateway, every server with its status and how its certificate is trusted |
-| `/nbwpanel network secret` | prints a new random `Network.Secret` (it is not saved anywhere) |
+| `/nbwpanel network secret` | makes a new random `Network.Secret`. A player gets it in chat; the console gets no text, because the console output goes to the server log: the secret is written to `plugins/NewBedwars-Panel/network-secret.txt` instead (readable only by the server's user where the system supports it). Copy it, then delete the file |
 | `/nbwpanel network forget <server>` | gateway: forgets the remembered certificate of a server, so the next connection trusts the certificate it sees (console or op only) |
 
 Account names have 3 to 32 characters: letters, digits, `_`, `.` and `-`. They are not case-sensitive.
@@ -295,7 +295,7 @@ Without a `Network.Role` (or with `STANDALONE`) nothing changes: one panel per s
 ### Setting it up
 
 1. Install `NewBedwars-Panel` on the lobby server and on every game server. The panel is a Paper plugin only: nothing is installed on the Velocity proxy, and the panels talk to each other directly over HTTPS, not through the proxy. Each panel needs its own `Port` if they share a machine (for example 8150, 8151, 8152), and the gateway must be able to reach the nodes' ports. Keep node ports closed to everyone else (firewall, private network).
-2. Make a secret: run `/nbwpanel network secret` on any server and copy the result.
+2. Make a secret: run `/nbwpanel network secret` on any server and copy the result (from the chat, or from `network-secret.txt` when you ran it in the console).
 3. On every game server, in `plugins/NewBedwars-Panel/config.yml`:
 
 ```yaml
@@ -373,7 +373,7 @@ Exports and uploaded imports are kept in `plugins/NewBedwars/data/exports/`, the
 - The page itself loads nothing from other sites (no CDN, no fonts, no tracking) and forbids being embedded in frames.
 - On a network, the secret is the key to every game server's panel. Keep `config.yml` private and don't expose node ports.
 - Check **Activity** (or `audit.log`) now and then. Failed and locked logins are recorded with the IP address.
-- `Bind: 0.0.0.0` makes the panel reachable from every network the server is on. If it doesn't have to be public, allow port 8150 only from your own IP in the firewall. The built-in web server has no protection against clients that keep many slow connections open, so a reverse proxy (nginx, Caddy) in front is the better choice for a panel that is open to the internet. The game itself is never slowed down by the panel.
+- `Bind: 0.0.0.0` makes the panel reachable from every network the server is on. If it doesn't have to be public, allow port 8150 only from your own IP in the firewall. The built-in web server has no protection against clients that keep many slow connections open, so a reverse proxy (nginx, Caddy) in front is the better choice for a panel that is open to the internet. Login attempts are rate-limited per IP address and per account, and the panel runs at most two password checks at a time (a third at the same moment gets "busy, try again"), so a flood of logins cannot use up the server's CPU.
 - Enable `TrustProxyHeaders` only behind your own reverse proxy. Otherwise anyone can fake their IP address, and with it the login lock.
 - Arena imports (upload and unzip) are limited to `Upload.MaxMegabytes`, 2 GB unpacked and 200 000 files, and files can only be written inside the server's export and map folders.
 - **Network mode uses one shared secret.** Anyone who has it (for example from a game server whose files leaked) can send signed requests to every other server's panel with any permission except the local-only ones. Treat every server that has the secret as trusted, keep node panels reachable only from the gateway, and change the secret (`/nbwpanel network secret` on one server, then on all) if one server is compromised.

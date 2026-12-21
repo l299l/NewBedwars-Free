@@ -49,6 +49,7 @@ import com.l299l.newbedwars.scoreboard.NScoreboard;
 import com.l299l.newbedwars.scoreboard.ScoreboardManager;
 import com.l299l.newbedwars.world.template.ArenaMaps;
 import com.l299l.newbedwars.utils.TeamColor;
+import com.l299l.newbedwars.version.CompatRule;
 import com.l299l.newbedwars.version.VersionCompat;
 import org.bukkit.*;
 import org.bukkit.block.Block;
@@ -1327,7 +1328,7 @@ public class Arena implements IArena {
 
     @Override
     public void disableRegeneration() {
-        world.setGameRule(GameRule.NATURAL_REGENERATION, false);
+        CompatRule.NATURAL_REGENERATION.set(world, false);
         broadcast(Msg.REGENERATION_DISABLED);
     }
 

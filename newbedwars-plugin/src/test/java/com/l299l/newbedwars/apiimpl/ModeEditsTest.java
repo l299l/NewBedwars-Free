@@ -180,7 +180,7 @@ class ModeEditsTest {
 
     @Test
     void validateModeAcceptsBlankReferencesAndRangeEdges() {
-        assertTrue(ModeEdits.validateMode(new ModeInfo("Ok", " ", "", null, null, 0, 100, false)).isEmpty());
-        assertEquals(2, ModeEdits.validateMode(new ModeInfo("Ok", null, null, null, null, -1, 101, false)).size());
+        assertTrue(ModeEdits.validateMode(new ModeInfo("Ok", " ", "", null, null, 0, 100, false, null, null)).isEmpty());
+        assertEquals(2, ModeEdits.validateMode(new ModeInfo("Ok", null, null, null, null, -1, 101, false, null, null)).size());
     }
 }

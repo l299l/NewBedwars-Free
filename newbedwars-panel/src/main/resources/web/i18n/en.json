@@ -171,6 +171,8 @@
   "error.password_weak": "The password can not be the account name.",
   "error.wrong_password": "The current password is wrong.",
   "error.locked": "Too many wrong tries. Wait a few minutes.",
+  "error.one_time_expired": "This one-time password has expired. Ask an admin to reset it again.",
+  "error.busy": "The server is busy checking other logins. Try again in a second.",
   "error.exists": "An account with this name already exists.",
   "error.not_found": "Not found.",
   "error.invalid_name": "Names have 3-32 characters: letters, digits, _ . -",

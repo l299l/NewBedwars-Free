@@ -3,6 +3,7 @@ package com.l299l.newbedwars.api.registry;
 import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.NewBedwarsAPI;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * What a special shop item does when a player right-clicks with it. Register it with
@@ -16,7 +17,7 @@ public interface ShopLogic {
      *
      * @return {@code true} to use up one item, {@code false} to keep it
      */
-    boolean perform(Player player, ArenaView arena);
+    boolean perform(@NotNull Player player, @NotNull ArenaView arena);
 
     /**
      * Like {@link #perform(Player, ArenaView)}, with the {@code name} of the shop item in items.yml that was
@@ -25,7 +26,7 @@ public interface ShopLogic {
      *
      * @since 2.8-beta
      */
-    default boolean perform(Player player, ArenaView arena, String itemName) {
+    default boolean perform(@NotNull Player player, @NotNull ArenaView arena, @NotNull String itemName) {
         return perform(player, arena);
     }
 }

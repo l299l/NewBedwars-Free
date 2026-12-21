@@ -7,6 +7,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -30,7 +33,14 @@ public class ChatFormatEvent extends Event implements Cancellable {
     private Component format;
     private boolean cancelled;
 
-    public ChatFormatEvent(ArenaView arena, Player sender, Player reader, TeamView team, boolean teamChat, Component format) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public ChatFormatEvent(@Nullable ArenaView arena,
+                           @NotNull Player sender,
+                           @Nullable Player reader,
+                           @Nullable TeamView team,
+                           boolean teamChat,
+                           @Nullable Component format) {
         this.arena = arena;
         this.sender = sender;
         this.reader = reader;
@@ -40,21 +50,21 @@ public class ChatFormatEvent extends Event implements Cancellable {
     }
 
     /** The arena of the message, empty for the lobby chat. */
-    public Optional<ArenaView> getArena() {
+    public @NotNull Optional<ArenaView> getArena() {
         return Optional.ofNullable(arena);
     }
 
-    public Player getSender() {
+    public @NotNull Player getSender() {
         return sender;
     }
 
     /** The player who gets this line. {@code null} for readers that are not players (the console). */
-    public Player getReader() {
+    public @Nullable Player getReader() {
         return reader;
     }
 
     /** The sender's team, or {@code null} for spectators, in the waiting lobby and in the lobby chat. */
-    public TeamView getTeam() {
+    public @Nullable TeamView getTeam() {
         return team;
     }
 
@@ -64,12 +74,12 @@ public class ChatFormatEvent extends Event implements Cancellable {
     }
 
     /** The finished chat line as this reader would get it. */
-    public Component getFormat() {
+    public @NotNull Component getFormat() {
         return format;
     }
 
     /** {@code null} counts as empty. */
-    public void setFormat(Component format) {
+    public void setFormat(@Nullable Component format) {
         this.format = format == null ? Component.empty() : format;
     }
 
@@ -84,11 +94,11 @@ public class ChatFormatEvent extends Event implements Cancellable {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

@@ -1,6 +1,8 @@
 package com.l299l.newbedwars.api.mode;
 
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A game mode from {@code modes.yml}: the settings {@link ModeService#applyMode} copies into an arena.
@@ -18,34 +20,10 @@ import java.util.Map;
  *                    {@code Ending}); a state that is not in the map is left unchanged. Empty for none
  * @since 2.8-beta
  */
-public record ModeInfo(String id, String generators, String gamePhases, String shopGui, String upgradeGui,
-                       int maxInTeam, int teams, boolean builtIn, String tablist, Map<String, String> scoreboards) {
+public record ModeInfo(@NotNull String id, @Nullable String generators, @Nullable String gamePhases,
+                       @Nullable String shopGui, @Nullable String upgradeGui, int maxInTeam, int teams, boolean builtIn,
+                       @Nullable String tablist, @NotNull Map<String, String> scoreboards) {
     public ModeInfo {
         scoreboards = scoreboards == null ? Map.of() : Map.copyOf(scoreboards);
-    }
-
-    /**
-     * Same as the full constructor with {@code scoreboards} empty.
-     *
-     * @since 2.8-beta
-     */
-    public ModeInfo(String id, String generators, String gamePhases, String shopGui, String upgradeGui,
-                    int maxInTeam, int teams, boolean builtIn, String tablist) {
-        this(id, generators, gamePhases, shopGui, upgradeGui, maxInTeam, teams, builtIn, tablist, Map.of());
-    }
-
-    /** Same as the full constructor with {@code tablist = null} and no scoreboards. */
-    public ModeInfo(String id, String generators, String gamePhases, String shopGui, String upgradeGui,
-                    int maxInTeam, int teams, boolean builtIn) {
-        this(id, generators, gamePhases, shopGui, upgradeGui, maxInTeam, teams, builtIn, null, Map.of());
-    }
-
-    /**
-     * Same as {@link #scoreboards()}.
-     *
-     * @since 2.9-beta
-     */
-    public Map<String, String> getScoreboards() {
-        return scoreboards;
     }
 }

@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.api.maintenance;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * One backup of an arena.
  *
@@ -8,5 +10,5 @@ package com.l299l.newbedwars.api.maintenance;
  * @param hasMap       the backup contains the map
  * @since 2.7-beta
  */
-public record ArenaBackup(String id, boolean hasArenaFile, boolean hasMap) {
+public record ArenaBackup(@NotNull String id, boolean hasArenaFile, boolean hasMap) {
 }

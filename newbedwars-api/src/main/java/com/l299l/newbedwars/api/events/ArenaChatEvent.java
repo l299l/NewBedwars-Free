@@ -5,6 +5,9 @@ import com.l299l.newbedwars.api.view.TeamView;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Fired after a player's arena or team chat message was delivered. It can't be cancelled; to block messages,
@@ -20,7 +23,13 @@ public class ArenaChatEvent extends ArenaEvent {
     private final boolean teamChat;
     private final TeamView team;
 
-    public ArenaChatEvent(ArenaView arena, Player player, String message, boolean teamChat, TeamView team) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public ArenaChatEvent(@NotNull ArenaView arena,
+                          @NotNull Player player,
+                          @NotNull String message,
+                          boolean teamChat,
+                          @Nullable TeamView team) {
         super(arena);
         this.player = player;
         this.message = message;
@@ -32,9 +41,16 @@ public class ArenaChatEvent extends ArenaEvent {
     /**
      * @param messageComponent the message as shown to the readers: formatted if the player may use colors
      * @since 2.9-beta
+     * <p>
+     * Not part of the API contract: only NewBedwars builds events, addons must not.
      */
-    public ArenaChatEvent(ArenaView arena, Player player, String message, Component messageComponent, boolean teamChat,
-                          TeamView team) {
+    @ApiStatus.Internal
+    public ArenaChatEvent(@NotNull ArenaView arena,
+                          @NotNull Player player,
+                          @NotNull String message,
+                          @Nullable Component messageComponent,
+                          boolean teamChat,
+                          @Nullable TeamView team) {
         super(arena);
         this.player = player;
         this.message = message;
@@ -43,12 +59,12 @@ public class ArenaChatEvent extends ArenaEvent {
         this.team = team;
     }
 
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
     /** The message without color codes. */
-    public String getMessage() {
+    public @NotNull String getMessage() {
         return message;
     }
 
@@ -57,7 +73,7 @@ public class ArenaChatEvent extends ArenaEvent {
      *
      * @since 2.9-beta
      */
-    public Component getMessageComponent() {
+    public @NotNull Component getMessageComponent() {
         return messageComponent != null ? messageComponent : Component.text(message);
     }
 
@@ -67,16 +83,16 @@ public class ArenaChatEvent extends ArenaEvent {
     }
 
     /** The player's team, or {@code null} for spectators and in the waiting lobby. */
-    public TeamView getTeam() {
+    public @Nullable TeamView getTeam() {
         return team;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

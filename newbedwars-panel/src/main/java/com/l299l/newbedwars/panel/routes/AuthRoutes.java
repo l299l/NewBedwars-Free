@@ -7,6 +7,7 @@ import com.l299l.newbedwars.panel.auth.Account;
 import com.l299l.newbedwars.panel.auth.AccountStore;
 import com.l299l.newbedwars.panel.auth.LoginLimiter;
 import com.l299l.newbedwars.panel.auth.PasswordHasher;
+import com.l299l.newbedwars.panel.auth.VerificationGate;
 import com.l299l.newbedwars.panel.auth.Permission;
 import com.l299l.newbedwars.panel.auth.Role;
 import com.l299l.newbedwars.panel.auth.SessionManager;
@@ -33,6 +34,7 @@ public final class AuthRoutes {
     private final AuditLog audit;
     private final String defaultLanguage;
     private final NetworkInfo network;
+    private final VerificationGate gate;
     private volatile String dummyHash;
 
     public record NetworkInfo(NetworkRole role, String serverId, boolean nodeLogin) {
@@ -46,6 +48,14 @@ public final class AuthRoutes {
 
     public AuthRoutes(AccountStore accounts, SessionManager sessions, LoginLimiter limiter, PasswordHasher hasher,
                       SessionCookie cookies, AuditLog audit, String defaultLanguage, NetworkInfo network) {
+        this(accounts, sessions, limiter, hasher, cookies, audit, defaultLanguage, network,
+                new VerificationGate(VerificationGate.DEFAULT_PERMITS));
+    }
+
+    public AuthRoutes(AccountStore accounts, SessionManager sessions, LoginLimiter limiter, PasswordHasher hasher,
+                      SessionCookie cookies, AuditLog audit, String defaultLanguage, NetworkInfo network,
+                      VerificationGate gate) {
+        this.gate = gate;
         this.network = network;
         this.accounts = accounts;
         this.sessions = sessions;
@@ -80,7 +90,11 @@ public final class AuthRoutes {
         }
         String userKey = "user:" + Account.key(name);
         String ipKey = "ip:" + request.ip();
-        long locked = Math.max(limiter.lockedFor(userKey), limiter.lockedFor(ipKey));
+        long locked = limiter.begin(userKey);
+        if (locked == 0) {
+            locked = limiter.begin(ipKey);
+            if (locked > 0) limiter.end(userKey);
+        }
         if (locked > 0) {
             if (limiter.noticeLock(userKey) | limiter.noticeLock(ipKey)) {
                 audit.record(name, request.ip(), "login", null, "locked");
@@ -90,30 +104,47 @@ public final class AuthRoutes {
             o.addProperty("retryAfter", (locked + 999) / 1000);
             return Response.json(429, o).header("Retry-After", String.valueOf((locked + 999) / 1000));
         }
-        Optional<Account> found = accounts.find(name);
-        char[] chars = password.toCharArray();
-        boolean ok;
+        boolean settled = false;
         try {
-            ok = hasher.verify(chars, found.map(Account::passwordHash).orElseGet(this::dummyHash)) && found.isPresent();
-            if (ok && hasher.needsRehash(found.get().passwordHash())) {
-                Account account = found.get();
-                accounts.put(account.withPassword(hasher.hash(chars), account.mustChangePassword()));
+            if (!gate.tryEnter()) throw new HttpError(429, "busy");
+            Optional<Account> found = accounts.find(name);
+            char[] chars = password.toCharArray();
+            boolean ok;
+            try {
+                ok = hasher.verify(chars, found.map(Account::passwordHash).orElseGet(this::dummyHash)) && found.isPresent();
+                if (ok && hasher.needsRehash(found.get().passwordHash())) {
+                    Account account = found.get();
+                    accounts.put(account.withPassword(hasher.hash(chars), account.mustChangePassword()));
+                }
+            } finally {
+                gate.leave();
+                PasswordHasher.wipe(chars);
             }
+            if (!ok) {
+                settled = true;
+                limiter.failure(userKey);
+                limiter.failure(ipKey);
+                audit.record(name, request.ip(), "login", null, "failed");
+                throw new HttpError(401, "bad_login");
+            }
+            settled = true;
+            limiter.success(userKey);
+            limiter.end(ipKey);
+            Account account = found.get();
+            if (account.oneTimeExpired(System.currentTimeMillis())) {
+                audit.record(account.name(), request.ip(), "login", null, "one_time_expired");
+                throw new HttpError(403, "one_time_expired");
+            }
+            if (request.session() != null) sessions.remove(request.session().id());
+            SessionManager.Session session = sessions.create(account.name());
+            audit.record(account.name(), request.ip(), "login", null, "ok");
+            return cookies.attach(Response.ok(me(account, accounts.role(account.role()), session)), request, session.id());
         } finally {
-            PasswordHasher.wipe(chars);
+            if (!settled) {
+                limiter.end(userKey);
+                limiter.end(ipKey);
+            }
         }
-        if (!ok) {
-            limiter.failure(userKey);
-            limiter.failure(ipKey);
-            audit.record(name, request.ip(), "login", null, "failed");
-            throw new HttpError(401, "bad_login");
-        }
-        limiter.success(userKey);
-        Account account = found.get();
-        if (request.session() != null) sessions.remove(request.session().id());
-        SessionManager.Session session = sessions.create(account.name());
-        audit.record(account.name(), request.ip(), "login", null, "ok");
-        return cookies.attach(Response.ok(me(account, accounts.role(account.role()), session)), request, session.id());
     }
 
     private String dummyHash() {
@@ -140,6 +171,7 @@ public final class AuthRoutes {
         if (next.equalsIgnoreCase(account.name())) throw new HttpError(400, "password_weak");
         String userKey = "user:" + account.key();
         if (limiter.lockedFor(userKey) > 0) throw new HttpError(429, "locked");
+        if (!gate.tryEnter()) throw new HttpError(429, "busy");
         char[] currentChars = current.toCharArray();
         char[] nextChars = next.toCharArray();
         try {
@@ -150,6 +182,7 @@ public final class AuthRoutes {
             }
             accounts.put(account.withPassword(hasher.hash(nextChars), false));
         } finally {
+            gate.leave();
             PasswordHasher.wipe(currentChars);
             PasswordHasher.wipe(nextChars);
         }

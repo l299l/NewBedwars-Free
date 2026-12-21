@@ -1,11 +1,11 @@
 package com.l299l.newbedwars.world;
 
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.version.CompatRule;
 import com.l299l.newbedwars.version.VersionCompat;
 import com.l299l.newbedwars.world.chunkgenerators.VoidGenerator;
 import com.l299l.newbedwars.world.schematic.SchematicManager;
 import org.bukkit.Bukkit;
-import org.bukkit.GameRule;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 
@@ -23,15 +23,15 @@ public class MainWorldCreator implements ArenaWorldCreator {
                 w = wc.createWorld();
                 assert w != null;
                 w.setSpawnLocation(0, 64, 0);
-                w.setGameRule(GameRule.KEEP_INVENTORY, true);
-                w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
-                w.setGameRule(GameRule.DO_FIRE_TICK, false);
-                w.setGameRule(GameRule.DISABLE_RAIDS, false);
-                w.setGameRule(GameRule.DO_TRADER_SPAWNING, false);
-                w.setGameRule(GameRule.DO_PATROL_SPAWNING, false);
-                w.setGameRule(GameRule.DO_INSOMNIA, false);
-                w.setGameRule(GameRule.DO_MOB_SPAWNING, false);
-                w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
+                CompatRule.KEEP_INVENTORY.set(w, true);
+                CompatRule.DAYLIGHT_CYCLE.set(w, false);
+                CompatRule.FIRE_TICK.set(w, false);
+                CompatRule.RAIDS_ENABLED.set(w, true);
+                CompatRule.TRADER_SPAWNING.set(w, false);
+                CompatRule.PATROL_SPAWNING.set(w, false);
+                CompatRule.INSOMNIA.set(w, false);
+                CompatRule.MOB_SPAWNING.set(w, false);
+                CompatRule.WEATHER_CYCLE.set(w, false);
                 VersionCompat.disableLocatorBar(w);
             }
             return true;

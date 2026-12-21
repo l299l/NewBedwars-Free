@@ -49,4 +49,20 @@ class ArenaTransferTest {
         IOException e = assertThrows(IOException.class, () -> ArenaTransfer.readImport(dir));
         assertTrue(e.getMessage().contains("no map"));
     }
+
+    @Test
+    void unsafeTeamDisplayNamesAreRejectedNamingTheTeam(@TempDir Path dir) throws Exception {
+        for (String bad : new String[]{"<red>Hi", "a>b", "a&cb", "a\u00a7cb", "x".repeat(33)}) {
+            write(dir, "[{\"name\":\"Red\",\"displayName\":\"" + bad + "\"}]");
+            IOException e = assertThrows(IOException.class, () -> ArenaTransfer.readImport(dir));
+            assertTrue(e.getMessage().contains("display name of team Red"), bad);
+        }
+    }
+
+    @Test
+    void safeTeamDisplayNamesPassTheCheck(@TempDir Path dir) throws Exception {
+        write(dir, "[{\"name\":\"Red\",\"displayName\":\"Czerwoni\"},{\"name\":\"Blue\",\"displayName\":\"" + "x".repeat(32) + "\"}]");
+        IOException e = assertThrows(IOException.class, () -> ArenaTransfer.readImport(dir));
+        assertTrue(e.getMessage().contains("no map"));
+    }
 }

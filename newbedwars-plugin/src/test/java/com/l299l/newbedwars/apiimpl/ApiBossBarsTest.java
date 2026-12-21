@@ -9,7 +9,8 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.bossbar.AddonBossBars;
 import com.l299l.newbedwars.bossbar.BossBarManager;
 import com.l299l.newbedwars.config.properties.Properties;
-import com.l299l.newbedwars.placeholder.AddonPlaceholders;
+import com.l299l.newbedwars.api.text.PlaceholderScope;
+import com.l299l.newbedwars.placeholder.registry.PlaceholderRegistry;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
@@ -80,7 +81,6 @@ class ApiBossBarsTest {
     void setUp() {
         savedName = Properties.ServerName;
         Properties.ServerName = "S";
-        AddonPlaceholders.clear();
         bukkit = mockStatic(Bukkit.class);
         registry = mockStatic(ArenaRegistry.class);
         scheduler = mock(BukkitScheduler.class);
@@ -130,7 +130,7 @@ class ApiBossBarsTest {
 
     @AfterEach
     void tearDown() {
-        AddonPlaceholders.clear();
+        PlaceholderRegistry.get().unregisterAll(addon);
         Properties.ServerName = savedName;
         NewBedwars.plugin = null;
         registry.close();
@@ -241,7 +241,7 @@ class ApiBossBarsTest {
     @Test
     void placeholdersResolveAndOnlyDynamicTextsRefresh() {
         inArena();
-        AddonPlaceholders.register("tag", (p, a) -> "TAG");
+        new ApiText(registrations, new ApiMessages()).registerPlaceholder(addon, "tag", PlaceholderScope.SERVER, (v, a, t) -> "TAG");
         AddonBossBar dynamic = api.show(addon, player, "/arena_name/ /players/ /tag/", BarColor.WHITE, BarStyle.SOLID, 1);
         AddonBossBar fixed = api.show(addon, player, "static", BarColor.WHITE, BarStyle.SOLID, 1);
         BossBar dynamicBar = created.get(0);

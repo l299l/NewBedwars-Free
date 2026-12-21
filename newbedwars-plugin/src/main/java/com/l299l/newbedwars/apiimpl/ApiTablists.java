@@ -1,7 +1,6 @@
 package com.l299l.newbedwars.apiimpl;
 
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.api.tablist.TablistPlaceholder;
 import com.l299l.newbedwars.api.tablist.TablistService;
 import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
@@ -14,10 +13,13 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class ApiTablists implements TablistService {
     private final ApiRegistrations registrations;
+    private final Set<Plugin> tracked = new HashSet<>();
 
     public ApiTablists(ApiRegistrations registrations) {
         this.registrations = registrations;
@@ -60,24 +62,37 @@ public final class ApiTablists implements TablistService {
         return manager != null && manager.getConfig().isLobbyEnabled();
     }
 
-    @Override
-    public void registerPlaceholder(Plugin owner, String name, TablistPlaceholder placeholder) {
-        if (placeholder == null) throw new IllegalArgumentException("placeholder is null");
-        new ApiPlaceholders(registrations).register(owner, name, placeholder::resolve);
+    private void track(Plugin owner) {
+        boolean first;
+        synchronized (tracked) {
+            first = tracked.add(owner);
+        }
+        if (first) {
+            registrations.add(owner, () -> {
+                synchronized (tracked) {
+                    tracked.remove(owner);
+                }
+                TablistManager manager = manager();
+                if (manager != null) manager.releaseOwner(owner);
+            });
+        }
     }
 
     @Override
-    public void setPlayerLayout(Player player, String layoutId) {
+    public void setPlayerLayout(Plugin owner, Player player, String layoutId) {
+        if (owner == null) throw new IllegalArgumentException("owner is null");
         if (player == null) throw new IllegalArgumentException("player is null");
         TablistManager manager = manager();
         if (manager == null) throw new IllegalArgumentException("there is no tab list layout " + layoutId);
-        manager.setOverride(player, layoutId);
+        manager.setOverride(owner, player, layoutId);
+        track(owner);
     }
 
     @Override
-    public void clearPlayerLayout(Player player) {
+    public void clearPlayerLayout(Plugin owner, Player player) {
+        if (owner == null) throw new IllegalArgumentException("owner is null");
         TablistManager manager = manager();
-        if (player != null && manager != null) manager.clearOverride(player);
+        if (player != null && manager != null) manager.clearOverride(owner, player);
     }
 
     @Override

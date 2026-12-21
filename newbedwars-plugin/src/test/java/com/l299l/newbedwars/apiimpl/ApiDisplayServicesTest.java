@@ -2,6 +2,7 @@ package com.l299l.newbedwars.apiimpl;
 
 import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
 import com.l299l.newbedwars.display.AddonDisplay;
+import com.l299l.newbedwars.text.TextParser;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -79,11 +80,35 @@ class ApiDisplayServicesTest {
     }
 
     @Test
+    void stringOverloadsAreParsedLikeOtherTexts() {
+        nametags.setPrefix(one, target, "&aVIP <bold>");
+        nametags.setSuffix(one, target, "<red>!");
+        belowNames.setText(one, target, "&7Below");
+        assertEquals(TextParser.parse("&aVIP <bold>"), AddonDisplay.get().prefix(id));
+        assertEquals(TextParser.parse("<red>!"), AddonDisplay.get().suffix(id));
+        assertEquals(TextParser.parse("&7Below"), AddonDisplay.get().below(id));
+    }
+
+    @Test
+    void nullStringOrComponentClears() {
+        nametags.setPrefix(one, target, Component.text("P"));
+        nametags.setPrefix(one, target, (String) null);
+        assertEquals(Component.empty(), AddonDisplay.get().prefix(id));
+        nametags.setSuffix(one, target, (Component) null);
+        assertEquals(Component.empty(), AddonDisplay.get().suffix(id));
+        belowNames.setText(one, target, "B");
+        belowNames.setText(one, target, (String) null);
+        assertNull(AddonDisplay.get().below(id));
+        belowNames.setText(one, target, Component.text("B"));
+        belowNames.setText(one, target, (Component) null);
+        assertNull(AddonDisplay.get().below(id));
+    }
+
+    @Test
     void argumentsAreChecked() {
         assertThrows(IllegalArgumentException.class, () -> nametags.setPrefix(null, target, Component.empty()));
         assertThrows(IllegalArgumentException.class, () -> nametags.setSuffix(one, null, Component.empty()));
         assertThrows(IllegalArgumentException.class, () -> nametags.clear(null, target));
-        assertThrows(IllegalArgumentException.class, () -> belowNames.setText(one, target, null));
         assertThrows(IllegalArgumentException.class, () -> belowNames.setText(null, target, Component.empty()));
         assertThrows(IllegalArgumentException.class, () -> belowNames.clear(one, null));
     }

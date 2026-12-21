@@ -5,6 +5,7 @@ import com.l299l.newbedwars.parties.Party;
 import com.l299l.newbedwars.parties.PartyManager;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.text.TextOut;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -72,5 +73,18 @@ class PartyPlaceholdersTest {
     void emptyWithoutPlugin() {
         NewBedwars.plugin = null;
         assertEquals("", value("party_size"));
+    }
+
+    @Test
+    void playerNamesAreNeverParsedAsMiniMessage() {
+        when(manager.nameOf(leader)).thenReturn("<red>Evil");
+        when(manager.nameOf(member)).thenReturn("<bold>Bad");
+        Party party = new Party(leader);
+        party.addMember(member);
+        when(manager.getParty(player)).thenReturn(party);
+        assertEquals(Component.text("<red>Evil"),
+                PlaceholderRegistry.get().resolve("party_leader", RenderContext.of(player)).orElseThrow());
+        assertEquals(Component.text("<red>Evil, <bold>Bad"),
+                PlaceholderRegistry.get().resolve("party_members", RenderContext.of(player)).orElseThrow());
     }
 }

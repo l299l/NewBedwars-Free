@@ -32,6 +32,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.scoreboard.RenderType;
 
@@ -56,7 +57,10 @@ public class TablistManager {
     private final Logger log;
     private final Map<UUID, String[]> applied = new HashMap<>();
     private final Map<UUID, String[]> rendered = new HashMap<>();
-    private final Map<UUID, String[]> overrides = new HashMap<>();
+    private record OwnedOverride(String layoutId, String arena, Plugin owner) {
+    }
+
+    private final Map<UUID, OwnedOverride> overrides = new HashMap<>();
     private final Map<UUID, ViewerDisplay> displays = new HashMap<>();
     private final Map<UUID, IArena> lastArena = new HashMap<>();
     private final Set<UUID> healthPending = new HashSet<>();
@@ -142,10 +146,10 @@ public class TablistManager {
     }
 
     public void inheritOverrides(TablistManager old) {
-        for (Map.Entry<UUID, String[]> e : old.overrides.entrySet()) {
-            String[] value = e.getValue();
-            TablistLayout layout = config.find(value[0]);
-            if (layout != null) overrides.put(e.getKey(), new String[]{layout.id(), value[1]});
+        for (Map.Entry<UUID, OwnedOverride> e : old.overrides.entrySet()) {
+            OwnedOverride value = e.getValue();
+            TablistLayout layout = config.find(value.layoutId());
+            if (layout != null) overrides.put(e.getKey(), new OwnedOverride(layout.id(), value.arena(), value.owner()));
         }
     }
 
@@ -157,7 +161,8 @@ public class TablistManager {
         lastArena.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
         PlayerBoards.prune();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            ErrorOnce.run(log, "tablist update", () -> update(player));
+            errorContext = "?";
+            ErrorOnce.run(log, "tablist update", () -> errorContext, () -> update(player));
         }
     }
 
@@ -170,8 +175,8 @@ public class TablistManager {
     }
 
     public TablistLayout layoutFor(IArena arena, Player player) {
-        String[] override = player == null ? null : overrides.get(player.getUniqueId());
-        TablistLayout forced = override == null ? null : config.find(override[0]);
+        OwnedOverride override = player == null ? null : overrides.get(player.getUniqueId());
+        TablistLayout forced = override == null ? null : config.find(override.layoutId());
         if (forced != null) return forced;
         String id = arena == null ? null : arena.getTablistId();
         if (id == null || id.isBlank()) id = Properties.DefaultTablist;
@@ -190,16 +195,33 @@ public class TablistManager {
         return layout == null ? TablistConfig.DEFAULT_ID : layout.id();
     }
 
-    public void setOverride(Player player, String layoutId) {
+    public void setOverride(Plugin owner, Player player, String layoutId) {
         TablistLayout layout = config.find(layoutId);
         if (layout == null) throw new IllegalArgumentException("there is no tab list layout " + layoutId);
         IArena arena = membership(player);
-        overrides.put(player.getUniqueId(), new String[]{layout.id(), arena == null ? null : arena.getArenaName()});
+        overrides.put(player.getUniqueId(), new OwnedOverride(layout.id(), arena == null ? null : arena.getArenaName(), owner));
         refresh(player);
     }
 
-    public void clearOverride(Player player) {
-        if (overrides.remove(player.getUniqueId()) != null) refresh(player);
+    public void clearOverride(Plugin owner, Player player) {
+        OwnedOverride current = overrides.get(player.getUniqueId());
+        if (current == null || !Objects.equals(current.owner(), owner)) return;
+        overrides.remove(player.getUniqueId());
+        refresh(player);
+    }
+
+    public void releaseOwner(Plugin owner) {
+        List<UUID> affected = new ArrayList<>();
+        for (Map.Entry<UUID, OwnedOverride> e : new ArrayList<>(overrides.entrySet())) {
+            if (Objects.equals(e.getValue().owner(), owner)) {
+                overrides.remove(e.getKey());
+                affected.add(e.getKey());
+            }
+        }
+        for (UUID id : affected) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) refresh(player);
+        }
     }
 
     public void forget(Player player) {
@@ -236,6 +258,8 @@ public class TablistManager {
         return arena.getSpectators().contains(player) || arena.getPlayers().contains(player.getUniqueId()) ? arena : null;
     }
 
+    private String errorContext = "?";
+
     public void update(Player player) {
         if (player == null) return;
         IArena arena = ArenaRegistry.byWorld(player.getWorld());
@@ -247,8 +271,8 @@ public class TablistManager {
         IArena member = arena == null || !(arena.getSpectators().contains(player)
                 || arena.getPlayers().contains(player.getUniqueId())) ? null : arena;
         trackArena(player, member);
-        String[] override = overrides.get(player.getUniqueId());
-        if (override != null && !Objects.equals(override[1], member == null ? null : member.getArenaName())) {
+        OwnedOverride override = overrides.get(player.getUniqueId());
+        if (override != null && !Objects.equals(override.arena(), member == null ? null : member.getArenaName())) {
             overrides.remove(player.getUniqueId());
         }
         TablistSection section = null;
@@ -268,6 +292,7 @@ public class TablistManager {
             section = config.lobby();
             lobby = true;
         }
+        errorContext = lobby ? "lobby" : layoutId == null ? "?" : layoutId;
         if (section == null) {
             restore(player);
             return;

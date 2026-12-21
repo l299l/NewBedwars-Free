@@ -18,7 +18,9 @@ import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.config.properties.Properties;
-import com.l299l.newbedwars.placeholder.AddonPlaceholders;
+import com.l299l.newbedwars.api.text.PlaceholderScope;
+import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
+import com.l299l.newbedwars.placeholder.registry.PlaceholderRegistry;
 import com.l299l.newbedwars.scoreboard.NScoreboard;
 import com.l299l.newbedwars.scoreboard.ScoreboardOverrides;
 import net.kyori.adventure.text.format.TextColor;
@@ -27,6 +29,7 @@ import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.scheduler.BukkitTask;
@@ -111,6 +114,9 @@ class ApiScoreboardsTest {
     private String savedName;
     private ScoreboardManager manager;
     private ApiScoreboards api;
+    private ApiRegistrations registrations;
+    private Plugin addon;
+    private Plugin other;
     private Player player;
     private World world;
     private IArena arena;
@@ -124,9 +130,13 @@ class ApiScoreboardsTest {
     @BeforeEach
     void setUp() {
         RegistryDefaults.install();
+        addon = mock(Plugin.class);
+        when(addon.getName()).thenReturn("Addon");
+        other = mock(Plugin.class);
+        when(other.getName()).thenReturn("Other");
         savedName = Properties.ServerName;
         Properties.ServerName = "S";
-        AddonPlaceholders.clear();
+        PlaceholderRegistry.get().unregisterAll(addon);
         ScoreboardOverrides.clearAll();
         bukkit = mockStatic(Bukkit.class);
         registry = mockStatic(ArenaRegistry.class);
@@ -162,7 +172,8 @@ class ApiScoreboardsTest {
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         manager.loadScoreboards();
         when(plugin.getScoreboardManager()).thenReturn(manager);
-        api = new ApiScoreboards();
+        registrations = new ApiRegistrations();
+        api = new ApiScoreboards(registrations);
 
         UUID id = UUID.randomUUID();
         player = mock(Player.class);
@@ -184,7 +195,7 @@ class ApiScoreboardsTest {
 
     @AfterEach
     void tearDown() {
-        AddonPlaceholders.clear();
+        PlaceholderRegistry.get().unregisterAll(addon);
         ScoreboardOverrides.clearAll();
         PlayerBoards.clear();
         Properties.ServerName = savedName;
@@ -208,10 +219,10 @@ class ApiScoreboardsTest {
 
     @Test
     void unknownIdIsRejectedAndCaseIsIgnored() {
-        assertThrows(IllegalArgumentException.class, () -> api.setPlayerScoreboard(player, "Nope"));
-        assertThrows(IllegalArgumentException.class, () -> api.setPlayerScoreboard(player, null));
-        assertThrows(IllegalArgumentException.class, () -> api.setPlayerScoreboard(null, "Waiting"));
-        api.setPlayerScoreboard(player, "playing");
+        assertThrows(IllegalArgumentException.class, () -> api.setPlayerScoreboard(addon, player, "Nope"));
+        assertThrows(IllegalArgumentException.class, () -> api.setPlayerScoreboard(addon, player, null));
+        assertThrows(IllegalArgumentException.class, () -> api.setPlayerScoreboard(addon, null, "Waiting"));
+        api.setPlayerScoreboard(addon, player, "playing");
         assertEquals("Playing", manager.effectiveTemplate("Waiting", arena, player));
         verify(arena).refreshScoreboard(player);
     }
@@ -219,36 +230,90 @@ class ApiScoreboardsTest {
     @Test
     void overrideBeatsTheArenaTemplateUntilCleared() {
         assertEquals("Waiting", manager.effectiveTemplate("Waiting", arena, player));
-        api.setPlayerScoreboard(player, "Playing");
+        api.setPlayerScoreboard(addon, player, "Playing");
         assertEquals("Playing", manager.effectiveTemplate("Waiting", arena, player));
         assertEquals("Playing", manager.effectiveTemplate("Ending", arena, player));
-        api.clearPlayerScoreboard(player);
+        api.clearPlayerScoreboard(addon, player);
         assertEquals("Waiting", manager.effectiveTemplate("Waiting", arena, player));
         verify(arena, times(2)).refreshScoreboard(player);
     }
 
     @Test
     void overrideClearsWhenArenaChangesOrPlayerQuits() {
-        api.setPlayerScoreboard(player, "Playing");
+        api.setPlayerScoreboard(addon, player, "Playing");
         IArena other = mock(IArena.class);
         when(other.getArenaName()).thenReturn("other");
         assertEquals("Waiting", manager.effectiveTemplate("Waiting", other, player));
         assertEquals("Waiting", manager.effectiveTemplate("Waiting", arena, player));
 
-        api.setPlayerScoreboard(player, "Playing");
-        api.hide(player);
+        api.setPlayerScoreboard(addon, player, "Playing");
+        api.hide(addon, player);
         ScoreboardOverrides.forget(player);
         assertEquals("Waiting", manager.effectiveTemplate("Waiting", arena, player));
     }
 
     @Test
-    void hideAndShow() {
-        api.hide(player);
+    void overridesAreOwnedAndLastWriterWins() {
+        api.setPlayerScoreboard(addon, player, "Playing");
+        api.setPlayerScoreboard(other, player, "Right");
+        assertEquals("Right", manager.effectiveTemplate("Waiting", arena, player));
+        api.clearPlayerScoreboard(addon, player);
+        assertEquals("Right", manager.effectiveTemplate("Waiting", arena, player));
+        api.clearPlayerScoreboard(other, player);
+        assertEquals("Waiting", manager.effectiveTemplate("Waiting", arena, player));
+    }
+
+    @Test
+    void clearByANonOwnerDoesNothingAndDoesNotRefresh() {
+        api.setPlayerScoreboard(addon, player, "Playing");
+        verify(arena, times(1)).refreshScoreboard(player);
+        api.clearPlayerScoreboard(other, player);
+        assertEquals("Playing", manager.effectiveTemplate("Waiting", arena, player));
+        verify(arena, times(1)).refreshScoreboard(player);
+    }
+
+    @Test
+    void hideIsKeptWhileAnotherOwnerStillHides() {
+        api.hide(addon, player);
+        api.hide(other, player);
+        api.show(addon, player);
         assertNull(manager.effectiveTemplate("Waiting", arena, player));
-        api.show(player);
+        api.show(other, player);
+        assertEquals("Waiting", manager.effectiveTemplate("Waiting", arena, player));
+    }
+
+    @Test
+    void ownerIsRequired() {
+        assertThrows(IllegalArgumentException.class, () -> api.setPlayerScoreboard(null, player, "Playing"));
+        assertThrows(IllegalArgumentException.class, () -> api.clearPlayerScoreboard(null, player));
+        assertThrows(IllegalArgumentException.class, () -> api.hide(null, player));
+        assertThrows(IllegalArgumentException.class, () -> api.show(null, player));
+    }
+
+    @Test
+    void disablingTheOwnerReleasesItsOverridesAndRefreshes() {
+        UUID id = player.getUniqueId();
+        bukkit.when(() -> Bukkit.getPlayer(id)).thenReturn(player);
+        api.setPlayerScoreboard(addon, player, "Playing");
+        api.hide(addon, player);
+        api.setPlayerScoreboard(other, player, "Right");
+        registrations.releaseAll(addon);
+        assertEquals("Right", manager.effectiveTemplate("Waiting", arena, player));
+        verify(arena, times(4)).refreshScoreboard(player);
+        registrations.releaseAll(other);
+        assertEquals("Waiting", manager.effectiveTemplate("Waiting", arena, player));
+        api.setPlayerScoreboard(addon, player, "Playing");
+        assertEquals("Playing", manager.effectiveTemplate("Waiting", arena, player));
+    }
+
+    @Test
+    void hideAndShow() {
+        api.hide(addon, player);
+        assertNull(manager.effectiveTemplate("Waiting", arena, player));
+        api.show(addon, player);
         assertEquals("Waiting", manager.effectiveTemplate("Waiting", arena, player));
         verify(arena, times(2)).refreshScoreboard(player);
-        api.show(player);
+        api.show(addon, player);
         verify(arena, times(2)).refreshScoreboard(player);
     }
 
@@ -269,7 +334,7 @@ class ApiScoreboardsTest {
 
     @Test
     void creationRendersAndFiresOneEvent() {
-        AddonPlaceholders.register("tag", (p, a) -> "TAG");
+        new ApiText(registrations, new ApiMessages()).registerPlaceholder(addon, "tag", PlaceholderScope.SERVER, (v, a, t) -> "TAG");
         List<ScoreboardUpdateEvent> seen = new ArrayList<>();
         listeners.add(seen::add);
         NScoreboard sb = create("Waiting");
@@ -498,7 +563,7 @@ class ApiScoreboardsTest {
         assertEquals("EndingScoreboard", manager.templateFor("EndingScoreboard", arena));
         assertEquals("InGameScoreboard", manager.templateFor("InGameScoreboard", arena));
         assertEquals("Hex", manager.effectiveTemplate("Hex", arena, player));
-        api.setPlayerScoreboard(player, "Right");
+        api.setPlayerScoreboard(addon, player, "Right");
         assertEquals("Right", manager.effectiveTemplate(manager.templateFor("WaitingScoreboard", arena), arena, player));
     }
 

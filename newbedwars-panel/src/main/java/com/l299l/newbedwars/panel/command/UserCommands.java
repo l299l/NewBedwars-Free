@@ -81,7 +81,7 @@ public final class UserCommands {
         if (!actor.mayGrant(role)) return log(actor, "user.create", Result.of(Code.FORBIDDEN, name));
         if (accounts.find(name).isPresent()) return log(actor, "user.create", Result.of(Code.EXISTS, name));
         String password = randomPassword();
-        Account account = new Account(name, hash(password), role.name(), true, clock.getAsLong());
+        Account account = new Account(name, hash(password), role.name(), true, clock.getAsLong(), clock.getAsLong());
         try {
             accounts.put(account);
         } catch (IOException e) {
@@ -97,7 +97,7 @@ public final class UserCommands {
         if (!mayTouch(actor, account)) return log(actor, "user.reset", Result.of(Code.FORBIDDEN, account.name()));
         String password = randomPassword();
         try {
-            accounts.put(account.withPassword(hash(password), true));
+            accounts.put(account.withOneTimePassword(hash(password), clock.getAsLong()));
         } catch (IOException e) {
             return log(actor, "user.reset", Result.of(Code.SAVE_FAILED, account.name()));
         }

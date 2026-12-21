@@ -3,6 +3,8 @@ package com.l299l.newbedwars.api.command;
 import com.l299l.newbedwars.api.view.ArenaView;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.List;
@@ -10,19 +12,19 @@ import java.util.List;
 /** A {@code /bw <name>} subcommand added by an addon. It is listed in {@code /bw help} like the built-in ones. */
 public interface AddonCommand {
     /** The name after {@code /bw}. It must not clash with another subcommand in the same contexts. */
-    String getName();
+    @NotNull String getName();
 
     /**
      * Shown in {@code /bw help}. Server owners can replace it with a {@code HelpDesc-<name>} key in the
      * language files.
      */
-    String getDescription();
+    @NotNull String getDescription();
 
     /** Usage shown in {@code /bw help}, e.g. {@code /bw mycommand <player>}. */
-    String getSyntax();
+    @NotNull String getSyntax();
 
     /** Shown when hovering the command in {@code /bw help}. */
-    String getExample();
+    @NotNull String getExample();
 
     /**
      * Runs the command for a player, on the server thread.
@@ -30,10 +32,10 @@ public interface AddonCommand {
      * @param args  all arguments, {@code args[0]} is the command name
      * @param arena the arena the player is in or setting up, or {@code null} outside arenas
      */
-    void perform(Player player, String[] args, ArenaView arena);
+    void perform(@NotNull Player player, @NotNull String[] args, @Nullable ArenaView arena);
 
     /** Suggestions for the argument being typed, the last one in {@code args}. */
-    default List<String> tabComplete(Player player, String[] args) {
+    default @NotNull List<String> tabComplete(@NotNull Player player, @NotNull String[] args) {
         return Collections.emptyList();
     }
 
@@ -45,7 +47,7 @@ public interface AddonCommand {
      *
      * @since 2.8-beta
      */
-    default String permission() {
+    default @Nullable String permission() {
         return null;
     }
 
@@ -56,7 +58,7 @@ public interface AddonCommand {
      * @param args all arguments, {@code args[0]} is the command name
      * @since 2.7-beta
      */
-    default void performConsole(CommandSender sender, String[] args) {
+    default void performConsole(@NotNull CommandSender sender, @NotNull String[] args) {
     }
 
     /**
@@ -64,7 +66,7 @@ public interface AddonCommand {
      *
      * @since 2.7-beta
      */
-    default List<String> tabCompleteConsole(CommandSender sender, String[] args) {
+    default @NotNull List<String> tabCompleteConsole(@NotNull CommandSender sender, @NotNull String[] args) {
         return Collections.emptyList();
     }
 }

@@ -3,8 +3,9 @@ package com.l299l.newbedwars.api.edit;
 import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.ArenaState;
 import com.l299l.newbedwars.api.view.GeneratorKind;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -23,17 +24,7 @@ public interface ArenaEditor {
     /** @param maxInTeam at least 1 */
     void setMaxInTeam(int maxInTeam);
 
-    void setWaitingSpawn(Location location);
-
-    /**
-     * Adds a team.
-     *
-     * @param color a color, not a format code like {@code BOLD}
-     * @throws IllegalArgumentException when the name is blank or a team with that name exists
-     * @deprecated use {@link #createTeam(String, String)}; will be removed in 3.0.0
-     */
-    @Deprecated(since = "2.9-beta")
-    TeamEditor createTeam(String name, ChatColor color);
+    void setWaitingSpawn(@NotNull Location location);
 
     /**
      * Adds a team.
@@ -42,19 +33,19 @@ public interface ArenaEditor {
      * @throws IllegalArgumentException when the name is blank, the color is unknown or a team with that name exists
      * @since 2.9-beta
      */
-    TeamEditor createTeam(String name, String colorId);
+    @NotNull TeamEditor createTeam(@NotNull String name, @NotNull String colorId);
 
-    Optional<TeamEditor> getTeam(String name);
+    @NotNull Optional<TeamEditor> getTeam(@NotNull String name);
 
     /** Returns {@code false} when there is no such team. */
-    boolean removeTeam(String name);
+    boolean removeTeam(@NotNull String name);
 
     /**
      * Adds a diamond or emerald generator. Team generators are set with {@link TeamEditor#setGenerator}.
      *
      * @param kind {@link GeneratorKind#DIAMOND} or {@link GeneratorKind#EMERALD}
      */
-    void addGenerator(GeneratorKind kind, Location location);
+    void addGenerator(@NotNull GeneratorKind kind, @NotNull Location location);
 
     /**
      * Removes a diamond or emerald generator.
@@ -70,7 +61,7 @@ public interface ArenaEditor {
      * @throws IllegalArgumentException when there is no GUI with that id
      * @since 2.7-beta
      */
-    void setShopGui(String guiId);
+    void setShopGui(@NotNull String guiId);
 
     /**
      * Sets the tab list layout ({@code tablists.yml}) of the arena and refreshes the tab list of its players.
@@ -79,7 +70,7 @@ public interface ArenaEditor {
      * @throws IllegalArgumentException when there is no layout with that id
      * @since 2.8-beta
      */
-    void setTablist(String layoutId);
+    void setTablist(@Nullable String layoutId);
 
     /**
      * Sets the GUI the team upgrade shop opens.
@@ -87,7 +78,7 @@ public interface ArenaEditor {
      * @throws IllegalArgumentException when there is no GUI with that id
      * @since 2.7-beta
      */
-    void setUpgradeGui(String guiId);
+    void setUpgradeGui(@NotNull String guiId);
 
     /**
      * Adds a {@link com.l299l.newbedwars.api.view.GeneratorKind#CUSTOM} generator, like
@@ -97,7 +88,7 @@ public interface ArenaEditor {
      * @throws IllegalArgumentException when the arena's generator file has no custom generator with that id
      * @since 2.8-beta
      */
-    void addCustomGenerator(String id, Location location);
+    void addCustomGenerator(@NotNull String id, @NotNull Location location);
 
     /** Writes the arena file now. */
     void save();

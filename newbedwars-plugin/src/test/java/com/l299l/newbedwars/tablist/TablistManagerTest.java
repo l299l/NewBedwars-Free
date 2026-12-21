@@ -623,4 +623,30 @@ class TablistManagerTest {
         assertEquals(Component.text("changed", NamedTextColor.GOLD), h.getValue());
         verify(player).playerListName(Component.text("listed"));
     }
+
+    @Test
+    void belowNameTitleIsRenderedAndPassedToTheObjective() {
+        when(player.getHealth()).thenReturn(20.0);
+        Objective objective = mock(Objective.class);
+        Score score = mock(Score.class);
+        when(objective.getScore("Steve")).thenReturn(score);
+        when(board.registerNewObjective(ArgumentMatchers.eq(HealthBoards.BELOW_NAME),
+                ArgumentMatchers.nullable(Criteria.class), any(Component.class))).thenReturn(objective);
+        when(board.getObjective(HealthBoards.BELOW_NAME)).thenReturn(null, objective);
+        TablistManager below = managerFor("""
+                BelowName:
+                  Enabled: true
+                  Title: "HP"
+                Layouts:
+                  Default:
+                    Waiting:
+                      Header: ["x"]
+                """);
+        try (MockedStatic<ArenaRegistry> reg = mockStatic(ArenaRegistry.class)) {
+            reg.when(() -> ArenaRegistry.byWorld(world)).thenReturn(arena);
+            below.update(player);
+            verify(objective).displayName(ArgumentMatchers.argThat((Component c) ->
+                    c != null && "HP".equals(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(c))));
+        }
+    }
 }

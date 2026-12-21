@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.api.shop;
 
+import org.jetbrains.annotations.Nullable;
+
 /**
  * A per-GUI override of one shop item's price and amount ({@code ItemPrices:} in a GUI file).
  *
@@ -8,5 +10,5 @@ package com.l299l.newbedwars.api.shop;
  * @param amount   how many the player gets, 1 to 64; 0 keeps the item's own amount
  * @since 2.8-beta
  */
-public record ItemPrice(int price, String currency, int amount) {
+public record ItemPrice(int price, @Nullable String currency, int amount) {
 }

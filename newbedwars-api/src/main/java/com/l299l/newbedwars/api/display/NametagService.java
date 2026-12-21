@@ -3,6 +3,8 @@ package com.l299l.newbedwars.api.display;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Name tag prefixes and suffixes set by addons. They win over the {@code Nametag} settings of
@@ -22,15 +24,32 @@ public interface NametagService {
     /**
      * Sets the prefix shown before the name of {@code target}. {@code null} or an empty component removes the prefix
      * (the tag then has no prefix, even when {@code tablists.yml} defines one); use {@link #clear} to go back to
-     * the configured one.
+     * the configured one. Passing a literal {@code null} is ambiguous between this and the {@code String}
+     * overload, so call {@link #clear} instead.
      *
      * @throws IllegalArgumentException for a {@code null} owner or target
      */
-    void setPrefix(Plugin owner, Player target, Component prefix);
+    void setPrefix(@NotNull Plugin owner, @NotNull Player target, @Nullable Component prefix);
 
-    /** Like {@link #setPrefix} for the text after the name. */
-    void setSuffix(Plugin owner, Player target, Component suffix);
+    /**
+     * {@link #setPrefix(Plugin, Player, Component)} with a text that is parsed like a text of a language file:
+     * MiniMessage tags, {@code &} color codes and {@code &#RRGGBB} can be mixed. Placeholders are not resolved.
+     * {@code null} or an empty text removes the prefix.
+     *
+     * @since 3.0.0
+     */
+    void setPrefix(@NotNull Plugin owner, @NotNull Player target, @Nullable String prefix);
+
+    /** Like {@link #setPrefix(Plugin, Player, Component)} for the text after the name. */
+    void setSuffix(@NotNull Plugin owner, @NotNull Player target, @Nullable Component suffix);
+
+    /**
+     * {@link #setPrefix(Plugin, Player, String)} for the text after the name.
+     *
+     * @since 3.0.0
+     */
+    void setSuffix(@NotNull Plugin owner, @NotNull Player target, @Nullable String suffix);
 
     /** Removes the prefix and suffix {@code owner} set for {@code target}. */
-    void clear(Plugin owner, Player target);
+    void clear(@NotNull Plugin owner, @NotNull Player target);
 }

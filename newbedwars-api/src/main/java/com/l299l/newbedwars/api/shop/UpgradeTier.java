@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.api.shop;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * One buyable level of a team upgrade or trap.
  *
@@ -7,5 +9,5 @@ package com.l299l.newbedwars.api.shop;
  * @param currency {@code IRON}, {@code GOLD}, {@code DIAMOND} or {@code EMERALD}
  * @since 2.7-beta
  */
-public record UpgradeTier(int price, String currency) {
+public record UpgradeTier(int price, @NotNull String currency) {
 }

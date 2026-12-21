@@ -5,6 +5,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Fired whenever NewBedwars sends a player to the lobby. Change the target, or cancel it and handle the
@@ -16,26 +19,28 @@ public class PlayerSendToLobbyEvent extends Event implements Cancellable {
     private final Reason reason;
     private Location target;
 
-    public PlayerSendToLobbyEvent(Player player, Reason reason, Location target) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public PlayerSendToLobbyEvent(@NotNull Player player, @NotNull Reason reason, @Nullable Location target) {
         this.player = player;
         this.reason = reason;
         this.target = target;
     }
 
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
-    public Reason getReason() {
+    public @NotNull Reason getReason() {
         return reason;
     }
 
     /** Where the player will be teleported. */
-    public Location getTarget() {
+    public @Nullable Location getTarget() {
         return target;
     }
 
-    public void setTarget(Location target) {
+    public void setTarget(@Nullable Location target) {
         this.target = target;
     }
 
@@ -79,11 +84,11 @@ public class PlayerSendToLobbyEvent extends Event implements Cancellable {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

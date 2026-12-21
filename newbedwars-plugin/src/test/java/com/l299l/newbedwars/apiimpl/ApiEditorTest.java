@@ -15,7 +15,6 @@ import com.l299l.newbedwars.arena.generators.Generator;
 import com.l299l.newbedwars.arena.generators.GeneratorType;
 import com.l299l.newbedwars.arena.team.Team;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -93,7 +92,7 @@ class ApiEditorTest {
             when(arena.status()).thenReturn(status);
             assertThrows(IllegalStateException.class, () -> new ApiEditor(arena), status.name());
             assertThrows(IllegalStateException.class, () -> editor.setMinPlayers(2), status.name());
-            assertThrows(IllegalStateException.class, () -> editor.createTeam("Red", ChatColor.RED), status.name());
+            assertThrows(IllegalStateException.class, () -> editor.createTeam("Red", "RED"), status.name());
         }
     }
 
@@ -120,7 +119,7 @@ class ApiEditorTest {
 
     @Test
     void teamsCanBeCreatedFoundAndRemoved() {
-        TeamEditor red = editor.createTeam("Red", ChatColor.RED);
+        TeamEditor red = editor.createTeam("Red", "RED");
         assertEquals("Red", red.getName());
         assertTrue(teams.containsKey("Red"));
         assertTrue(editor.getTeam("Red").isPresent());
@@ -131,20 +130,11 @@ class ApiEditorTest {
 
     @Test
     void teamCreationIsValidated() {
-        editor.createTeam("Red", ChatColor.RED);
-        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Red", ChatColor.BLUE));
-        assertThrows(IllegalArgumentException.class, () -> editor.createTeam(" ", ChatColor.BLUE));
-        assertThrows(IllegalArgumentException.class, () -> editor.createTeam(null, ChatColor.BLUE));
-        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Bold", ChatColor.BOLD));
-        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Null", (ChatColor) null));
-    }
-
-    @Test
-    void teamColorChangesThroughTheTeam() {
-        editor.createTeam("Red", ChatColor.RED).setColor(ChatColor.GOLD);
-        assertEquals(TeamColorId.GOLD, teams.get("Red").getColor());
-        TeamEditor team = editor.getTeam("Red").orElseThrow();
-        assertThrows(IllegalArgumentException.class, () -> team.setColor(ChatColor.ITALIC));
+        editor.createTeam("Red", "RED");
+        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Red", "BLUE"));
+        assertThrows(IllegalArgumentException.class, () -> editor.createTeam(" ", "BLUE"));
+        assertThrows(IllegalArgumentException.class, () -> editor.createTeam(null, "BLUE"));
+        assertThrows(IllegalArgumentException.class, () -> editor.createTeam("Bold", "BOLD"));
     }
 
     @Test
@@ -163,7 +153,7 @@ class ApiEditorTest {
 
     @Test
     void teamSpawnBedAndGeneratorAreSetAndCleared() {
-        TeamEditor team = editor.createTeam("Red", ChatColor.RED);
+        TeamEditor team = editor.createTeam("Red", "RED");
         Location spawn = inArena();
         team.setSpawn(spawn);
         assertSame(spawn, teams.get("Red").getTeamSpawn());
@@ -179,7 +169,7 @@ class ApiEditorTest {
 
     @Test
     void bedNeedsARealBedAtTheLocation() {
-        TeamEditor team = editor.createTeam("Red", ChatColor.RED);
+        TeamEditor team = editor.createTeam("Red", "RED");
         Location location = inArena();
         Block block = mock(Block.class);
         when(location.getBlock()).thenReturn(block);
@@ -195,7 +185,7 @@ class ApiEditorTest {
 
     @Test
     void shopAndUpgradeNpcsNeedLivingEntities() {
-        TeamEditor team = editor.createTeam("Red", ChatColor.RED);
+        TeamEditor team = editor.createTeam("Red", "RED");
         Location location = inArena();
         assertThrows(IllegalArgumentException.class, () -> team.setShop(location, EntityType.ARROW));
         assertThrows(IllegalArgumentException.class, () -> team.setUpgrades(location, EntityType.ARROW));
@@ -212,7 +202,7 @@ class ApiEditorTest {
 
     @Test
     void locationsOutsideTheArenaWorldAreRejected() {
-        TeamEditor team = editor.createTeam("Red", ChatColor.RED);
+        TeamEditor team = editor.createTeam("Red", "RED");
         Location elsewhere = mock(Location.class);
         when(elsewhere.getWorld()).thenReturn(mock(World.class));
         assertThrows(IllegalArgumentException.class, () -> team.setSpawn(elsewhere));

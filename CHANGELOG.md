@@ -7,6 +7,28 @@ All notable changes to NewBedwars are documented here.
 ### Added
 - **Below-name title** - `BelowName.Title` in `tablists.yml` adds a separate second part after the health, for example `20 ❤`
 
+### Fixed
+- **Game rules on future Paper versions** - Arena and lobby world rules (keep inventory, no daylight or weather cycle, no mob spawning and so on) no longer depend on rule names that Paper 26.x is removing
+- **Errors from more than one display** - When two different scoreboards, boss bars or tab list layouts fail, each one is now reported once in the console with its name; before, only the first was shown
+- **Arena that fails to load** - No longer leaves a stray waiting boss bar running until `/bw reload`
+- **Blank `BelowName.Title`** - An empty or invalid title is treated as not set
+- **Imported arenas** - An arena zip whose team display name is longer than 32 characters or contains `<`, `>`, `&` or `§` is refused with an error naming the team
+- **Party placeholders** - `party_leader` and `party_members` show player names exactly as they are, never as formatting
+- **Panel: network secret** - `/nbwpanel network secret` run from the console no longer prints the secret into the server log; it is written to `network-secret.txt` in the panel folder instead
+- **Panel: one-time passwords** - One-time passwords of new or reset panel accounts expire after 24 hours; reset the account again after that. Accounts that were already waiting for their first login get their 24 hours from the first start after the update
+- **Panel: login load** - The panel checks at most two passwords at a time and answers further attempts with "busy", and parallel wrong guesses can no longer slip past the login lock
+- **Proxy: MySQL driver** - The bundled MySQL driver was updated to a version without known security issues
+
+### Changed
+- **Smaller plugin jar** - The plugin no longer bundles two libraries it only used to format arena files, so the jar is about 2.8 MB smaller. Arena files saved from now on are written as `"key": value` instead of `"key" : value`; old files load as before
+
+### Addon API
+- **API version 3** - `getApiVersion()` returns 3. Addons built for 2.9-beta or older that use removed methods must be rebuilt against 3.0.0
+- **Removed** - The members deprecated in 2.8-beta and 2.9-beta (`TeamView.getColor`, `TeamEditor.setColor`, `ArenaEditor.createTeam(String, ChatColor)`, `CommandContext.SETUP_BUILDING`, `ShopGui.closeOnTransaction`), the older `ShopGui`, `ShopItem` and `ModeInfo` constructors and `ModeInfo.getScoreboards()`
+- **One way to register placeholders** - `getText().registerPlaceholder(owner, name, scope, resolver)`; `NewBedwarsAPI.registerPlaceholder`, `TablistService.registerPlaceholder`, `TextPlaceholder` and `TablistPlaceholder` are gone
+- **Per-player overrides belong to an addon** - `ScoreboardService.setPlayerScoreboard`, `clearPlayerScoreboard`, `hide`, `show` and `TablistService.setPlayerLayout`, `clearPlayerLayout` take the addon as first argument; an addon can only clear its own override, and its overrides are removed when it is disabled
+- **Null rules** - The whole API is annotated with `@NotNull`/`@Nullable`; `NametagService` and `BelowNameService` also take `String` texts. Event constructors are internal and not part of the API
+
 ## [2.9-beta] - 08.12.2026 "Display Update"
 
 Requires Paper 1.21.4 or newer and Java 21. 2.8-beta is the last version for Minecraft 1.17 to 1.21.3.

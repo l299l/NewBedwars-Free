@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.mode;
 
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Result of {@link ModeService#applyMode}.
@@ -10,7 +11,7 @@ import java.util.List;
  * @param teamsDiffer with {@link Code#OK}: the arena's team count differs from the mode's {@link ModeInfo#teams()}
  * @since 2.8-beta
  */
-public record ModeResult(Code code, List<String> missing, boolean teamsDiffer) {
+public record ModeResult(@NotNull Code code, @NotNull List<String> missing, boolean teamsDiffer) {
     public ModeResult {
         missing = missing == null ? List.of() : List.copyOf(missing);
     }

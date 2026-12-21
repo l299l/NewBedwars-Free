@@ -7,6 +7,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -28,7 +31,14 @@ public class TablistUpdateEvent extends Event implements Cancellable {
     private Component playerListName;
     private boolean cancelled;
 
-    public TablistUpdateEvent(Player player, ArenaView arena, String layout, String header, String footer, String playerListName) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public TablistUpdateEvent(@NotNull Player player,
+                              @Nullable ArenaView arena,
+                              @Nullable String layout,
+                              @Nullable String header,
+                              @Nullable String footer,
+                              @Nullable String playerListName) {
         this.player = player;
         this.arena = arena;
         this.layout = layout;
@@ -40,9 +50,16 @@ public class TablistUpdateEvent extends Event implements Cancellable {
     /**
      * @param playerListName {@code null} when the layout sets no {@code PlayerFormat}
      * @since 2.9-beta
+     * <p>
+     * Not part of the API contract: only NewBedwars builds events, addons must not.
      */
-    public TablistUpdateEvent(Player player, ArenaView arena, String layout, Component header, Component footer,
-                              Component playerListName) {
+    @ApiStatus.Internal
+    public TablistUpdateEvent(@NotNull Player player,
+                              @Nullable ArenaView arena,
+                              @Nullable String layout,
+                              @Nullable Component header,
+                              @Nullable Component footer,
+                              @Nullable Component playerListName) {
         this.player = player;
         this.arena = arena;
         this.layout = layout;
@@ -52,77 +69,77 @@ public class TablistUpdateEvent extends Event implements Cancellable {
     }
 
     /** The player whose tab list changes. */
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
     /** The arena the player plays or spectates in, empty in the lobby. */
-    public Optional<ArenaView> getArena() {
+    public @NotNull Optional<ArenaView> getArena() {
         return Optional.ofNullable(arena);
     }
 
     /** The layout used, or {@code null} for the lobby tab list. */
-    public String getLayout() {
+    public @Nullable String getLayout() {
         return layout;
     }
 
     /** The header, lines joined by {@code \n}, with {@code §} colors. Empty for none. */
-    public String getHeader() {
+    public @NotNull String getHeader() {
         return TextBridge.legacy(header);
     }
 
     /** {@code null} counts as empty. The text is parsed: MiniMessage, {@code &} codes and {@code §} codes can be mixed. */
-    public void setHeader(String header) {
+    public void setHeader(@Nullable String header) {
         this.header = TextBridge.parse(header);
     }
 
     /** The header, lines joined by newlines. Empty for none. @since 2.9-beta */
-    public Component getHeaderComponent() {
+    public @NotNull Component getHeaderComponent() {
         return header;
     }
 
     /** {@code null} counts as empty. @since 2.9-beta */
-    public void setHeader(Component header) {
+    public void setHeader(@Nullable Component header) {
         this.header = header == null ? Component.empty() : header;
     }
 
     /** The footer, lines joined by {@code \n}, with {@code §} colors. Empty for none. */
-    public String getFooter() {
+    public @NotNull String getFooter() {
         return TextBridge.legacy(footer);
     }
 
     /** {@code null} counts as empty. The text is parsed like {@link #setHeader(String)}. */
-    public void setFooter(String footer) {
+    public void setFooter(@Nullable String footer) {
         this.footer = TextBridge.parse(footer);
     }
 
     /** The footer, lines joined by newlines. Empty for none. @since 2.9-beta */
-    public Component getFooterComponent() {
+    public @NotNull Component getFooterComponent() {
         return footer;
     }
 
     /** {@code null} counts as empty. @since 2.9-beta */
-    public void setFooter(Component footer) {
+    public void setFooter(@Nullable Component footer) {
         this.footer = footer == null ? Component.empty() : footer;
     }
 
     /** The name shown in the player list, or {@code null} when the layout sets no {@code PlayerFormat}. */
-    public String getPlayerListName() {
+    public @Nullable String getPlayerListName() {
         return playerListName == null ? null : TextBridge.legacy(playerListName);
     }
 
     /** {@code null} shows the vanilla name. The text is parsed like {@link #setHeader(String)}. */
-    public void setPlayerListName(String playerListName) {
+    public void setPlayerListName(@Nullable String playerListName) {
         this.playerListName = playerListName == null ? null : TextBridge.parse(playerListName);
     }
 
     /** The name shown in the player list, or {@code null} when the layout sets no {@code PlayerFormat}. @since 2.9-beta */
-    public Component getPlayerListNameComponent() {
+    public @Nullable Component getPlayerListNameComponent() {
         return playerListName;
     }
 
     /** {@code null} shows the vanilla name. @since 2.9-beta */
-    public void setPlayerListName(Component playerListName) {
+    public void setPlayerListName(@Nullable Component playerListName) {
         this.playerListName = playerListName;
     }
 
@@ -137,11 +154,11 @@ public class TablistUpdateEvent extends Event implements Cancellable {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

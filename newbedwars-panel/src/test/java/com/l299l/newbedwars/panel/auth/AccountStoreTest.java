@@ -111,4 +111,25 @@ class AccountStoreTest {
         Files.write(keyFile, new byte[5]);
         assertThrows(IOException.class, () -> SecretFile.loadOrCreateKey(keyFile, null));
     }
+
+    @Test
+    void oneTimeIssuedIsKeptAndOldFilesStartTheirDayAtLoad() throws IOException {
+        Path file = dir.resolve("accounts.dat");
+        AccountStore store = AccountStore.open(file, key(1));
+        store.put(new Account("withstamp", "pbkdf2-sha256$1$AA$AA", "admin", true, 1L, 777L));
+        store.put(new Account("oldfile", "pbkdf2-sha256$1$AA$AA", "staff", true, 1L));
+        store.put(new Account("normal", "pbkdf2-sha256$1$AA$AA", "staff", false, 1L, 555L));
+
+        long before = System.currentTimeMillis();
+        AccountStore again = AccountStore.open(file, key(1));
+        long after = System.currentTimeMillis();
+        assertEquals(777L, again.find("withstamp").orElseThrow().oneTimeIssued());
+        long migrated = again.find("oldfile").orElseThrow().oneTimeIssued();
+        assertTrue(migrated >= before && migrated <= after);
+        assertFalse(again.find("oldfile").orElseThrow().oneTimeExpired(migrated + Account.ONE_TIME_LIFETIME_MILLIS));
+        assertTrue(again.find("oldfile").orElseThrow().oneTimeExpired(migrated + Account.ONE_TIME_LIFETIME_MILLIS + 1));
+        assertEquals(0L, again.find("normal").orElseThrow().oneTimeIssued());
+
+        assertEquals(migrated, AccountStore.open(file, key(1)).find("oldfile").orElseThrow().oneTimeIssued());
+    }
 }

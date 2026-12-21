@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.api.shop;
 
 import java.util.List;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A category of a shop GUI: a button that opens a page with its items.
@@ -12,7 +13,8 @@ import java.util.List;
  * @param items       item references: an item name, {@code ci:<item>} or {@code upg:<upgrade>}
  * @since 2.7-beta
  */
-public record ShopCategory(String id, String name, String icon, String description, List<String> items) {
+public record ShopCategory(@NotNull String id, @NotNull String name, @NotNull String icon, @NotNull String description,
+                           @NotNull List<String> items) {
     public ShopCategory {
         description = description == null ? "" : description;
         items = items == null ? List.of() : List.copyOf(items);

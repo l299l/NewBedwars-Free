@@ -3,6 +3,8 @@ package com.l299l.newbedwars.api.events;
 import com.l299l.newbedwars.api.view.ArenaState;
 import com.l299l.newbedwars.api.view.ArenaView;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Fired after an arena changed its {@link ArenaState}.
@@ -19,28 +21,30 @@ public class ArenaStateChangeEvent extends ArenaEvent {
     private final ArenaState previous;
     private final ArenaState next;
 
-    public ArenaStateChangeEvent(ArenaView arena, ArenaState previous, ArenaState next) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public ArenaStateChangeEvent(@NotNull ArenaView arena, @NotNull ArenaState previous, @NotNull ArenaState next) {
         super(arena);
         this.previous = previous;
         this.next = next;
     }
 
     /** The state before the change. */
-    public ArenaState getPrevious() {
+    public @NotNull ArenaState getPrevious() {
         return previous;
     }
 
     /** The new state, the same as {@code getArena().getState()}. */
-    public ArenaState getNext() {
+    public @NotNull ArenaState getNext() {
         return next;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

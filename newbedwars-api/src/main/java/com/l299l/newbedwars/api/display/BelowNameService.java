@@ -3,6 +3,8 @@ package com.l299l.newbedwars.api.display;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Replaces the text shown below a player's name (the {@code BelowName} format of {@code tablists.yml}). It only
@@ -17,12 +19,23 @@ import org.bukkit.plugin.Plugin;
 public interface BelowNameService {
     /**
      * Shows {@code text} below the name of {@code target} for every viewer instead of the configured format; the
-     * health value stays the score behind it.
+     * health value stays the score behind it. A {@code null} text removes the text {@code owner} set, like
+     * {@link #clear}; since the {@code String} overload exists a literal {@code null} is ambiguous, so call
+     * {@link #clear} instead.
      *
-     * @throws IllegalArgumentException for a {@code null} owner, target or text
+     * @throws IllegalArgumentException for a {@code null} owner or target
      */
-    void setText(Plugin owner, Player target, Component text);
+    void setText(@NotNull Plugin owner, @NotNull Player target, @Nullable Component text);
+
+    /**
+     * {@link #setText(Plugin, Player, Component)} with a text that is parsed like a text of a language file:
+     * MiniMessage tags, {@code &} color codes and {@code &#RRGGBB} can be mixed. Placeholders are not resolved.
+     * A {@code null} text removes the text {@code owner} set.
+     *
+     * @since 3.0.0
+     */
+    void setText(@NotNull Plugin owner, @NotNull Player target, @Nullable String text);
 
     /** Removes the text {@code owner} set for {@code target}. */
-    void clear(Plugin owner, Player target);
+    void clear(@NotNull Plugin owner, @NotNull Player target);
 }

@@ -5,6 +5,9 @@ import com.l299l.newbedwars.api.view.TeamView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -20,11 +23,24 @@ public class PlayerKillEvent extends ArenaEvent {
     private final DamageCause cause;
     private final TeamView dragonTeam;
 
-    public PlayerKillEvent(ArenaView arena, Player victim, Player killer, boolean finalKill, DamageCause cause) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public PlayerKillEvent(@NotNull ArenaView arena,
+                           @NotNull Player victim,
+                           @Nullable Player killer,
+                           boolean finalKill,
+                           @NotNull DamageCause cause) {
         this(arena, victim, killer, finalKill, cause, null);
     }
 
-    public PlayerKillEvent(ArenaView arena, Player victim, Player killer, boolean finalKill, DamageCause cause, TeamView dragonTeam) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public PlayerKillEvent(@NotNull ArenaView arena,
+                           @NotNull Player victim,
+                           @Nullable Player killer,
+                           boolean finalKill,
+                           @NotNull DamageCause cause,
+                           @Nullable TeamView dragonTeam) {
         super(arena);
         this.victim = victim;
         this.killer = killer;
@@ -33,7 +49,7 @@ public class PlayerKillEvent extends ArenaEvent {
         this.dragonTeam = dragonTeam;
     }
 
-    public Player getVictim() {
+    public @NotNull Player getVictim() {
         return victim;
     }
 
@@ -41,7 +57,7 @@ public class PlayerKillEvent extends ArenaEvent {
      * The player credited with the kill, or {@code null} when nobody gets it (fall damage, lava, a dragon...).
      * A player who hit the victim shortly before a fall or void death still gets the kill.
      */
-    public Player getKiller() {
+    public @Nullable Player getKiller() {
         return killer;
     }
 
@@ -54,21 +70,21 @@ public class PlayerKillEvent extends ArenaEvent {
      * What killed the victim. Every death in the void is {@code VOID}, including the arena's quick void and
      * being knocked off by a player. {@code CUSTOM} means the server reported no cause.
      */
-    public DamageCause getCause() {
+    public @NotNull DamageCause getCause() {
         return cause;
     }
 
     /** The team whose dragon killed the victim. Empty when it wasn't a dragon. */
-    public Optional<TeamView> getDragonTeam() {
+    public @NotNull Optional<TeamView> getDragonTeam() {
         return Optional.ofNullable(dragonTeam);
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

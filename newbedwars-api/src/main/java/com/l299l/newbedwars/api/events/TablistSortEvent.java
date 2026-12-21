@@ -4,6 +4,9 @@ import com.l299l.newbedwars.api.view.ArenaView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -26,41 +29,46 @@ public class TablistSortEvent extends Event {
     private final ArenaView arena;
     private String rankKey;
 
-    public TablistSortEvent(Player viewer, Player target, ArenaView arena, String rankKey) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public TablistSortEvent(@NotNull Player viewer,
+                            @NotNull Player target,
+                            @Nullable ArenaView arena,
+                            @Nullable String rankKey) {
         this.viewer = viewer;
         this.target = target;
         this.arena = arena;
         this.rankKey = rankKey == null ? "" : rankKey;
     }
 
-    public Player getViewer() {
+    public @NotNull Player getViewer() {
         return viewer;
     }
 
-    public Player getTarget() {
+    public @NotNull Player getTarget() {
         return target;
     }
 
     /** The arena of the viewer, empty in the lobby. */
-    public Optional<ArenaView> getArena() {
+    public @NotNull Optional<ArenaView> getArena() {
         return Optional.ofNullable(arena);
     }
 
-    public String getRankKey() {
+    public @NotNull String getRankKey() {
         return rankKey;
     }
 
     /** {@code null} counts as empty. */
-    public void setRankKey(String rankKey) {
+    public void setRankKey(@Nullable String rankKey) {
         this.rankKey = rankKey == null ? "" : rankKey;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

@@ -3,6 +3,8 @@ package com.l299l.newbedwars.api.events;
 import com.l299l.newbedwars.api.view.ArenaView;
 import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * Fired before a player who is not playing starts spectating a running game ({@code /bw spectate}, the spectate menu,
@@ -15,21 +17,23 @@ public class PlayerSpectateEvent extends CancellableArenaEvent {
     private static final HandlerList HANDLERS = new HandlerList();
     private final Player player;
 
-    public PlayerSpectateEvent(ArenaView arena, Player player) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public PlayerSpectateEvent(@NotNull ArenaView arena, @NotNull Player player) {
         super(arena);
         this.player = player;
     }
 
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

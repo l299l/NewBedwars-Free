@@ -7,6 +7,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
+import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -38,7 +41,13 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
     private List<Component> rights;
     private boolean cancelled;
 
-    public ScoreboardUpdateEvent(Player player, ArenaView arena, String scoreboard, String title, List<String> lines) {
+    /** Not part of the API contract: only NewBedwars builds events, addons must not. */
+    @ApiStatus.Internal
+    public ScoreboardUpdateEvent(@NotNull Player player,
+                                 @Nullable ArenaView arena,
+                                 @NotNull String scoreboard,
+                                 @Nullable String title,
+                                 @NotNull List<String> lines) {
         this.player = player;
         this.arena = arena;
         this.scoreboard = scoreboard;
@@ -53,9 +62,16 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
      * @param rights the right-aligned part of each row, {@code null} entries for rows without one; the same size as
      *               {@code rows}, or {@code null} for none
      * @since 2.9-beta
+     * <p>
+     * Not part of the API contract: only NewBedwars builds events, addons must not.
      */
-    public ScoreboardUpdateEvent(Player player, ArenaView arena, String scoreboard, Component title, List<Component> rows,
-                                 List<Component> rights) {
+    @ApiStatus.Internal
+    public ScoreboardUpdateEvent(@NotNull Player player,
+                                 @Nullable ArenaView arena,
+                                 @NotNull String scoreboard,
+                                 @Nullable Component title,
+                                 @NotNull List<Component> rows,
+                                 @Nullable List<@Nullable Component> rights) {
         this.player = player;
         this.arena = arena;
         this.scoreboard = scoreboard;
@@ -76,32 +92,32 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
     }
 
     /** The player whose scoreboard changes. */
-    public Player getPlayer() {
+    public @NotNull Player getPlayer() {
         return player;
     }
 
     /** The arena the player plays or spectates in. */
-    public Optional<ArenaView> getArena() {
+    public @NotNull Optional<ArenaView> getArena() {
         return Optional.ofNullable(arena);
     }
 
     /** The id of the scoreboard in {@code scoreboards.yml}. */
-    public String getScoreboard() {
+    public @NotNull String getScoreboard() {
         return scoreboard;
     }
 
     /** The title as a string with {@code §} colors. {@link #getTitleComponent()} keeps RGB colors and gradients. */
-    public String getTitle() {
+    public @NotNull String getTitle() {
         return TextBridge.legacy(title);
     }
 
     /** {@code null} counts as empty. The text is parsed: MiniMessage, {@code &} codes and {@code §} codes can be mixed. */
-    public void setTitle(String title) {
+    public void setTitle(@Nullable String title) {
         this.title = TextBridge.parse(title);
     }
 
     /** @since 2.9-beta */
-    public Component getTitleComponent() {
+    public @NotNull Component getTitleComponent() {
         return title;
     }
 
@@ -110,7 +126,7 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
      *
      * @since 2.9-beta
      */
-    public void setTitle(Component title) {
+    public void setTitle(@Nullable Component title) {
         this.title = title == null ? Component.empty() : title;
     }
 
@@ -118,7 +134,7 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
      * A copy of the lines, top to bottom, with {@code §} colors. A line with a right-aligned part contains
      * {@link #RIGHT} between both parts. Changing the list does nothing; use the setter.
      */
-    public List<String> getLines() {
+    public @NotNull List<String> getLines() {
         List<String> out = new ArrayList<>(lines.size());
         for (int i = 0; i < lines.size(); i++) {
             String left = TextBridge.legacy(lines.get(i));
@@ -132,7 +148,7 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
      *
      * @since 2.9-beta
      */
-    public List<Component> getLineComponents() {
+    public @NotNull List<Component> getLineComponents() {
         return new ArrayList<>(lines);
     }
 
@@ -142,7 +158,7 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
      *
      * @since 2.9-beta
      */
-    public List<Component> getRightComponents() {
+    public @NotNull List<@Nullable Component> getRightComponents() {
         return new ArrayList<>(rights);
     }
 
@@ -153,7 +169,7 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
      * @throws IllegalArgumentException for {@code null}, a {@code null} line or more than {@link #MAX_LINES} lines
      * @since 2.9-beta
      */
-    public void setLineComponents(List<Component> lines) {
+    public void setLineComponents(@NotNull List<Component> lines) {
         setRows(lines, null);
     }
 
@@ -166,7 +182,7 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
      *                                  lists of different sizes
      * @since 2.9-beta
      */
-    public void setRows(List<Component> lines, List<Component> rights) {
+    public void setRows(@NotNull List<Component> lines, @Nullable List<@Nullable Component> rights) {
         if (lines == null) throw new IllegalArgumentException("lines is null");
         if (lines.size() > MAX_LINES) throw new IllegalArgumentException("a scoreboard has at most " + MAX_LINES + " lines");
         for (Component line : lines) {
@@ -183,7 +199,7 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
      *
      * @throws IllegalArgumentException for {@code null}, a {@code null} line or more than {@link #MAX_LINES} lines
      */
-    public void setLines(List<String> lines) {
+    public void setLines(@NotNull List<String> lines) {
         if (lines == null) throw new IllegalArgumentException("lines is null");
         if (lines.size() > MAX_LINES) throw new IllegalArgumentException("a scoreboard has at most " + MAX_LINES + " lines");
         for (String line : lines) {
@@ -205,11 +221,11 @@ public class ScoreboardUpdateEvent extends Event implements Cancellable {
     }
 
     @Override
-    public HandlerList getHandlers() {
+    public @NotNull HandlerList getHandlers() {
         return HANDLERS;
     }
 
-    public static HandlerList getHandlerList() {
+    public static @NotNull HandlerList getHandlerList() {
         return HANDLERS;
     }
 }

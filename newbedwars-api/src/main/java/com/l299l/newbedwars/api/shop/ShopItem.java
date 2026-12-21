@@ -2,6 +2,7 @@ package com.l299l.newbedwars.api.shop;
 
 import java.util.List;
 import java.util.Map;
+import org.jetbrains.annotations.NotNull;
 
 /**
  * A shop item from items.yml. Names are case-insensitive and can't be changed once the item exists.
@@ -29,10 +30,11 @@ import java.util.Map;
  *                       otherwise
  * @since 2.7-beta
  */
-public record ShopItem(String name, String material, int amount, int price, String priceType, String onBuy, String logic,
-                       boolean permanent, String permission, Map<String, Integer> enchantments, List<String> flags,
-                       List<String> usedBy, List<String> commands, String openGui, String givePermission,
-                       String priceMaterial) {
+public record ShopItem(@NotNull String name, @NotNull String material, int amount, int price, @NotNull String priceType,
+                       @NotNull String onBuy, @NotNull String logic, boolean permanent, @NotNull String permission,
+                       @NotNull Map<String, Integer> enchantments, @NotNull List<String> flags, @NotNull List<String> usedBy,
+                       @NotNull List<String> commands, @NotNull String openGui, @NotNull String givePermission,
+                       @NotNull String priceMaterial) {
     public ShopItem {
         enchantments = enchantments == null ? Map.of() : Map.copyOf(enchantments);
         flags = flags == null ? List.of() : List.copyOf(flags);
@@ -45,23 +47,12 @@ public record ShopItem(String name, String material, int amount, int price, Stri
     }
 
     /**
-     * An item without commands, GUI, granted permission or price material.
-     *
-     * @since 2.7-beta
-     */
-    public ShopItem(String name, String material, int amount, int price, String priceType, String onBuy, String logic,
-                    boolean permanent, String permission, Map<String, Integer> enchantments, List<String> flags,
-                    List<String> usedBy) {
-        this(name, material, amount, price, priceType, onBuy, logic, permanent, permission, enchantments, flags, usedBy,
-                null, null, null, null);
-    }
-
-    /**
      * A plain item: costs {@code price} {@code priceType} ({@code IRON}, {@code GOLD}, {@code DIAMOND} or
      * {@code EMERALD}), gives {@code amount} {@code material} and uses the item logic {@code logic}
      * ({@code "NONE"} for none). Not permanent, with no permission, enchantments or flags.
      */
-    public static ShopItem of(String name, String material, int amount, int price, String priceType, String logic) {
-        return new ShopItem(name, material, amount, price, priceType, "GIVE_ITEM", logic, false, "", null, null, null);
+    public static @NotNull ShopItem of(@NotNull String name, @NotNull String material, int amount, int price,
+                                       @NotNull String priceType, @NotNull String logic) {
+        return new ShopItem(name, material, amount, price, priceType, "GIVE_ITEM", logic, false, "", null, null, null, null, null, null, null);
     }
 }

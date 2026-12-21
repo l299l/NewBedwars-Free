@@ -343,7 +343,7 @@ public final class ShopEditService {
         for (Map.Entry<String, List<UpgradeTier>> e : pricing().overrides(d).entrySet()) {
             overrides.put(e.getKey(), toApi(e.getValue()));
         }
-        return new ShopGui(d.id(), d.title(), d.size(), d.headerSize(), d.footerSize(), false,
+        return new ShopGui(d.id(), d.title(), d.size(), d.headerSize(), d.footerSize(),
                 d.fill(), d.empty(), d.slots(), categories, save.getProblems(), guiUsages(d.id()), overrides,
                 ItemPricing.overrides(d));
     }
