@@ -10,6 +10,7 @@ import com.l299l.newbedwars.config.Messages;
 import com.l299l.newbedwars.gui.configuration.game.guis.ProfileGUI;
 import com.l299l.newbedwars.player.PlayerProfile;
 import com.l299l.newbedwars.player.PlayerStats;
+import com.l299l.newbedwars.utils.TimeUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -51,6 +52,7 @@ public class StatsCommand extends BwCommand {
             msg.send(receiver, Msg.STATS_LANGUAGE, RenderContext.of(receiver).withText("language", language));
         }
         msg.send(receiver, Msg.STATS_WINS_LOSSES, RenderContext.of(receiver).withText("wins", String.valueOf(stats.wins())).withText("losses", String.valueOf(stats.losses())));
+        msg.send(receiver, Msg.STATS_WIN_STREAK, RenderContext.of(receiver).withText("streak", String.valueOf(stats.winStreak())).withText("best", String.valueOf(stats.bestWinStreak())));
         double wl = stats.losses() == 0 ? stats.wins() : (double) stats.wins() / stats.losses();
         msg.send(receiver, Msg.STATS_WL, RenderContext.of(receiver).withText("wl", String.format("%.2f", wl)));
         msg.send(receiver, Msg.STATS_KILLS_DEATHS, RenderContext.of(receiver).withText("kills", String.valueOf(stats.kills())).withText("deaths", String.valueOf(stats.deaths())));
@@ -59,6 +61,7 @@ public class StatsCommand extends BwCommand {
         msg.send(receiver, Msg.STATS_FINAL_KILLS, RenderContext.of(receiver).withText("finalkills", String.valueOf(stats.finalKills())));
         msg.send(receiver, Msg.STATS_BEDS_BROKEN, RenderContext.of(receiver).withText("beds", String.valueOf(stats.bedsBroken())));
         msg.send(receiver, Msg.STATS_GAMES_PLAYED, RenderContext.of(receiver).withText("games", String.valueOf(stats.gamesPlayed())));
+        msg.send(receiver, Msg.STATS_PLAYTIME, RenderContext.of(receiver).with("playtime", TimeUtils.formatPlaytime(receiver, stats.playtimeSeconds())));
         msg.send(receiver, Msg.STATS_DIVIDER);
     }
 

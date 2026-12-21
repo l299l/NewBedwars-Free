@@ -244,6 +244,7 @@ public final class Msg {
     public static final MessageKey GUI_BACK = new MessageKey("GuiBack");
     public static final MessageKey GUI_BACK_TO_CUSTOMIZER = new MessageKey("GuiBackToCustomizer");
     public static final MessageKey GUI_BEDS_BROKEN = new MessageKey("GuiBedsBroken");
+    public static final MessageKey GUI_BEST_WIN_STREAK = new MessageKey("GuiBestWinStreak");
     public static final MessageKey GUI_CLICK_ADD_FAST_BUY = new MessageKey("GuiClickAddFastBuy");
     public static final MessageKey GUI_CLICK_JOIN = new MessageKey("GuiClickJoin");
     public static final MessageKey GUI_CLICK_REJOIN = new MessageKey("GuiClickRejoin");
@@ -276,6 +277,7 @@ public final class Msg {
     public static final MessageKey GUI_LOSSES = new MessageKey("GuiLosses");
     public static final MessageKey GUI_PICK_FOR = new MessageKey("GuiPickFor");
     public static final MessageKey GUI_PLAYERS = new MessageKey("GuiPlayers");
+    public static final MessageKey GUI_PLAYTIME = new MessageKey("GuiPlaytime");
     public static final MessageKey GUI_PROFILE_TITLE = new MessageKey("GuiProfileTitle");
     public static final MessageKey GUI_SELECT_ARENA_TITLE = new MessageKey("GuiSelectArenaTitle");
     public static final MessageKey GUI_SERVER = new MessageKey("GuiServer");
@@ -289,11 +291,13 @@ public final class Msg {
     public static final MessageKey GUI_STATUS_RESTARTING = new MessageKey("GuiStatusRestarting");
     public static final MessageKey GUI_STATUS_STARTING = new MessageKey("GuiStatusStarting");
     public static final MessageKey GUI_STATUS_WAITING = new MessageKey("GuiStatusWaiting");
+    public static final MessageKey GUI_STREAKS_PLAYTIME = new MessageKey("GuiStreaksPlaytime");
     public static final MessageKey GUI_TEAMS = new MessageKey("GuiTeams");
     public static final MessageKey GUI_UPGRADE_LEVEL = new MessageKey("GuiUpgradeLevel");
     public static final MessageKey GUI_UPGRADE_MAXED = new MessageKey("GuiUpgradeMaxed");
     public static final MessageKey GUI_UPGRADE_PRICE = new MessageKey("GuiUpgradePrice");
     public static final MessageKey GUI_WINS = new MessageKey("GuiWins");
+    public static final MessageKey GUI_WIN_STREAK = new MessageKey("GuiWinStreak");
     public static final MessageKey GUI_WIN_LOSS_RATIO = new MessageKey("GuiWinLossRatio");
     public static final MessageKey HELP_CLICK_TO_USE = new MessageKey("HelpClickToUse");
     public static final MessageKey HELP_EXAMPLE = new MessageKey("HelpExample");
@@ -598,7 +602,11 @@ public final class Msg {
     public static final MessageKey STATS_KILLS_DEATHS = new MessageKey("StatsKillsDeaths");
     public static final MessageKey STATS_LANGUAGE = new MessageKey("StatsLanguage");
     public static final MessageKey STATS_OFFLINE = new MessageKey("StatsOffline");
+    public static final MessageKey STATS_PLAYTIME = new MessageKey("StatsPlaytime");
+    public static final MessageKey STATS_PLAYTIME_HOURS = new MessageKey("StatsPlaytimeHours");
+    public static final MessageKey STATS_PLAYTIME_MINUTES = new MessageKey("StatsPlaytimeMinutes");
     public static final MessageKey STATS_WINS_LOSSES = new MessageKey("StatsWinsLosses");
+    public static final MessageKey STATS_WIN_STREAK = new MessageKey("StatsWinStreak");
     public static final MessageKey STATS_WL = new MessageKey("StatsWL");
     public static final MessageKey SUCCESSFULLY_LEAVE = new MessageKey("SuccessfullyLeave");
     public static final MessageKey TABLIST_INVALID = new MessageKey("TablistInvalid");

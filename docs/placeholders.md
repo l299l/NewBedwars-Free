@@ -114,6 +114,10 @@ In scoreboards, tab lists, boss bars and messages the team ones are written `{te
 | `%newbedwars_stat_final_kills%` | Total final kills |
 | `%newbedwars_stat_beds%` | Total beds broken |
 | `%newbedwars_stat_games%` | Total games played |
+| `%newbedwars_stat_win_streak%` | Current win streak (a loss or draw resets it) |
+| `%newbedwars_stat_best_win_streak%` | Best win streak |
+| `%newbedwars_stat_playtime%` | Time played in games, in seconds |
+| `%newbedwars_stat_playtime_formatted%` | Time played in games as in `/bw stats`, e.g. `12h 05m` |
 | `%newbedwars_stat_kd%` | Kill/death ratio (1 decimal, e.g. `2.3`) |
 | `%newbedwars_stat_wl%` | Win/loss ratio (1 decimal) |
 | `%newbedwars_stat_fkdr%` | Final kills per death (1 decimal, like `kd`) |

@@ -201,4 +201,23 @@ class NewBedwarsExpansionTest {
         assertEquals("\u00a7aMyNet", expansion.onRequest(offline, "server_name"));
         assertEquals("", expansion.onRequest(null, "stat_wins"));
     }
+
+    @Test
+    void streakAndPlaytimeStats() {
+        PlayerManager players = mock(PlayerManager.class);
+        UUID id = UUID.randomUUID();
+        PlayerStats stats = new PlayerStats(4, 1, 9, 3, 6, 2, 5, 3, 7, 4500L, 1L, 2L);
+        HashMap<UUID, PlayerStats> all = new HashMap<>();
+        all.put(id, stats);
+        when(NewBedwars.plugin.getPlayerManager()).thenReturn(players);
+        when(players.getAllStats()).thenReturn(all);
+        when(players.getStats(id)).thenReturn(stats);
+        OfflinePlayer offline = mock(OfflinePlayer.class);
+        when(offline.getUniqueId()).thenReturn(id);
+        when(offline.isOnline()).thenReturn(false);
+
+        assertEquals("3", expansion.onRequest(offline, "stat_win_streak"));
+        assertEquals("7", expansion.onRequest(offline, "stat_best_win_streak"));
+        assertEquals("4500", expansion.onRequest(offline, "stat_playtime"));
+    }
 }

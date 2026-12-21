@@ -21,7 +21,7 @@ Commands depend on where you are: outside any arena (lobby), inside a game or sp
 | `/bw lobby` | lobby, game | Leave the arena and return to the lobby |
 | `/bw lang [language]` | lobby, game | Change your language, or list the installed languages (any file in `language/` is a language, 2.9-beta) |
 | `/bw help [page]` | lobby, game | Show the commands you can use |
-| `/bw stats [player]` | lobby | Show a player's stats |
+| `/bw stats [player]` | lobby | Show a player's stats, including win streaks and playtime; without a name, opens your profile GUI |
 | `/bw profile [player]` | lobby | Open a player's profile GUI (also fast-buy customization) |
 | `/bw leaderboard [wins\|kills\|beds\|fk]` | lobby | Top 10 players by a stat |
 | `/lobby` | anywhere | Shortcut for `/bw lobby` |

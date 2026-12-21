@@ -8,7 +8,7 @@ The first stable release. See the [upgrade guide](https://l299l.github.io/NewBed
 
 ### Added
 - **Below-name title** - `BelowName.Title` in `tablists.yml` adds a separate second part after the health, for example `20 ❤`
-- **Win streaks and playtime** - Player stats now also track the current and best win streak, time played in games, and the first and last game. Existing players start at 0. With MySQL the new columns are added on the first start; if the database user may not change tables, a warning is shown and everything else keeps working
+- **Win streaks and playtime** - Player stats now also track the current and best win streak, time played in games, and the first and last game; win streaks and playtime are shown in `/bw stats`, the profile and the `stat_win_streak`, `stat_best_win_streak`, `stat_playtime` and `stat_playtime_formatted` placeholders. Existing players start at 0. With MySQL the new columns are added on the first start; if the database user may not change tables, a warning is shown and everything else keeps working
 - **Top lists for best win streak and playtime** - Two new leaderboards for placeholders
 - **NaturalRegeneration gamerule** - Arenas can turn natural health regeneration off for the whole game (default on). Every game now starts with the arena's setting, so a map saved while a phase had turned regeneration off no longer starts without it
 

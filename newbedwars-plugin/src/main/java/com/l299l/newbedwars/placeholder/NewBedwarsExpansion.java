@@ -78,7 +78,7 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
     private @Nullable String resolveOfflineStat(UUID id, String field) {
         PlayerManager players = plugin.getPlayerManager();
         if (players == null || !players.getAllStats().containsKey(id)) return "";
-        return statValue(players.getStats(id), field);
+        return statValue(null, players.getStats(id), field);
     }
 
     private @Nullable String resolve(Player player, @NotNull String params) {
@@ -322,10 +322,10 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
     private @Nullable String resolveStatParam(Player player, String field) {
         PlayerStats stats = plugin.getPlayerManager().getStats(player.getUniqueId());
         if (stats == null) stats = PlayerStats.empty();
-        return statValue(stats, field);
+        return statValue(player, stats, field);
     }
 
-    private @Nullable String statValue(PlayerStats stats, String field) {
+    private @Nullable String statValue(@Nullable Player viewer, PlayerStats stats, String field) {
         return switch (field) {
             case "wins"        -> String.valueOf(stats.wins());
             case "losses"      -> String.valueOf(stats.losses());
@@ -334,6 +334,10 @@ public class NewBedwarsExpansion extends PlaceholderExpansion {
             case "final_kills" -> String.valueOf(stats.finalKills());
             case "beds"        -> String.valueOf(stats.bedsBroken());
             case "games"       -> String.valueOf(stats.gamesPlayed());
+            case "win_streak"  -> String.valueOf(stats.winStreak());
+            case "best_win_streak" -> String.valueOf(stats.bestWinStreak());
+            case "playtime"    -> String.valueOf(stats.playtimeSeconds());
+            case "playtime_formatted" -> TextOut.plain(TimeUtils.formatPlaytime(viewer, stats.playtimeSeconds()));
             case "kd"          -> ratio(stats.kills(), stats.deaths());
             case "wl"          -> ratio(stats.wins(), stats.losses());
             case "fkdr"        -> ratio(stats.finalKills(), stats.deaths());

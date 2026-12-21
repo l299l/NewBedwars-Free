@@ -13,6 +13,7 @@ import org.bukkit.Bukkit;
 import com.l299l.newbedwars.gui.GuiText;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.text.TextRenderer;
+import com.l299l.newbedwars.utils.TimeUtils;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Material;
@@ -67,6 +68,13 @@ public class ProfileGUI extends BasicGUI {
         String langName = Languages.name(ins != null ? ins.language() : Languages.ENGLISH);
         inv.setItem(20, statItem(Material.PAPER,
                 GuiText.keyIn(getPlayer(), Msg.GUI_LANGUAGE, NamedTextColor.LIGHT_PURPLE), langName));
+
+        inv.setItem(24, ItemBuilder.of(Material.CLOCK)
+                .name(GuiText.keyIn(getPlayer(), Msg.GUI_STREAKS_PLAYTIME, NamedTextColor.GREEN))
+                .lore(GuiText.field(getPlayer(), Msg.GUI_WIN_STREAK, GuiText.text(String.valueOf(stats.winStreak()), NamedTextColor.WHITE)),
+                        GuiText.field(getPlayer(), Msg.GUI_BEST_WIN_STREAK, GuiText.text(String.valueOf(stats.bestWinStreak()), NamedTextColor.WHITE)),
+                        GuiText.field(getPlayer(), Msg.GUI_PLAYTIME, GuiText.color(TimeUtils.formatPlaytime(getPlayer(), stats.playtimeSeconds()), NamedTextColor.WHITE)))
+                .build());
 
         if (getPlayer().equals(target)) {
             ItemStack fastBuyBtn = new ItemStack(Material.CHEST);
