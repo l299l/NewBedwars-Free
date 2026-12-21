@@ -20,7 +20,6 @@ import com.velocitypowered.api.event.connection.PluginMessageEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
-import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
@@ -34,8 +33,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-@Plugin(id = "newbedwars-proxy", name = "NewBedwars-Proxy", version = "2.9-beta",
-        description = "Network mode for NewBedwars: routing, server states and parties", authors = {"l299l"})
 public final class NewBedwarsProxy {
     static final MinecraftChannelIdentifier CHANNEL = MinecraftChannelIdentifier.from(NetChannel.MAIN);
 
@@ -80,7 +77,7 @@ public final class NewBedwarsProxy {
                 .flatMap(container -> container.getDescription().getVersion()).orElse("unknown");
         if (config.updatesCheck) {
             updateCheck = new ProxyUpdateCheck(logger, version,
-                    Channel.parse(config.updatesChannel, Channel.BETA),
+                    Channel.parse(config.updatesChannel, Channel.RELEASE),
                     config.updatesNotify);
             proxy.getScheduler().buildTask(this, updateCheck::run).delay(10, TimeUnit.SECONDS).repeat(12, TimeUnit.HOURS).schedule();
         }

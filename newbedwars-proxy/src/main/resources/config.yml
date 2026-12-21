@@ -37,4 +37,4 @@ updates:
   check: true
   notify: true
   # RELEASE, BETA (releases and betas) or ALPHA (everything)
-  channel: BETA
+  channel: RELEASE

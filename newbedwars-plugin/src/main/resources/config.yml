@@ -392,6 +392,6 @@ Updates:
   # true = download a new version (checksum verified) into plugins/update/; it is installed on the next restart.
   AutoDownload: false
   # Which versions to offer: RELEASE, BETA (releases and betas) or ALPHA (everything).
-  Channel: BETA
+  Channel: RELEASE
   # Hours between checks.
   CheckIntervalHours: 12

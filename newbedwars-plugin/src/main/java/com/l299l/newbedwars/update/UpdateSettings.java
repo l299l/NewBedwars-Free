@@ -6,7 +6,7 @@ import java.util.function.Function;
 
 public record UpdateSettings(boolean check, boolean notifyAdmins, boolean autoDownload, Channel channel, int intervalHours) {
 
-    public static final UpdateSettings DEFAULTS = new UpdateSettings(true, true, false, Channel.BETA, 12);
+    public static final UpdateSettings DEFAULTS = new UpdateSettings(true, true, false, Channel.RELEASE, 12);
 
     public static UpdateSettings read(Function<String, Object> get) {
         Object interval = get.apply("Updates.CheckIntervalHours");

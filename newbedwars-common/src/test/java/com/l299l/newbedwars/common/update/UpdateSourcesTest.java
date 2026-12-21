@@ -124,6 +124,33 @@ class UpdateSourcesTest {
     }
 
     @Test
+    void releaseChannelIsNotOfferedBetas() {
+        List<ReleaseInfo> releases = List.of(release("2.9-beta"), release("3.0.0"), release("3.1.0-beta"));
+        UpdateSource source = new UpdateSource() {
+            @Override
+            public String name() {
+                return "test";
+            }
+
+            @Override
+            public List<ReleaseInfo> releases(Product product) {
+                return releases;
+            }
+        };
+        UpdateChecker checker = new UpdateChecker(List.of(source));
+        UpdateChecker.Result current = checker.check(Product.PLUGIN, PluginVersion.parse("3.0.0"), Channel.RELEASE);
+        assertEquals(PluginVersion.parse("3.0.0"), current.latest().version());
+        assertFalse(current.newer());
+        assertEquals(PluginVersion.parse("3.1.0-beta"),
+                checker.check(Product.PLUGIN, PluginVersion.parse("3.0.0"), Channel.BETA).latest().version());
+    }
+
+    private static ReleaseInfo release(String version) {
+        PluginVersion parsed = PluginVersion.parse(version);
+        return new ReleaseInfo(parsed, parsed.channel(), null, null, null, null, null, null, "test");
+    }
+
+    @Test
     void checkerFallsBackToGitHubAndReportsBothErrors() {
         FakeFetcher fetcher = new FakeFetcher(null, GITHUB);
         UpdateChecker.Result fallback = new UpdateChecker(fetcher).check(Product.PLUGIN, PluginVersion.parse("2.6-beta"), Channel.BETA);

@@ -1,0 +1,10 @@
+{
+  "id": "newbedwars-proxy",
+  "name": "NewBedwars-Proxy",
+  "version": "${project.version}",
+  "description": "Network mode for NewBedwars: routing, server states and parties",
+  "authors": ["l299l"],
+  "dependencies": [],
+  "provides": [],
+  "main": "com.l299l.newbedwars.proxy.velocity.NewBedwarsProxy"
+}

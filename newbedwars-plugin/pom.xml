@@ -7,7 +7,7 @@
     <parent>
         <groupId>com.l299l</groupId>
         <artifactId>newbedwars-parent</artifactId>
-        <version>2.9-beta</version>
+        <version>3.0.0</version>
     </parent>
 
     <!-- artifactId kept so the jar stays NewBedwars-<version>.jar -->
@@ -48,13 +48,18 @@
                                     <artifact>*:*</artifact>
                                     <excludes>
                                         <exclude>META-INF/MANIFEST.MF</exclude>
-                                        <exclude>META-INF/LICENSE*</exclude>
-                                        <exclude>META-INF/NOTICE*</exclude>
                                         <exclude>META-INF/*.SF</exclude>
                                         <exclude>META-INF/*.DSA</exclude>
                                         <exclude>META-INF/*.RSA</exclude>
                                         <exclude>META-INF/versions/*/module-info.class</exclude>
                                         <exclude>module-info.class</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>com.l299l:newbedwars-*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/LICENSE.txt</exclude>
+                                        <exclude>META-INF/THIRD-PARTY.md</exclude>
                                     </excludes>
                                 </filter>
                             </filters>

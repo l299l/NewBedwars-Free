@@ -63,4 +63,14 @@ class PluginVersionTest {
         assertEquals(Channel.BETA, Channel.parse(" beta ", Channel.RELEASE));
         assertEquals(Channel.RELEASE, Channel.parse("nightly", Channel.RELEASE));
     }
+
+    @Test
+    void theStableLineOrdersAfterTheLastBeta() {
+        assertTrue(v("3.0.0").isNewerThan(v("2.9-beta")));
+        assertFalse(v("2.9-beta").isNewerThan(v("3.0.0")));
+        assertTrue(v("3.0.1").isNewerThan(v("3.0.0")));
+        assertTrue(v("3.1.0-beta").isNewerThan(v("3.0.0")));
+        assertTrue(v("3.1.0").isNewerThan(v("3.1.0-beta")));
+        assertFalse(Channel.RELEASE.allows(v("3.1.0-beta").channel()));
+    }
 }

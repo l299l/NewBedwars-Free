@@ -52,4 +52,17 @@ class ProxyConfigTest {
     void emptyHostKeepsTheDefault(@TempDir Path dir) throws Exception {
         assertEquals("localhost", load(dir, "mysql:\n  host:\n").mysqlHost);
     }
+
+    @Test
+    void newInstallsGetTheReleaseChannel(@TempDir Path dir) throws Exception {
+        assertEquals("RELEASE", ProxyConfig.load(dir, warnings::add).updatesChannel);
+    }
+
+    @Test
+    void existingConfigsKeepTheirChannel(@TempDir Path dir) throws Exception {
+        assertEquals("BETA", load(dir, "updates:\n  channel: BETA\n").updatesChannel);
+        assertEquals("BETA", load(dir, "updates:\n  check: true\n").updatesChannel);
+        assertEquals("BETA", load(dir, "game-servers: [game1]\n").updatesChannel);
+        assertEquals("ALPHA", load(dir, "updates:\n  channel: ALPHA\n").updatesChannel);
+    }
 }

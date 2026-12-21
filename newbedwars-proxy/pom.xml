@@ -7,7 +7,7 @@
     <parent>
         <groupId>com.l299l</groupId>
         <artifactId>newbedwars-parent</artifactId>
-        <version>2.9-beta</version>
+        <version>3.0.0</version>
     </parent>
 
     <artifactId>NewBedwars-Proxy</artifactId>
@@ -53,15 +53,26 @@
             <resource>
                 <directory>src/main/resources</directory>
                 <filtering>false</filtering>
+                <excludes>
+                    <exclude>velocity-plugin.json</exclude>
+                </excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes>
+                    <include>velocity-plugin.json</include>
+                </includes>
             </resource>
         </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-compiler-plugin</artifactId>
+                <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <!-- JDK 23+ no longer runs annotation processors by default; Velocity's writes velocity-plugin.json. -->
-                    <proc>full</proc>
+                    <systemPropertyVariables>
+                        <project.version>${project.version}</project.version>
+                    </systemPropertyVariables>
                 </configuration>
             </plugin>
             <plugin>
@@ -85,6 +96,13 @@
                                         <exclude>META-INF/*.RSA</exclude>
                                         <exclude>META-INF/versions/*/module-info.class</exclude>
                                         <exclude>module-info.class</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <artifact>com.l299l:newbedwars-*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/LICENSE.txt</exclude>
+                                        <exclude>META-INF/THIRD-PARTY.md</exclude>
                                     </excludes>
                                 </filter>
                             </filters>

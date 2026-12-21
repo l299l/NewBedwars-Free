@@ -58,3 +58,16 @@ jobs:
           java-version: "21"
           cache: maven
       - run: ./mvnw -B -ntp -pl newbedwars-api,newbedwars-common,newbedwars-plugin -am clean verify
+
+  api-compat:
+    name: Addon API compatibility
+    runs-on: ubuntu-latest
+    if: vars.API_BASELINE != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: ./mvnw -B -ntp -pl newbedwars-api -am verify -DskipTests -Dapi.baseline=${{ vars.API_BASELINE }}

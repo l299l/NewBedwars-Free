@@ -37,7 +37,7 @@ final class ProxyConfig {
     int mysqlPollSeconds = 5;
     boolean updatesCheck = true;
     boolean updatesNotify = true;
-    String updatesChannel = "BETA";
+    String updatesChannel = "RELEASE";
 
     static ProxyConfig load(Path dataDir) throws IOException {
         Logger logger = LoggerFactory.getLogger(ProxyConfig.class);
@@ -79,6 +79,7 @@ final class ProxyConfig {
         } else if (mysql != null) {
             warn.accept("config.yml: 'mysql' must be a section; MySQL stays disabled");
         }
+        c.updatesChannel = "BETA";
         Object updatesSection = m.get("updates");
         if (updatesSection instanceof Map<?, ?> raw) {
             Map<String, Object> updates = cast(raw);

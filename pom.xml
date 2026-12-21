@@ -6,11 +6,33 @@
 
     <groupId>com.l299l</groupId>
     <artifactId>newbedwars-parent</artifactId>
-    <version>2.9-beta</version>
+    <version>3.0.0</version>
     <packaging>pom</packaging>
 
     <name>NewBedwars (parent)</name>
     <description>Advanced and modern bedwars plugin!</description>
+    <url>https://github.com/l299l/NewBedwars-Free</url>
+
+    <licenses>
+        <license>
+            <name>GNU General Public License v3.0</name>
+            <url>https://www.gnu.org/licenses/gpl-3.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>l299l</id>
+            <name>l299l</name>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/l299l/NewBedwars-Free.git</connection>
+        <developerConnection>scm:git:https://github.com/l299l/NewBedwars-Free.git</developerConnection>
+        <url>https://github.com/l299l/NewBedwars-Free</url>
+    </scm>
 
     <modules>
         <module>newbedwars-api</module>
@@ -74,6 +96,32 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-source-plugin</artifactId>
             </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>3.3.1</version>
+                <executions>
+                    <execution>
+                        <id>bundle-licenses</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>copy-resources</goal>
+                        </goals>
+                        <configuration>
+                            <outputDirectory>${project.build.outputDirectory}/META-INF</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${maven.multiModuleProjectDirectory}</directory>
+                                    <includes>
+                                        <include>LICENSE.txt</include>
+                                        <include>THIRD-PARTY.md</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 
@@ -81,10 +129,6 @@
         <repository>
             <id>papermc-repo</id>
             <url>https://repo.papermc.io/repository/maven-public/</url>
-        </repository>
-        <repository>
-            <id>sonatype</id>
-            <url>https://oss.sonatype.org/content/groups/public/</url>
         </repository>
     </repositories>
 

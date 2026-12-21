@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.config;
 
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.common.update.Channel;
 import com.tchristofferson.configupdater.ConfigUpdater;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -22,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class Updater extends PluginFiles {
     private final Map<String, FileConfiguration> langConfs = new LinkedHashMap<>();
@@ -70,12 +72,24 @@ public class Updater extends PluginFiles {
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not read config.yml", e);
         }
         loadModes(raw == null ? null : raw.get(ModesFile.PHASES), raw == null ? null : raw.get(ModesFile.MODES));
+        keepUpdateChannel(configFile, NewBedwars.plugin.getLogger());
         try {
             ConfigUpdater.update(NewBedwars.plugin, "config.yml", configFile, Collections.emptyList());
         } catch (IOException e) {
             NewBedwars.plugin.getLogger().log(Level.WARNING, "Could not update config.yml", e);
         }
         NewBedwars.plugin.reloadConfig();
+    }
+
+    static void keepUpdateChannel(File configFile, Logger logger) {
+        YamlConfiguration current = YamlConfiguration.loadConfiguration(configFile);
+        if (current.getKeys(false).isEmpty() || current.isSet("Updates.Channel")) return;
+        current.set("Updates.Channel", Channel.BETA.name());
+        try {
+            current.save(configFile);
+        } catch (IOException e) {
+            logger.log(Level.WARNING, "Could not save " + configFile.getPath(), e);
+        }
     }
 
     private File languageFile(String code) {

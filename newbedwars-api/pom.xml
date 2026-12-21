@@ -7,7 +7,7 @@
     <parent>
         <groupId>com.l299l</groupId>
         <artifactId>newbedwars-parent</artifactId>
-        <version>2.9-beta</version>
+        <version>3.0.0</version>
     </parent>
 
     <artifactId>newbedwars-api</artifactId>
@@ -24,4 +24,70 @@
             <artifactId>junit-jupiter</artifactId>
         </dependency>
     </dependencies>
+
+    <profiles>
+        <profile>
+            <id>api-compat</id>
+            <activation>
+                <property>
+                    <name>api.baseline</name>
+                </property>
+            </activation>
+            <repositories>
+                <repository>
+                    <id>jitpack-baseline</id>
+                    <url>https://jitpack.io</url>
+                </repository>
+            </repositories>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>com.github.siom79.japicmp</groupId>
+                        <artifactId>japicmp-maven-plugin</artifactId>
+                        <version>0.23.1</version>
+                        <configuration>
+                            <oldVersion>
+                                <dependency>
+                                    <groupId>com.github.l299l.NewBedwars-Free</groupId>
+                                    <artifactId>newbedwars-api</artifactId>
+                                    <version>${api.baseline}</version>
+                                    <type>jar</type>
+                                </dependency>
+                            </oldVersion>
+                            <parameter>
+                                <onlyModified>true</onlyModified>
+                                <breakBuildOnBinaryIncompatibleModifications>true</breakBuildOnBinaryIncompatibleModifications>
+                                <breakBuildOnSourceIncompatibleModifications>true</breakBuildOnSourceIncompatibleModifications>
+                                <overrideCompatibilityChangeParameters>
+                                    <overrideCompatibilityChangeParameter>
+                                        <compatibilityChange>METHOD_ADDED_TO_INTERFACE</compatibilityChange>
+                                        <binaryCompatible>true</binaryCompatible>
+                                        <sourceCompatible>true</sourceCompatible>
+                                        <semanticVersionLevel>MINOR</semanticVersionLevel>
+                                    </overrideCompatibilityChangeParameter>
+                                    <overrideCompatibilityChangeParameter>
+                                        <compatibilityChange>METHOD_ABSTRACT_ADDED_IN_IMPLEMENTED_INTERFACE</compatibilityChange>
+                                        <binaryCompatible>true</binaryCompatible>
+                                        <sourceCompatible>true</sourceCompatible>
+                                        <semanticVersionLevel>MINOR</semanticVersionLevel>
+                                    </overrideCompatibilityChangeParameter>
+                                </overrideCompatibilityChangeParameters>
+                                <excludes>
+                                    <exclude>@org.jetbrains.annotations.ApiStatus$Internal</exclude>
+                                </excludes>
+                            </parameter>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>cmp</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

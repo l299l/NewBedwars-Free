@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish a GitHub release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - run: ./mvnw -B -ntp clean verify
+      - name: Collect jars and checksums
+        run: |
+          mkdir dist
+          for jar in newbedwars-{plugin,proxy,panel}/target/NewBedwars*.jar; do
+            case "$jar" in
+              *-sources.jar) ;;
+              *) cp "$jar" dist/ ;;
+            esac
+          done
+          test "$(ls dist/*.jar | wc -l)" -eq 3
+          (cd dist && sha256sum *.jar > SHA256SUMS.txt)
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --verify-tag \
+            --title "$GITHUB_REF_NAME" \
+            --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md) for the changes. SHA256SUMS.txt holds the checksums of the jars."
