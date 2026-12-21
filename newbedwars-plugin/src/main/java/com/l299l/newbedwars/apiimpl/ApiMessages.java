@@ -44,6 +44,13 @@ public final class ApiMessages {
         byOwner.remove(owner);
     }
 
+    public synchronized boolean release(Plugin owner, String language) {
+        Map<String, Map<String, String>> byLanguage = byOwner.get(owner);
+        if (byLanguage == null || byLanguage.remove(language) == null) return false;
+        if (byLanguage.isEmpty()) byOwner.remove(owner);
+        return true;
+    }
+
     public synchronized String find(String language, String key) {
         if (key == null) return null;
         List<Map<String, Map<String, String>>> owners = new ArrayList<>(byOwner.values());

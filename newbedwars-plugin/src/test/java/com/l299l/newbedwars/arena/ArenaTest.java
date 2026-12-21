@@ -33,8 +33,18 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.scheduler.BukkitTask;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.bukkit.plugin.Plugin;
+import com.l299l.newbedwars.api.events.GameEndEvent;
+import com.l299l.newbedwars.api.events.GameStartingEvent;
+import com.l299l.newbedwars.api.events.PlayerSpectateEvent;
+import com.l299l.newbedwars.arena.phases.PhaseAction;
+import com.l299l.newbedwars.arena.phases.PhaseActionRegistry;
+import com.l299l.newbedwars.arena.phases.PhaseActionRun;
+import com.l299l.newbedwars.config.lang.MessageKey;
+import com.l299l.newbedwars.config.lang.Msg;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -44,6 +54,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -116,7 +127,7 @@ class ArenaTest {
         bukkit.when(Bukkit::getServer).thenReturn(mock(Server.class));
         apiEvents = mockStatic(ApiEvents.class);
         apiEvents.when(() -> ApiEvents.playerJoin(any(), any(), anyBoolean())).thenReturn(true);
-        apiEvents.when(() -> ApiEvents.spectate(any(), any())).thenReturn(true);
+        apiEvents.when(() -> ApiEvents.spectate(any(), any(), any())).thenReturn(true);
         voteManager = mockStatic(MapVoteManager.class);
         lobby = mockStatic(LobbyService.class);
         resetter = mockStatic(PlayerStateResetter.class);
@@ -792,5 +803,587 @@ class ArenaTest {
         assertNull(f.get(arena));
         arena.discardDisplay();
         verify(bars, times(1)).removeBossBar(bar);
+    }
+
+    private void skipEndingShow() {
+        doNothing().when(arena).runEnding(any());
+    }
+
+    private List<UUID> endedWinners(GameEndEvent.Reason expectedReason, Team expectedWinner) {
+        ArgumentCaptor<List<UUID>> winners = ArgumentCaptor.forClass(List.class);
+        apiEvents.verify(() -> ApiEvents.gameEnd(eq(arena), eq(expectedWinner), eq(expectedReason), winners.capture()));
+        return winners.getValue();
+    }
+
+    @Test
+    void gameEndReportsAWinWithEveryWinnerWhoDidNotLeave() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        skipEndingShow();
+        Player alice = player("Alice", world);
+        Player carl = player("Carl", world);
+        Player dan = player("Dan", world);
+        Team red = team("Red", true, alice);
+        Team blue = team("Blue", false, dan);
+        join(alice, red);
+        join(carl, red);
+        join(dan, blue);
+        arena.retire(carl.getUniqueId());
+
+        arena.startEnding(red);
+
+        List<UUID> winners = endedWinners(GameEndEvent.Reason.WIN, red);
+        assertEquals(2, winners.size());
+        assertTrue(winners.contains(alice.getUniqueId()));
+        assertTrue(winners.contains(carl.getUniqueId()));
+    }
+
+    @Test
+    void gameEndOfADrawHasNoWinners() {
+        arena.setStatus(GameStatus.playing);
+        skipEndingShow();
+
+        arena.startEnding(null);
+
+        assertTrue(endedWinners(GameEndEvent.Reason.DRAW, null).isEmpty());
+    }
+
+    @Test
+    void adminStopEndsAsAForcedDraw() {
+        arena.setStatus(GameStatus.playing);
+        skipEndingShow();
+
+        arena.endGameByAdmin();
+
+        assertTrue(endedWinners(GameEndEvent.Reason.FORCE_STOP, null).isEmpty());
+    }
+
+    @Test
+    void adminStopOutsideAGameDoesNothing() {
+        arena.setStatus(GameStatus.waiting);
+
+        arena.endGameByAdmin();
+
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), never());
+    }
+
+    @Test
+    void abortingARunningGameFiresOneEndWithoutWinnerOrStats() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        Player alice = player("Alice", world);
+        Team red = team("Red", true, alice);
+        join(alice, red);
+
+        arena.abortGame(GameEndEvent.Reason.ARENA_DISABLED);
+        arena.abortGame(GameEndEvent.Reason.OTHER);
+
+        assertTrue(endedWinners(GameEndEvent.Reason.ARENA_DISABLED, null).isEmpty());
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), times(1));
+        verify(playerManager, never()).addGameResult(any(), anyString(), any(), anyBoolean());
+    }
+
+    @Test
+    void forceShutdownOfARunningGameFiresOneEndWithReasonOther() {
+        arena.setStatus(GameStatus.playing);
+
+        arena.forceShutdown();
+        arena.forceShutdown();
+
+        assertTrue(endedWinners(GameEndEvent.Reason.OTHER, null).isEmpty());
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), times(1));
+        verify(playerManager, never()).addGameResult(any(), anyString(), any(), anyBoolean());
+    }
+
+    @Test
+    void shutdownOfAWaitingOrEndingArenaFiresNoEnd() {
+        arena.setStatus(GameStatus.waiting);
+        arena.forceShutdown();
+        arena.setStatus(GameStatus.ending);
+        arena.forceShutdown();
+
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), never());
+    }
+
+    @Test
+    void shutdownAfterAnAbortDoesNotFireASecondEnd() {
+        arena.setStatus(GameStatus.playing);
+
+        arena.abortGame(GameEndEvent.Reason.ARENA_DISABLED);
+        arena.forceShutdown();
+
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), times(1));
+        endedWinners(GameEndEvent.Reason.ARENA_DISABLED, null);
+    }
+
+    @Test
+    void theNextGameAfterAShutdownIsAnnouncedAgain() {
+        arena.setStatus(GameStatus.playing);
+        arena.forceShutdown();
+        arena.setStatus(GameStatus.playing);
+        arena.forceShutdown();
+
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), times(2));
+    }
+
+    @Test
+    void abortingOutsideAPlayingGameFiresNothing() {
+        arena.setStatus(GameStatus.waiting);
+        arena.abortGame(GameEndEvent.Reason.OTHER);
+        arena.setStatus(GameStatus.ending);
+        arena.abortGame(GameEndEvent.Reason.OTHER);
+
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), never());
+    }
+
+    @Test
+    void aNormalEndIsNotAnnouncedAgainByAnAbort() {
+        arena.setStatus(GameStatus.playing);
+        skipEndingShow();
+
+        arena.startEnding(null);
+        arena.setStatus(GameStatus.playing);
+        arena.abortGame(GameEndEvent.Reason.OTHER);
+
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), times(1));
+    }
+
+    @Test
+    void anAbortedGameIsNotAnnouncedAgainWhenItEndsAfterwards() {
+        arena.setStatus(GameStatus.playing);
+        skipEndingShow();
+
+        arena.abortGame(GameEndEvent.Reason.ARENA_DISABLED);
+        arena.startEnding(null);
+
+        apiEvents.verify(() -> ApiEvents.gameEnd(any(), any(), any(), any()), times(1));
+    }
+
+    @Test
+    void mostKillsWinnerEndsWithTheMostKillsReason() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        skipEndingShow();
+        Player a = player("A", world);
+        Player b = player("B", world);
+        Team red = team("Red", true, a);
+        Team blue = team("Blue", true, b);
+        map("teams").put("Red", red);
+        map("teams").put("Blue", blue);
+        when(join(a, red).getKills()).thenReturn(1);
+        when(join(b, blue).getKills()).thenReturn(4);
+
+        arena.endGame("MOST_KILLS");
+
+        assertEquals(List.of(b.getUniqueId()), endedWinners(GameEndEvent.Reason.MOST_KILLS, blue));
+    }
+
+    @Test
+    void statsOptOutSkipsSavingAndOnlyItsOwnerCanReleaseIt() throws Exception {
+        Plugin addon = mock(Plugin.class);
+        Plugin other = mock(Plugin.class);
+        Player alice = player("Alice", world);
+        Team red = team("Red", true, alice);
+        join(alice, red);
+        assertTrue(arena.isStatsRecorded());
+
+        arena.setStatsRecorded(addon, false);
+        assertFalse(arena.isStatsRecorded());
+        arena.persistStats(red);
+        verify(playerManager, never()).addGameResult(any(), anyString(), any(), anyBoolean());
+        verify(dataManager, never()).savePlayerStats();
+
+        arena.releaseStatsOptOut(other);
+        assertFalse(arena.isStatsRecorded());
+        arena.releaseStatsOptOut(addon);
+        assertTrue(arena.isStatsRecorded());
+        arena.persistStats(red);
+        verify(playerManager).addGameResult(any(), eq("Alice"), any(), eq(true));
+    }
+
+    @Test
+    void statsRecordingComesBackAfterTheArenaShutsDown() {
+        arena.setStatsRecorded(mock(Plugin.class), false);
+        doReturn(true).when(arena).rollback();
+        doNothing().when(arena).leave(any(), any());
+
+        arena.stop();
+
+        assertTrue(arena.isStatsRecorded());
+    }
+
+    private PlayerInventory inventoryOf(Player player) {
+        PlayerInventory inventory = mock(PlayerInventory.class);
+        when(player.getInventory()).thenReturn(inventory);
+        return inventory;
+    }
+
+    @Test
+    void joiningAsASpectatorFiresTheEventWithThatReason() {
+        arena.setStatus(GameStatus.playing);
+        arena.getGamerules().AllowSpectators = true;
+        Player viewer = player("Viewer", world);
+        inventoryOf(viewer);
+
+        assertTrue(arena.joinAsSpectator(viewer));
+
+        apiEvents.verify(() -> ApiEvents.spectate(arena, viewer, PlayerSpectateEvent.Reason.JOIN_AS_SPECTATOR));
+    }
+
+    @Test
+    void aDeathWithABedAnnouncesDeathAndWithoutABedFinalDeath() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        doNothing().when(arena).startEnding(any());
+        Player alice = player("Alice", world);
+        Player bob = player("Bob", world);
+        inventoryOf(alice);
+        inventoryOf(bob);
+        Team red = team("Red", true, alice);
+        Team blue = team("Blue", true, bob);
+        when(blue.isBedDestroyed()).thenReturn(true);
+        doReturn(red).when(arena).getTeam(alice);
+        doReturn(blue).when(arena).getTeam(bob);
+        map("teams").put("Red", red);
+        map("teams").put("Blue", blue);
+        join(alice, red);
+        join(bob, blue);
+
+        arena.killPlayer(alice);
+        arena.killPlayer(bob);
+
+        apiEvents.verify(() -> ApiEvents.spectate(arena, alice, PlayerSpectateEvent.Reason.DEATH));
+        apiEvents.verify(() -> ApiEvents.spectate(arena, bob, PlayerSpectateEvent.Reason.FINAL_DEATH));
+        assertTrue(arena.getSpectators().contains(alice));
+        assertTrue(arena.getSpectators().contains(bob));
+    }
+
+    @Test
+    void eliminatingATeamAnnouncesEliminatedForItsOnlinePlayers() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        doNothing().when(arena).startEnding(any());
+        Player alice = player("Alice", world);
+        inventoryOf(alice);
+        Team red = team("Red", true, alice);
+        Team blue = team("Blue", true);
+        map("teams").put("Red", red);
+        map("teams").put("Blue", blue);
+        join(alice, red);
+
+        assertTrue(arena.eliminateTeam(red));
+
+        apiEvents.verify(() -> ApiEvents.spectate(arena, alice, PlayerSpectateEvent.Reason.ELIMINATED));
+    }
+
+    @Test
+    void theEndOfAGameAnnouncesGameEndForPlayersWhoStillPlay() throws Exception {
+        arena.setStatus(GameStatus.ending);
+        Player alice = player("Alice", world);
+        inventoryOf(alice);
+        Team red = team("Red", true, alice);
+        join(alice, red);
+        bukkit.when(() -> Bukkit.getPlayer(alice.getUniqueId())).thenReturn(alice);
+
+        arena.watchEnding();
+
+        apiEvents.verify(() -> ApiEvents.spectate(arena, alice, PlayerSpectateEvent.Reason.GAME_END));
+    }
+
+    @Test
+    void anAddonCanVetoTheCountdownAndTheStart() {
+        apiEvents.when(() -> ApiEvents.gameStarting(any(), anyBoolean(), any())).thenReturn(true);
+        arena.setStatus(GameStatus.starting);
+        arena.setPhaseTime(8);
+
+        assertTrue(arena.vetoStart(true, GameStartingEvent.Stage.START));
+        assertEquals(GameStatus.starting, arena.status());
+
+        assertTrue(arena.vetoStart(false, GameStartingEvent.Stage.COUNTDOWN));
+        assertEquals(GameStatus.starting, arena.status());
+
+        assertTrue(arena.vetoStart(false, GameStartingEvent.Stage.START));
+        assertEquals(GameStatus.waiting, arena.status());
+        assertEquals(0, arena.getPhaseTime());
+        verify(arena).broadcast(Msg.START_CANCELED);
+        verify(arena, never()).cancelStart();
+    }
+
+    @Test
+    void withoutAVetoNothingHappens() {
+        arena.setStatus(GameStatus.starting);
+        assertFalse(arena.vetoStart(false, GameStartingEvent.Stage.START));
+        assertEquals(GameStatus.starting, arena.status());
+        apiEvents.verify(() -> ApiEvents.gameStarting(arena, false, GameStartingEvent.Stage.START));
+    }
+
+    @Test
+    void aVetoedCountdownKeepsTheArenaWaiting() throws Exception {
+        arena.setStatus(GameStatus.waiting);
+        arena.setMinPlayers(2);
+        arena.setMaxInTeam(1);
+        arena.getGamerules().AllowParties = false;
+        arena.getGamerules().RandomTeams = false;
+        Team red = team("Red", true);
+        Team blue = team("Blue", true);
+        map("teams").put("Red", red);
+        map("teams").put("Blue", blue);
+        Player alice = player("Alice", world);
+        Player bob = player("Bob", world);
+        join(alice, null);
+        join(bob, null);
+        bukkit.when(() -> Bukkit.getPlayer(alice.getUniqueId())).thenReturn(alice);
+        bukkit.when(() -> Bukkit.getPlayer(bob.getUniqueId())).thenReturn(bob);
+        Method check = Arena.class.getDeclaredMethod("checkIfCanStart");
+        check.setAccessible(true);
+
+        apiEvents.when(() -> ApiEvents.gameStarting(any(), anyBoolean(), any())).thenReturn(true);
+        check.invoke(arena);
+        assertEquals(GameStatus.waiting, arena.status());
+        apiEvents.verify(() -> ApiEvents.gameStarting(arena, false, GameStartingEvent.Stage.COUNTDOWN));
+
+        apiEvents.when(() -> ApiEvents.gameStarting(any(), anyBoolean(), any())).thenReturn(false);
+        when(scheduler.runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong())).thenReturn(mock(BukkitTask.class));
+        check.invoke(arena);
+        assertEquals(GameStatus.starting, arena.status());
+    }
+
+    @Test
+    void theCountdownCanBeSetOnlyWhileStarting() throws Exception {
+        assertFalse(arena.setCountdown(10));
+        arena.setStatus(GameStatus.starting);
+        assertFalse(arena.setCountdown(10));
+
+        CountdownTimer timer = new CountdownTimer(new HashSet<>(), 30, arena);
+        Field field = Arena.class.getDeclaredField("countdownTimer");
+        field.setAccessible(true);
+        field.set(arena, timer);
+
+        assertTrue(arena.setCountdown(10));
+        assertEquals(10, timer.getLeft());
+        assertEquals(10, arena.getPhaseTime());
+    }
+
+    @Test
+    void endingWithAWinnerUsesTheNormalEnd() {
+        Team red = team("Red", true);
+        doNothing().when(arena).startEnding(any());
+        arena.endGameWithWinner(red);
+        verify(arena, never()).startEnding(any());
+
+        arena.setStatus(GameStatus.playing);
+        arena.endGameWithWinner(null);
+        verify(arena, never()).startEnding(any());
+        arena.endGameWithWinner(red);
+        verify(arena).startEnding(red);
+    }
+
+    @Test
+    void anOnlinePlayerCanBeEliminatedAndTheirTeamKeepsPlaying() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        doNothing().when(arena).startEnding(any());
+        Player alice = player("Alice", world);
+        Player carol = player("Carol", world);
+        inventoryOf(alice);
+        Team red = team("Red", true, alice, carol);
+        Team blue = team("Blue", true);
+        map("teams").put("Red", red);
+        map("teams").put("Blue", blue);
+        GamePlayer gp = join(alice, red);
+        join(carol, red);
+        bukkit.when(() -> Bukkit.getPlayer(alice.getUniqueId())).thenReturn(alice);
+
+        assertTrue(arena.eliminatePlayer(alice.getUniqueId()));
+
+        verify(gp).cancelRespawnTask();
+        verify(red).removePlayer(alice);
+        assertFalse(arena.isPlayerInArena(alice));
+        assertTrue(arena.getFinishedPlayers().contains(gp));
+        assertTrue(arena.getSpectators().contains(alice));
+        apiEvents.verify(() -> ApiEvents.spectate(arena, alice, PlayerSpectateEvent.Reason.ELIMINATED));
+        assertFalse(arena.eliminatePlayer(alice.getUniqueId()));
+        verify(arena, never()).startEnding(any());
+    }
+
+    @Test
+    void eliminatingTheLastPlayerOfATeamRunsTheWinCheck() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        doNothing().when(arena).startEnding(any());
+        Player alice = player("Alice", world);
+        Player bob = player("Bob", world);
+        inventoryOf(alice);
+        Team red = team("Red", true, alice);
+        Team blue = team("Blue", true, bob);
+        map("teams").put("Red", red);
+        map("teams").put("Blue", blue);
+        join(alice, red);
+        join(bob, blue);
+        bukkit.when(() -> Bukkit.getPlayer(alice.getUniqueId())).thenReturn(alice);
+        doAnswer(inv -> {
+            when(red.isAlive()).thenReturn(false);
+            return null;
+        }).when(red).removePlayer(alice);
+
+        assertTrue(arena.eliminatePlayer(alice.getUniqueId()));
+
+        verify(arena).startEnding(blue);
+    }
+
+    @Test
+    void eliminatingNeedsARunningGameAndAPlayer() {
+        assertFalse(arena.eliminatePlayer(UUID.randomUUID()));
+        arena.setStatus(GameStatus.playing);
+        assertFalse(arena.eliminatePlayer(UUID.randomUUID()));
+    }
+
+    @Test
+    void aWaitingPlayerCanBeRespawnedAtOnce() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        Player alice = player("Alice", world);
+        Team red = team("Red", true, alice);
+        doReturn(red).when(arena).getTeam(alice);
+        GamePlayer gp = join(alice, red);
+        when(gp.isRespawning()).thenReturn(true);
+        when(plugin.getMessages().render(any(), any(MessageKey.class), any())).thenReturn(Component.empty());
+        arena.getSpectators().add(alice);
+
+        assertTrue(arena.respawnNow(alice));
+
+        verify(gp).cancelRespawnTask();
+        assertFalse(arena.getSpectators().contains(alice));
+        apiEvents.verify(() -> ApiEvents.respawn(arena, alice, red));
+    }
+
+    @Test
+    void respawningNeedsAPlayerWhoWaitsToRespawn() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        Player alice = player("Alice", world);
+        Team red = team("Red", true, alice);
+        GamePlayer gp = join(alice, red);
+        assertFalse(arena.respawnNow(alice));
+        arena.getSpectators().add(alice);
+        assertFalse(arena.respawnNow(alice));
+        when(gp.isRespawning()).thenReturn(true);
+        arena.setStatus(GameStatus.waiting);
+        assertFalse(arena.respawnNow(alice));
+        verify(gp, never()).cancelRespawnTask();
+    }
+
+    @Test
+    void aLivingPlayerMovesToAnotherTeamWithAFreshKit() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        doNothing().when(arena).startEnding(any());
+        Player alice = player("Alice", world);
+        Team red = team("Red", true, alice);
+        Team blue = team("Blue", true);
+        map("teams").put("Red", red);
+        map("teams").put("Blue", blue);
+        GamePlayer gp = join(alice, red);
+
+        assertTrue(arena.movePlayerToTeam(alice, blue));
+
+        verify(red).removePlayer(alice);
+        verify(blue).addPlayer(alice);
+        verify(gp).setTeam(blue);
+        verify(blue).equip(alice);
+        verify(blue, never()).registerArmor(any());
+    }
+
+    @Test
+    void aRespawningPlayerKeepsTheirStateWhenMoved() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        doNothing().when(arena).startEnding(any());
+        Player alice = player("Alice", world);
+        Team red = team("Red", true, alice);
+        Team blue = team("Blue", true);
+        map("teams").put("Red", red);
+        map("teams").put("Blue", blue);
+        join(alice, red);
+        arena.getSpectators().add(alice);
+
+        assertTrue(arena.movePlayerToTeam(alice, blue));
+
+        verify(blue).registerArmor(alice);
+        verify(blue, never()).equip(any());
+    }
+
+    @Test
+    void movingIsRefusedForDeadTeamsSameTeamAndOtherStates() throws Exception {
+        Player alice = player("Alice", world);
+        Team red = team("Red", true, alice);
+        Team blue = team("Blue", false);
+        join(alice, red);
+
+        assertFalse(arena.movePlayerToTeam(alice, blue));
+        arena.setStatus(GameStatus.playing);
+        assertFalse(arena.movePlayerToTeam(alice, blue));
+        assertFalse(arena.movePlayerToTeam(alice, red));
+        assertFalse(arena.movePlayerToTeam(alice, null));
+        assertFalse(arena.movePlayerToTeam(player("Nobody", world), red));
+        verify(red, never()).removePlayer(any());
+    }
+
+    @Test
+    void aRejoinSlotCanBeForfeited() throws Exception {
+        arena.setStatus(GameStatus.playing);
+        Player alice = player("Alice", world);
+        Team red = team("Red", true);
+        GamePlayer gp = join(alice, red);
+        Field field = Arena.class.getDeclaredField("rejoin");
+        field.setAccessible(true);
+        RejoinManager rejoin = (RejoinManager) field.get(arena);
+        rejoin.schedule(alice.getUniqueId(), 100, () -> { });
+        bukkit.when(() -> Bukkit.getPlayer(alice.getUniqueId())).thenReturn(alice);
+        Messages messages = plugin.getMessages();
+
+        assertTrue(arena.getRejoinSlots().containsKey(alice.getUniqueId()));
+        assertTrue(arena.forfeitRejoinSlot(alice.getUniqueId()));
+
+        assertFalse(arena.getRejoinSlots().containsKey(alice.getUniqueId()));
+        assertFalse(arena.isPlayerInArena(alice));
+        assertTrue(arena.getFinishedPlayers().contains(gp));
+        verify(messages).send(alice, Msg.REJOIN_TIME_OVER);
+        assertFalse(arena.forfeitRejoinSlot(alice.getUniqueId()));
+    }
+
+    @Test
+    void thePhaseTimerCanBeShortenedWhilePlaying() {
+        when(scheduler.runTaskTimer(any(Plugin.class), any(Runnable.class), anyLong(), anyLong())).thenReturn(mock(BukkitTask.class));
+        arena.setGamePhases(new GamePhases("t", List.of(new Phase("One", 600, List.of()), new Phase("Two", 0, List.of()))));
+        assertFalse(arena.hasPhaseTimer());
+        assertFalse(arena.setPhaseTimeLeft(5));
+
+        arena.setStatus(GameStatus.playing);
+        arena.getGamePhases().start(arena);
+        assertTrue(arena.hasPhaseTimer());
+        assertTrue(arena.setPhaseTimeLeft(5));
+        assertEquals(5, arena.getPhaseTime());
+        assertEquals(5, arena.getGamePhases().getCurrentPhase().getDuration());
+        assertEquals(600, arena.getPhaseDuration());
+        assertEquals(2, arena.getPhaseList().size());
+        assertEquals(0, arena.getCurrentPhaseIndex());
+    }
+
+    @Test
+    void aShutdownResetsTheGameStart() throws Exception {
+        Field start = Arena.class.getDeclaredField("gameStartMillis");
+        start.setAccessible(true);
+        start.setLong(arena, 12345L);
+        assertEquals(12345L, arena.getGameStartMillis());
+
+        arena.forceShutdown();
+
+        assertEquals(0L, arena.getGameStartMillis());
+    }
+
+    @Test
+    void anAdminSkipRunsThePhaseActionsAsForced() {
+        arena.setGamePhases(new GamePhases("t", List.of(new Phase("One", 0, List.of()),
+                new Phase("Two", 0, List.of(new PhaseAction("FORCED_PROBE"))))));
+        List<Boolean> seen = new ArrayList<>();
+        PhaseActionRegistry.register("FORCED_PROBE", (a, argument) -> seen.add(PhaseActionRun.forced()));
+        try {
+            arena.setStatus(GameStatus.playing);
+            arena.advancePhase();
+            assertEquals(List.of(true), seen);
+            assertFalse(PhaseActionRun.forced());
+        } finally {
+            PhaseActionRegistry.unregister("FORCED_PROBE");
+        }
     }
 }

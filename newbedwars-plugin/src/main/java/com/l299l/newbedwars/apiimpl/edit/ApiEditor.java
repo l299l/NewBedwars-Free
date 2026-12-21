@@ -1,8 +1,10 @@
 package com.l299l.newbedwars.apiimpl.edit;
 
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.apiimpl.ApiPersistence;
 import com.l299l.newbedwars.api.edit.ArenaEditor;
+import com.l299l.newbedwars.api.view.Gamerule;
 import com.l299l.newbedwars.api.view.GeneratorKind;
 import com.l299l.newbedwars.api.edit.TeamEditor;
 import com.l299l.newbedwars.arena.GameStatus;
@@ -51,6 +53,7 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public void setMinPlayers(int minPlayers) {
+        MainThread.require("ArenaEditor.setMinPlayers");
         requireEditable();
         if (minPlayers < 1) throw new IllegalArgumentException("minPlayers must be at least 1");
         arena.setMinPlayers(minPlayers);
@@ -58,7 +61,17 @@ public final class ApiEditor implements ArenaEditor {
     }
 
     @Override
+    public void setGamerule(Gamerule rule, boolean value) {
+        MainThread.require("ArenaEditor.setGamerule");
+        requireEditable();
+        if (rule == null) throw new IllegalArgumentException("rule is null");
+        arena.getGamerules().setGamerule(rule.getKey(), value);
+        changed();
+    }
+
+    @Override
     public void setMaxInTeam(int maxInTeam) {
+        MainThread.require("ArenaEditor.setMaxInTeam");
         requireEditable();
         if (maxInTeam < 1) throw new IllegalArgumentException("maxInTeam must be at least 1");
         arena.setMaxInTeam(maxInTeam);
@@ -67,6 +80,7 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public void setWaitingSpawn(Location location) {
+        MainThread.require("ArenaEditor.setWaitingSpawn");
         requireEditable();
         requireInArenaWorld(location);
         arena.setWaitingSpawn(location.clone());
@@ -75,6 +89,7 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public TeamEditor createTeam(String name, String colorId) {
+        MainThread.require("ArenaEditor.createTeam");
         requireEditable();
         if (name == null || name.isBlank()) throw new IllegalArgumentException("the team needs a name");
         TeamColorId id = TeamColorId.byName(colorId);
@@ -87,12 +102,14 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public Optional<TeamEditor> getTeam(String name) {
+        MainThread.require("ArenaEditor.getTeam");
         Team team = arena.getTeam(name);
         return team == null ? Optional.empty() : Optional.of(new ApiTeamEditor(this, team));
     }
 
     @Override
     public boolean removeTeam(String name) {
+        MainThread.require("ArenaEditor.removeTeam");
         requireEditable();
         boolean removed = arena.removeTeam(name);
         if (removed) changed();
@@ -101,6 +118,7 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public void addGenerator(GeneratorKind kind, Location location) {
+        MainThread.require("ArenaEditor.addGenerator");
         requireEditable();
         requireInArenaWorld(location);
         Generator generator = switch (kind) {
@@ -114,6 +132,7 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public void addCustomGenerator(String id, Location location) {
+        MainThread.require("ArenaEditor.addCustomGenerator");
         requireEditable();
         requireInArenaWorld(location);
         if (id == null || arena.getGeneratorsLeveling() == null || arena.getGeneratorsLeveling().getCustomGenerator(id) == null) {
@@ -126,6 +145,7 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public boolean removeGenerator(int index) {
+        MainThread.require("ArenaEditor.removeGenerator");
         requireEditable();
         boolean removed = arena.removeGenerator(index) != null;
         if (removed) changed();
@@ -134,11 +154,13 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public void save() {
+        MainThread.require("ArenaEditor.save");
         ApiPersistence.saveNow(arena);
     }
 
     @Override
     public void setShopGui(String guiId) {
+        MainThread.require("ArenaEditor.setShopGui");
         requireEditable();
         arena.setShopGuiId(requireGui(guiId));
         changed();
@@ -146,6 +168,7 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public void setUpgradeGui(String guiId) {
+        MainThread.require("ArenaEditor.setUpgradeGui");
         requireEditable();
         arena.setUpgradeGuiId(requireGui(guiId));
         changed();
@@ -153,6 +176,7 @@ public final class ApiEditor implements ArenaEditor {
 
     @Override
     public void setTablist(String layoutId) {
+        MainThread.require("ArenaEditor.setTablist");
         requireEditable();
         String stored = null;
         TablistManager manager = NewBedwars.plugin.getTablistManager();

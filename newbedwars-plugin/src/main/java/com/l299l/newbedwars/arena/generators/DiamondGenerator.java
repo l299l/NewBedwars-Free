@@ -15,6 +15,8 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.Map;
+
 
 public class DiamondGenerator implements Generator {
 
@@ -25,6 +27,7 @@ public class DiamondGenerator implements Generator {
     private int diamondSpawnAmount;
     private double spawnDelay;
     private BukkitTask task;
+    private int dropped;
     private BukkitTask rotatingTask;
     private Hologram hologram;
     private GeneratorStand stand;
@@ -50,8 +53,24 @@ public class DiamondGenerator implements Generator {
         return settings == null ? 0 : settings.getMaxLevel();
     }
 
+    @Override
     public int getLevel() {
         return level;
+    }
+
+    @Override
+    public Map<Material, Integer> maxAmounts() {
+        return level == 0 ? Map.of() : Map.of(Material.DIAMOND, Math.max(1, diamondSpawnAmount));
+    }
+
+    @Override
+    public double spawnDelaySeconds() {
+        return delayInSeconds();
+    }
+
+    @Override
+    public int droppedItems() {
+        return dropped;
     }
 
     @Override
@@ -78,7 +97,8 @@ public class DiamondGenerator implements Generator {
                 remaining[0]--;
                 if (remaining[0] <= 0) {
                     remaining[0] = delayInSeconds();
-                    location.getWorld().dropItem(location.clone().add(0, 0.5, 0), new ItemStack(Material.DIAMOND, Math.max(1, diamondSpawnAmount)));
+                    ItemStack given = GeneratorDrops.drop(DiamondGenerator.this, location.clone().add(0, 0.5, 0), new ItemStack(Material.DIAMOND, Math.max(1, diamondSpawnAmount)));
+                    if (given != null) dropped += given.getAmount();
                 }
                 hologram.reload(RenderContext.server().withText("tier", String.valueOf(level)).withText("delay", String.valueOf(remaining[0])));
             }
@@ -125,6 +145,7 @@ public class DiamondGenerator implements Generator {
         if (rotatingTask != null) { rotatingTask.cancel(); rotatingTask = null; }
         if (hologram != null) { hologram.remove(); hologram = null; }
         if (stand != null) { stand.remove(); stand = null; }
+        dropped = 0;
         level = 0;
         upgrade();
     }

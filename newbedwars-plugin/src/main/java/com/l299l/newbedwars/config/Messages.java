@@ -25,6 +25,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 import java.util.logging.Level;
 import com.l299l.newbedwars.player.PlayerProfile;
 
@@ -82,14 +83,26 @@ public class Messages {
     }
 
     public void sendRaw(Player p, String raw, RenderContext ctx) {
+        sendRaw(p, raw, ctx, UnaryOperator.identity());
+    }
+
+    public void sendRaw(Player p, String raw, RenderContext ctx, UnaryOperator<Component> filter) {
         MessageChannel.Parsed parsed = MessageChannel.parse(raw);
         switch (parsed.channel()) {
             case NONE -> {
             }
-            case CHAT -> p.sendMessage(TextRenderer.render(parsed.body(), ctx));
-            case ACTIONBAR -> p.sendActionBar(TextRenderer.render(parsed.body(), ctx));
-            case TITLE -> p.showTitle(Title.title(TextRenderer.render(parsed.body(), ctx),
-                    TextRenderer.render(parsed.subtitle(), ctx)));
+            case CHAT -> {
+                Component text = filter.apply(TextRenderer.render(parsed.body(), ctx));
+                if (text != null) p.sendMessage(text);
+            }
+            case ACTIONBAR -> {
+                Component text = filter.apply(TextRenderer.render(parsed.body(), ctx));
+                if (text != null) p.sendActionBar(text);
+            }
+            case TITLE -> {
+                Component text = filter.apply(TextRenderer.render(parsed.body(), ctx));
+                if (text != null) p.showTitle(Title.title(text, TextRenderer.render(parsed.subtitle(), ctx)));
+            }
         }
     }
 
@@ -151,6 +164,10 @@ public class Messages {
 
     public void send(Player p, MessageKey key, RenderContext ctx) {
         sendRaw(p, rawText(p, ctx.language(), key.name()), ctx);
+    }
+
+    public void send(Player p, String key, RenderContext ctx, UnaryOperator<Component> filter) {
+        sendRaw(p, rawText(p, ctx.language(), key), ctx, filter);
     }
 
     public String getMsgToConsole(String text) {

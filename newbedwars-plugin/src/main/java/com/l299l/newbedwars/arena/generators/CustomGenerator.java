@@ -8,15 +8,19 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.generators.leveling.CustomGeneratorSettings;
 import com.l299l.newbedwars.utils.holograms.Hologram;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
+
+import java.util.Map;
 
 
 public class CustomGenerator implements Generator {
     private final Location location;
     private final String id;
     private BukkitTask task;
+    private int dropped;
     private BukkitTask rotatingTask;
     private Hologram hologram;
     private GeneratorStand stand;
@@ -57,7 +61,8 @@ public class CustomGenerator implements Generator {
                 remaining[0]--;
                 if (remaining[0] <= 0) {
                     remaining[0] = settings.spawnDelay();
-                    location.getWorld().dropItem(location.clone().add(0, 0.5, 0), new ItemStack(settings.item(), settings.amount()));
+                    ItemStack given = GeneratorDrops.drop(CustomGenerator.this, location.clone().add(0, 0.5, 0), new ItemStack(settings.item(), settings.amount()));
+                    if (given != null) dropped += given.getAmount();
                 }
                 hologram.reload(named.withText("delay", String.valueOf(remaining[0])));
             }
@@ -78,7 +83,25 @@ public class CustomGenerator implements Generator {
     }
 
     @Override
+    public Map<Material, Integer> maxAmounts() {
+        CustomGeneratorSettings settings = settings();
+        return settings == null ? Map.of() : Map.of(settings.item(), settings.amount());
+    }
+
+    @Override
+    public double spawnDelaySeconds() {
+        CustomGeneratorSettings settings = settings();
+        return settings == null ? 0 : settings.spawnDelay();
+    }
+
+    @Override
+    public int droppedItems() {
+        return dropped;
+    }
+
+    @Override
     public void stop() {
+        dropped = 0;
         stopTasks();
     }
 

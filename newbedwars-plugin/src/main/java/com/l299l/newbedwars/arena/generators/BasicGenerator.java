@@ -12,7 +12,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class BasicGenerator implements Generator {
@@ -30,6 +32,7 @@ public class BasicGenerator implements Generator {
     private int level;
     private double spawnDelay;
     private BukkitTask task;
+    private int dropped;
 
     public BasicGenerator(Location location) {
         level = 0;
@@ -52,8 +55,29 @@ public class BasicGenerator implements Generator {
         return settings == null ? 0 : settings.getMaxLevel();
     }
 
+    @Override
     public int getLevel() {
         return level;
+    }
+
+    @Override
+    public Map<Material, Integer> maxAmounts() {
+        Map<Material, Integer> amounts = new LinkedHashMap<>();
+        if (ironSpawnAmount > 0 && ironSpawnRate > 0) amounts.put(Material.IRON_INGOT, ironSpawnAmount);
+        if (goldSpawnAmount > 0 && goldSpawnRate > 0) amounts.put(Material.GOLD_INGOT, goldSpawnAmount);
+        if (emeraldSpawnAmount > 0 && emeraldSpawnRate > 0) amounts.put(Material.EMERALD, emeraldSpawnAmount);
+        if (diamondSpawnAmount > 0 && diamondSpawnRate > 0) amounts.put(Material.DIAMOND, diamondSpawnAmount);
+        return amounts;
+    }
+
+    @Override
+    public double spawnDelaySeconds() {
+        return spawnDelay;
+    }
+
+    @Override
+    public int droppedItems() {
+        return dropped;
     }
 
     @Override
@@ -70,7 +94,8 @@ public class BasicGenerator implements Generator {
             public void run() {
                 ItemStack item = getGeneratorItem();
                 if (item != null) {
-                    location.getWorld().dropItem(location.clone().add(0, 1.0, 0), item);
+                    ItemStack given = GeneratorDrops.drop(BasicGenerator.this, location.clone().add(0, 1.0, 0), item);
+                    if (given != null) dropped += given.getAmount();
                 }
             }
         }.runTaskTimer(NewBedwars.plugin, firstDelayTicks, period);
@@ -121,6 +146,7 @@ public class BasicGenerator implements Generator {
     @Override
     public void stop() {
         if (task != null) { task.cancel(); task = null; }
+        dropped = 0;
         level = 0;
         upgrade();
     }

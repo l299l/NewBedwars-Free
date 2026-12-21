@@ -28,6 +28,7 @@ import com.l299l.newbedwars.gui.GUIManager;
 import com.l299l.newbedwars.testsupport.MockServerExtension;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
+import org.bukkit.Server;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
@@ -189,6 +190,7 @@ class ShopEditServiceTest {
             assertThrows(IllegalArgumentException.class, () -> api.registerShopItem(owner, ShopItem.of("Egg", "STONE", 1, 1, "IRON", "NO_SUCH_LOGIC")));
             assertThrows(IllegalArgumentException.class, () -> api.registerShopItem(owner, ShopItem.of("Egg", "STONE", 1, 1, "IRON", "NONE"), Map.of("xx", new ItemTexts("", "", ""))));
             assertNull(items.getCustomItem("Egg"));
+            bukkit.when(Bukkit::getServer).thenReturn(mock(Server.class));
             bukkit.when(Bukkit::isPrimaryThread).thenReturn(false);
             assertThrows(IllegalStateException.class, () -> api.registerShopItem(owner, ShopItem.of("Egg", "STONE", 1, 1, "IRON", "NONE")));
         }

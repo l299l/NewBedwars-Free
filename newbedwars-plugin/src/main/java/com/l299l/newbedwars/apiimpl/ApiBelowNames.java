@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.api.display.BelowNameService;
 import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
 import com.l299l.newbedwars.display.AddonDisplay;
@@ -21,6 +22,7 @@ public final class ApiBelowNames implements BelowNameService {
 
     @Override
     public void setText(Plugin owner, Player target, Component text) {
+        MainThread.require("BelowNameService.setText");
         if (owner == null) throw new IllegalArgumentException("owner is null");
         if (target == null) throw new IllegalArgumentException("target is null");
         if (text == null) {
@@ -33,11 +35,13 @@ public final class ApiBelowNames implements BelowNameService {
 
     @Override
     public void setText(Plugin owner, Player target, String text) {
+        MainThread.require("BelowNameService.setText");
         setText(owner, target, text == null ? null : TextParser.parse(text));
     }
 
     @Override
     public void clear(Plugin owner, Player target) {
+        MainThread.require("BelowNameService.clear");
         if (owner == null) throw new IllegalArgumentException("owner is null");
         if (target == null) throw new IllegalArgumentException("target is null");
         AddonDisplay.get().clearBelow(owner, target.getUniqueId());

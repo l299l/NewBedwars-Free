@@ -1,6 +1,9 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.api.events.ShopOpenEvent;
+import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.arena.ArenaRegistry;
+import com.l299l.newbedwars.gui.configuration.game.guis.ShopGUI;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.TeamShop;
@@ -17,6 +20,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerDropItemEvent;
@@ -129,6 +133,18 @@ public class InventoryListener implements Listener {
                 }
             }
         }
+    }
+
+    @EventHandler
+    public void onShopClose(InventoryCloseEvent e) {
+        if (e.getReason() == InventoryCloseEvent.Reason.OPEN_NEW) return;
+        if (!(e.getInventory().getHolder() instanceof ShopGUI gui) || !(e.getPlayer() instanceof Player p)) return;
+        IArena arena = ArenaRegistry.byWorld(p.getWorld());
+        if (arena == null || gui.getGuiSave() == null) return;
+        String id = gui.getGuiSave().getGuiId();
+        ShopOpenEvent.Kind kind = id.equals(arena.getShopGuiId()) ? ShopOpenEvent.Kind.SHOP
+                : id.equals(arena.getUpgradeGuiId()) ? ShopOpenEvent.Kind.UPGRADES : null;
+        if (kind != null) ApiEvents.shopClose(arena, p, kind, arena.getTeam(p));
     }
 
     @EventHandler

@@ -3,6 +3,8 @@ package com.l299l.newbedwars.arena;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
+import com.l299l.newbedwars.api.events.GameStartingEvent;
+import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.config.properties.Properties;
 import org.bukkit.Bukkit;
 import net.kyori.adventure.text.Component;
@@ -21,6 +23,7 @@ public class CountdownTimer {
     private final int time;
     private final IArena arena;
     private BukkitTask task;
+    private volatile int left;
 
     public CountdownTimer(Set<UUID> players, int time, IArena arena) {
         this.players = players;
@@ -30,16 +33,18 @@ public class CountdownTimer {
 
     public void start() {
         cancel();
+        left = time;
         task = new BukkitRunnable() {
-            int i = time;
-
             @Override
             public void run() {
-                if (i == 0) {
+                int i = left;
+                if (i <= 0) {
                     cancel();
-                    arena.start();
+                    if (!arena.vetoStart(false, GameStartingEvent.Stage.START)) arena.start();
                 } else {
                     arena.setPhaseTime(i);
+                    ApiEvents.countdown(arena, i);
+                    if (left != i) return;
                     for (UUID uuid : players) {
                         Player p = Bukkit.getPlayer(uuid);
                         if (p != null) {
@@ -53,7 +58,7 @@ public class CountdownTimer {
                             if (shows(Properties.StartCountdownSound, i)) p.playSound(p.getLocation(), "block.note_block.pling", 1, 1);
                         }
                     }
-                    i--;
+                    left = i - 1;
                 }
             }
         }.runTaskTimer(NewBedwars.plugin, 0, 20);
@@ -61,6 +66,14 @@ public class CountdownTimer {
 
     private static boolean shows(CountdownDisplay display, int secondsLeft) {
         return (display == null ? CountdownDisplay.ALWAYS : display).shows(secondsLeft);
+    }
+
+    public int getLeft() {
+        return left;
+    }
+
+    public void setLeft(int seconds) {
+        left = seconds;
     }
 
     public void cancel() {

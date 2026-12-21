@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.apiimpl.view;
 
+import com.l299l.newbedwars.utils.MainThread;
+import com.l299l.newbedwars.utils.SafeRead;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
@@ -70,6 +72,7 @@ public final class ApiExtra implements ExtraData {
 
     @Override
     public void set(String key, String value) {
+        MainThread.require("ExtraData.set");
         if (value == null) {
             remove(key);
             return;
@@ -80,18 +83,21 @@ public final class ApiExtra implements ExtraData {
 
     @Override
     public void set(String key, int value) {
+        MainThread.require("ExtraData.set");
         write().addProperty(key, value);
         onChange.run();
     }
 
     @Override
     public void set(String key, double value) {
+        MainThread.require("ExtraData.set");
         write().addProperty(key, value);
         onChange.run();
     }
 
     @Override
     public void set(String key, boolean value) {
+        MainThread.require("ExtraData.set");
         write().addProperty(key, value);
         onChange.run();
     }
@@ -104,6 +110,7 @@ public final class ApiExtra implements ExtraData {
 
     @Override
     public void remove(String key) {
+        MainThread.require("ExtraData.remove");
         JsonObject object = read();
         if (object == null || !object.has(key)) return;
         object.remove(key);
@@ -114,6 +121,6 @@ public final class ApiExtra implements ExtraData {
     @Override
     public Set<String> keys() {
         JsonObject object = read();
-        return object == null ? new LinkedHashSet<>() : new LinkedHashSet<>(object.keySet());
+        return object == null ? new LinkedHashSet<>() : SafeRead.retry(() -> new LinkedHashSet<>(object.keySet()), new LinkedHashSet<>());
     }
 }

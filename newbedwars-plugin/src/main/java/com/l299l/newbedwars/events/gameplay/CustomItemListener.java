@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.events.gameplay;
 
+import com.l299l.newbedwars.api.registry.ItemUseContext;
+import com.l299l.newbedwars.apiimpl.view.ApiArena;
 import org.bukkit.potion.PotionEffectType;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics.RegisteredLogic;
@@ -92,7 +94,10 @@ public class CustomItemListener implements Listener {
 
                 if (customItem.getEvent() instanceof RegisteredLogic) {
                     e.setCancelled(true);
-                    if (customItem.getEvent().perform(p, arena, customItem.getName())) consumeOneItem(p);
+                    ItemUseContext context = new ItemUseContext(p, new ApiArena(arena), customItem.getName(), item.clone(),
+                            e.getHand() == null ? EquipmentSlot.HAND : e.getHand(), e.getClickedBlock(),
+                            e.getClickedBlock() == null ? null : e.getBlockFace());
+                    if (customItem.getEvent().perform(p, arena, context)) consumeOneItem(p);
                 }
             }
         }

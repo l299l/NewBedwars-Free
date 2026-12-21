@@ -14,7 +14,8 @@ import org.jetbrains.annotations.Nullable;
 @FunctionalInterface
 public interface PlaceholderResolver {
     /**
-     * Called on the server thread every time a text using the placeholder is rendered. Keep it fast. A resolver
+     * Called every time a text using the placeholder is rendered, normally on the server thread, but PlaceholderAPI
+     * and {@link com.l299l.newbedwars.api.text.TextService#render} can call it from another thread, so only read. Keep it fast. A resolver
      * that throws is logged once and renders as empty.
      *
      * @param viewer the player the text is about: the player whose name is listed, whose scoreboard is shown or

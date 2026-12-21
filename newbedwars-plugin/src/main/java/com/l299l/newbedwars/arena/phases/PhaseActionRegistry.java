@@ -38,6 +38,10 @@ public final class PhaseActionRegistry {
         return ACTIONS.remove(normalize(name)) != null;
     }
 
+    public static synchronized boolean unregister(String name, BiConsumer<IArena, String> expected) {
+        return ACTIONS.remove(normalize(name), expected);
+    }
+
     public static synchronized BiConsumer<IArena, String> get(String name) {
         return ACTIONS.get(normalize(name));
     }

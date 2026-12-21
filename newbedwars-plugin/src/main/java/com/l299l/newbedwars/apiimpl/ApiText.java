@@ -1,10 +1,14 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.utils.SafeRead;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.text.PlaceholderResolver;
 import com.l299l.newbedwars.api.text.PlaceholderScope;
 import com.l299l.newbedwars.api.text.TextService;
+import com.l299l.newbedwars.apiimpl.adapter.AddonGuard;
 import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
+import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations.Kind;
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.apiimpl.view.ApiArena;
 import com.l299l.newbedwars.apiimpl.view.ApiTeam;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -24,14 +28,11 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 public final class ApiText implements TextService {
     private final ApiRegistrations registrations;
     private final ApiMessages messages;
-    private final Set<Plugin> trackedPlaceholders = new HashSet<>();
 
     public ApiText(ApiRegistrations registrations, ApiMessages messages) {
         this.registrations = registrations;
@@ -52,11 +53,15 @@ public final class ApiText implements TextService {
 
     @Override
     public Component render(Player viewer, String template) {
-        return TextRenderer.render(template, context(viewer));
+        return SafeRead.retry(() -> TextRenderer.render(template, context(viewer)), Component.empty());
     }
 
     @Override
     public Component message(Player viewer, String key, Map<String, Component> values) {
+        return SafeRead.retry(() -> buildMessage(viewer, key, values), Component.empty());
+    }
+
+    private Component buildMessage(Player viewer, String key, Map<String, Component> values) {
         if (key == null) return Component.empty();
         RenderContext ctx = context(viewer);
         if (values != null) {
@@ -95,6 +100,7 @@ public final class ApiText implements TextService {
 
     @Override
     public void registerPlaceholder(Plugin owner, String name, PlaceholderScope scope, PlaceholderResolver resolver) {
+        MainThread.require("TextService.registerPlaceholder");
         if (owner == null) throw new IllegalArgumentException("owner is null");
         if (scope == null || resolver == null) throw new IllegalArgumentException("scope and resolver are required");
         com.l299l.newbedwars.placeholder.registry.PlaceholderScope mapped =
@@ -104,28 +110,30 @@ public final class ApiText implements TextService {
             IArena arena = ctx.arena();
             Team team = ctx.team();
             if (team == null && arena != null && player != null) team = arena.getTeam(player);
-            return resolver.resolve(player, arena == null ? null : new ApiArena(arena), team == null ? null : new ApiTeam(team));
+            final Team resolvedTeam = team;
+            return AddonGuard.call(owner, "placeholder " + name,
+                    () -> resolver.resolve(player, arena == null ? null : new ApiArena(arena),
+                            resolvedTeam == null ? null : new ApiTeam(resolvedTeam)), null);
         });
-        boolean first;
-        synchronized (trackedPlaceholders) {
-            first = trackedPlaceholders.add(owner);
-        }
-        if (first) {
-            registrations.add(owner, () -> {
-                synchronized (trackedPlaceholders) {
-                    trackedPlaceholders.remove(owner);
-                }
-                PlaceholderRegistry.get().unregisterAll(owner);
-            });
-        }
+        registrations.add(owner, Kind.PLACEHOLDER, name, () -> PlaceholderRegistry.get().unregister(owner, name));
+    }
+
+    @Override
+    public boolean unregisterPlaceholder(Plugin owner, String name) {
+        MainThread.require("TextService.unregisterPlaceholder");
+        MainThread.require("unregisterPlaceholder");
+        return registrations.release(owner, Kind.PLACEHOLDER, name);
     }
 
     @Override
     public void registerLanguage(Plugin owner, String code, Map<String, String> texts) {
+        MainThread.require("TextService.registerLanguage");
         String lang = code == null ? null : Languages.resolve(code);
         if (lang == null) throw new IllegalArgumentException("unknown language " + code + " (use "
                 + String.join(", ", Languages.codes()) + ")");
         messages.merge(owner, lang, texts);
-        registrations.add(owner, () -> messages.release(owner));
+        if (!registrations.has(owner, Kind.MESSAGES, lang)) {
+            registrations.add(owner, Kind.MESSAGES, lang, () -> messages.release(owner, lang));
+        }
     }
 }

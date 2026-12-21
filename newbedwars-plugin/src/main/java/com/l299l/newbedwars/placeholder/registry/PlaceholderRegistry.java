@@ -75,6 +75,15 @@ public final class PlaceholderRegistry {
         return removed;
     }
 
+    public boolean unregister(Plugin owner, String name) {
+        String key = Tokens.canonical(name);
+        Entry entry = entries.get(key);
+        if (entry == null || entry.builtIn() || !Objects.equals(entry.owner(), owner)) return false;
+        boolean removed = entries.remove(key, entry);
+        if (removed) failed.remove(key);
+        return removed;
+    }
+
     public void unregisterAll(Plugin owner) {
         entries.entrySet().removeIf(e -> !e.getValue().builtIn() && Objects.equals(e.getValue().owner(), owner));
     }

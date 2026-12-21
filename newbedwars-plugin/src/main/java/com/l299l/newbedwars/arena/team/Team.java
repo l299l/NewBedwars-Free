@@ -75,6 +75,22 @@ public class Team {
         generator.start();
     }
 
+    public void equip(Player player) {
+        player.teleport(teamSpawn);
+        player.getInventory().clear();
+        registerArmor(player).loadPlayerArmorContents(player);
+        player.setHealth(20);
+        player.setFoodLevel(20);
+        player.setRespawnLocation(teamSpawn, true);
+    }
+
+    public ArmorContents registerArmor(Player player) {
+        if (armorContents == null) armorContents = new HashMap<>();
+        ArmorContents contents = new ArmorContents(player, this);
+        armorContents.put(player.getUniqueId(), contents);
+        return contents;
+    }
+
     public void stop() {
         new ArrayList<>(players).forEach(this::removePlayer);
         players.clear();

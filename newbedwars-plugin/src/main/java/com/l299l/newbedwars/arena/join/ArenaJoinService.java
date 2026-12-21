@@ -70,7 +70,7 @@ public final class ArenaJoinService {
                 msg.send(p, Msg.REJOINED);
                 return JoinResult.REJOINED;
             }
-            msg.send(p, Msg.REJOIN_FAILED);
+            if (!JoinRefusal.take(p)) msg.send(p, Msg.REJOIN_FAILED);
             return JoinResult.FAILED;
         }
         GameStatus status = arena.status();
@@ -84,7 +84,7 @@ public final class ArenaJoinService {
                     return JoinResult.PARTY_TOO_BIG;
                 }
                 if (!arena.joinParty(members)) {
-                    msg.send(p, Msg.ARENA_IS_FULL_ERROR);
+                    if (!JoinRefusal.takeAny(members)) msg.send(p, Msg.ARENA_IS_FULL_ERROR);
                     return freeSlots(arena) >= members.size() ? JoinResult.CANCELLED : JoinResult.FULL;
                 }
                 return JoinResult.JOINED;
@@ -92,7 +92,7 @@ public final class ArenaJoinService {
                 msg.send(p, Msg.PARTY_NOT_ALLOWED_IN_ARENA);
                 return JoinResult.PARTIES_NOT_ALLOWED;
             } else if (!arena.join(p)) {
-                msg.send(p, Msg.ARENA_IS_FULL_ERROR);
+                if (!JoinRefusal.take(p)) msg.send(p, Msg.ARENA_IS_FULL_ERROR);
                 return freeSlots(arena) > 0 ? JoinResult.CANCELLED : JoinResult.FULL;
             }
             return JoinResult.JOINED;

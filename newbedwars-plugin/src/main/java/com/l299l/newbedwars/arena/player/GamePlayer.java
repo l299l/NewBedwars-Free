@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.player;
 
+import com.google.gson.JsonObject;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.NewBedwars;
@@ -12,7 +13,10 @@ import com.l299l.newbedwars.gui.GuiText;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
+
+import java.util.List;
 
 public class GamePlayer {
     private final Player player;
@@ -25,6 +29,11 @@ public class GamePlayer {
     private int deaths;
     private BukkitTask respawnTask;
     private Inventory virtualEnderChest;
+    private Integer respawnDelay;
+    private List<ItemStack> keptResources = List.of();
+    private final JsonObject extra = new JsonObject();
+    private volatile int respawnSecondsLeft;
+    private volatile Boolean teamChat;
 
     public GamePlayer(Player player, Team team) {
         this.player = player;
@@ -104,6 +113,46 @@ public class GamePlayer {
         return virtualEnderChest;
     }
 
+    public void setRespawnDelay(int seconds) {
+        this.respawnDelay = seconds;
+    }
+
+    public int takeRespawnDelay(int fallback) {
+        Integer delay = respawnDelay;
+        respawnDelay = null;
+        return delay != null ? delay : fallback;
+    }
+
+    public void setKeptResources(List<ItemStack> resources) {
+        this.keptResources = List.copyOf(resources);
+    }
+
+    public List<ItemStack> takeKeptResources() {
+        List<ItemStack> kept = keptResources;
+        keptResources = List.of();
+        return kept;
+    }
+
+    public Boolean getTeamChat() {
+        return teamChat;
+    }
+
+    public void setTeamChat(Boolean teamChat) {
+        this.teamChat = teamChat;
+    }
+
+    public JsonObject getExtra() {
+        return extra;
+    }
+
+    public int getRespawnSecondsLeft() {
+        return isRespawning() ? Math.max(0, respawnSecondsLeft) : 0;
+    }
+
+    public void setRespawnSecondsLeft(int seconds) {
+        this.respawnSecondsLeft = seconds;
+    }
+
     public boolean isRespawning() {
         return respawnTask != null && !respawnTask.isCancelled();
     }
@@ -112,6 +161,7 @@ public class GamePlayer {
         if (respawnTask != null && !respawnTask.isCancelled()) {
             respawnTask.cancel();
             respawnTask = null;
+            respawnSecondsLeft = 0;
         }
     }
 }

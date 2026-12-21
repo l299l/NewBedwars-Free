@@ -11,6 +11,7 @@ import com.l299l.newbedwars.text.TextOut;
 
 import org.bukkit.inventory.meta.trim.ArmorTrim;
 
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
@@ -78,5 +79,40 @@ public final class ApiGameControl implements GameControl {
     @Override
     public CompletableFuture<MaintenanceResult> clearArmorTrim(String arena, String team, String actor) {
         return run(() -> GameControlService.clearArmorTrim(arena, team, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> endGame(String arena, String winnerTeam, String actor) {
+        return run(() -> GameControlService.endGame(arena, winnerTeam, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> setTeam(String arena, UUID player, String team, String actor) {
+        return run(() -> GameControlService.setPlayerTeam(arena, player, team, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> eliminatePlayer(String arena, UUID player, String actor) {
+        return run(() -> GameControlService.eliminatePlayer(arena, player, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> respawnPlayer(String arena, UUID player, String actor) {
+        return run(() -> GameControlService.respawnPlayer(arena, player, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> setPhaseTime(String arena, int seconds, String actor) {
+        return run(() -> GameControlService.setPhaseTime(arena, seconds, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> setCountdown(String arena, int seconds, String actor) {
+        return run(() -> GameControlService.setCountdown(arena, seconds, actor));
+    }
+
+    @Override
+    public CompletableFuture<MaintenanceResult> forfeitRejoin(String arena, UUID player, String actor) {
+        return run(() -> GameControlService.forfeitRejoin(arena, player, actor));
     }
 }

@@ -34,6 +34,10 @@ public final class CustomLogicRegistry {
         return LOGIC.remove(normalize(key)) != null;
     }
 
+    public static boolean unregister(String key, Supplier<CustomLogic> expected) {
+        return LOGIC.remove(normalize(key), expected);
+    }
+
     public static List<String> keys() {
         return LOGIC.keySet().stream().sorted().toList();
     }

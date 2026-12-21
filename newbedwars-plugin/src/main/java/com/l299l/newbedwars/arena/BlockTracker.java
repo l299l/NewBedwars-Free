@@ -17,6 +17,10 @@ public class BlockTracker {
         placed.add(key(loc));
     }
 
+    public void removePlaced(Location loc) {
+        placed.remove(key(loc));
+    }
+
     public boolean isPlaced(Location loc) {
         return placed.contains(key(loc));
     }

@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.utils.SafeRead;
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.bossbar.AddonBossBar;
 import com.l299l.newbedwars.api.bossbar.BossBarService;
@@ -31,7 +33,7 @@ public final class ApiBossBars implements BossBarService {
     @Override
     public List<String> getBossBars() {
         BossBarManager manager = manager();
-        return manager == null ? List.of() : manager.getIds();
+        return manager == null ? List.of() : SafeRead.retry(manager::getIds, List.<String>of());
     }
 
     @Override
@@ -42,12 +44,14 @@ public final class ApiBossBars implements BossBarService {
 
     @Override
     public AddonBossBar show(Plugin owner, Player player, String text, BarColor color, BarStyle style, double progress) {
+        MainThread.require("BossBarService.show");
         AddonBossBars bars = bars();
         return track(owner, bars, bars.show(owner, player, text, color, style, progress));
     }
 
     @Override
     public AddonBossBar show(Plugin owner, Player player, Component text, BarColor color, BarStyle style, double progress) {
+        MainThread.require("BossBarService.show");
         AddonBossBars bars = bars();
         return track(owner, bars, bars.show(owner, player, text, color, style, progress));
     }

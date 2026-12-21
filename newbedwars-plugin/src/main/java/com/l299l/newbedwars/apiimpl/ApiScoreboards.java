@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.utils.SafeRead;
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.scoreboard.ScoreboardService;
 import com.l299l.newbedwars.arena.ArenaRegistry;
@@ -53,7 +55,7 @@ public final class ApiScoreboards implements ScoreboardService {
     private static IArena membership(Player player) {
         IArena arena = ArenaRegistry.byWorld(player.getWorld());
         if (arena == null) return null;
-        return arena.getSpectators().contains(player) || arena.getPlayers().contains(player.getUniqueId()) ? arena : null;
+        return SafeRead.retry(() -> arena.getSpectators().contains(player) || arena.getPlayers().contains(player.getUniqueId()), false) ? arena : null;
     }
 
     private static void refreshNow(Player player) {
@@ -64,7 +66,7 @@ public final class ApiScoreboards implements ScoreboardService {
     @Override
     public List<String> getScoreboards() {
         ScoreboardManager manager = manager();
-        return manager == null ? List.of() : manager.getIds();
+        return manager == null ? List.of() : SafeRead.retry(manager::getIds, List.<String>of());
     }
 
     @Override
@@ -82,6 +84,7 @@ public final class ApiScoreboards implements ScoreboardService {
 
     @Override
     public void setPlayerScoreboard(Plugin owner, Player player, String id) {
+        MainThread.require("ScoreboardService.setPlayerScoreboard");
         requireOwner(owner);
         if (player == null) throw new IllegalArgumentException("player is null");
         ScoreboardManager manager = manager();
@@ -95,12 +98,14 @@ public final class ApiScoreboards implements ScoreboardService {
 
     @Override
     public void clearPlayerScoreboard(Plugin owner, Player player) {
+        MainThread.require("ScoreboardService.clearPlayerScoreboard");
         requireOwner(owner);
         if (player != null && ScoreboardOverrides.clear(owner, player)) refreshNow(player);
     }
 
     @Override
     public void hide(Plugin owner, Player player) {
+        MainThread.require("ScoreboardService.hide");
         requireOwner(owner);
         if (player == null) return;
         track(owner);
@@ -110,12 +115,14 @@ public final class ApiScoreboards implements ScoreboardService {
 
     @Override
     public void show(Plugin owner, Player player) {
+        MainThread.require("ScoreboardService.show");
         requireOwner(owner);
         if (player != null && ScoreboardOverrides.unhide(owner, player)) refreshNow(player);
     }
 
     @Override
     public void refresh(Player player) {
+        MainThread.require("ScoreboardService.refresh");
         if (player != null) refreshNow(player);
     }
 }

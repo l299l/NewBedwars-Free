@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.shops.customitems.customitemlogic.logics;
 
+import com.l299l.newbedwars.api.registry.ItemUseContext;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogic;
 import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogicRegistry;
@@ -23,6 +24,12 @@ public class RegisteredLogic implements CustomLogic {
     public boolean perform(Player player, IArena arena, String itemName) {
         CustomLogic logic = CustomLogicRegistry.create(key);
         return logic != null && logic.perform(player, arena, itemName);
+    }
+
+    @Override
+    public boolean perform(Player player, IArena arena, ItemUseContext context) {
+        CustomLogic logic = CustomLogicRegistry.create(key);
+        return logic != null && logic.perform(player, arena, context);
     }
 
     @Override

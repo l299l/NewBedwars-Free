@@ -28,6 +28,10 @@ All notable changes to NewBedwars are documented here.
 - **One way to register placeholders** - `getText().registerPlaceholder(owner, name, scope, resolver)`; `NewBedwarsAPI.registerPlaceholder`, `TablistService.registerPlaceholder`, `TextPlaceholder` and `TablistPlaceholder` are gone
 - **Per-player overrides belong to an addon** - `ScoreboardService.setPlayerScoreboard`, `clearPlayerScoreboard`, `hide`, `show` and `TablistService.setPlayerLayout`, `clearPlayerLayout` take the addon as first argument; an addon can only clear its own override, and its overrides are removed when it is disabled
 - **Null rules** - The whole API is annotated with `@NotNull`/`@Nullable`; `NametagService` and `BelowNameService` also take `String` texts. Event constructors are internal and not part of the API
+- **Building and protection** - Addons can mark blocks as player-placed so players can break them (`ArenaView.markPlacedBlock`), and check build protection (`canBuild`, `isInTeamBase`, `TeamView.getBase`/`getBuildProtection`)
+- **`PlayerDeathArenaEvent`** - Fires before a death in an arena is handled; cancel it to let the player survive, or change the respawn delay and whether the player keeps their resources
+- **`GameEndEvent`** - New `getReason()` and `getWinners()`; `ArenaView.setStatsRecorded` turns off stats for a game
+- **Rules for addons** - Every `register*` method has a matching `unregister*`; a broken addon callback is logged once with the addon's name instead of stopping the game logic; methods that change state must be called on the main thread; `ArenaView`/`TeamView.isValid()` and the new `NewBedwarsReloadEvent` tell when held views are stale
 
 ## [2.9-beta] - 08.12.2026 "Display Update"
 

@@ -6,7 +6,11 @@ import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
-/** Fired when a player or spectator leaves an arena, before they are sent to the lobby. */
+/**
+ * Fired when a player or spectator leaves an arena, before they are sent to the lobby. The player is still in
+ * the arena's players (or spectators) and in their team while the event is handled; they are removed right after
+ * it. Not fired for a player who isn't in the arena.
+ */
 public class PlayerLeaveArenaEvent extends ArenaEvent {
     private static final HandlerList HANDLERS = new HandlerList();
     private final Player player;

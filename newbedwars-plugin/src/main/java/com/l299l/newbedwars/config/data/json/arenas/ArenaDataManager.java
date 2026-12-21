@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.config.data.json.arenas;
 
+import com.l299l.newbedwars.api.events.GameEndEvent;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.player.LobbyService;
@@ -40,6 +41,7 @@ public class ArenaDataManager {
     public String unloadArena(String name) {
         IArena old = ArenaRegistry.byName(name);
         if (old == null) return null;
+        old.abortGame(GameEndEvent.Reason.ARENA_DISABLED);
         World world = old.getArenaWorld();
         String worldName = world.getName();
         if (Bukkit.getWorld(world.getUID()) != null) {

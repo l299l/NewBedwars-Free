@@ -8,6 +8,11 @@ public final class MainThread {
     private MainThread() {
     }
 
+    public static void require(String method) {
+        if (Bukkit.getServer() == null || Bukkit.isPrimaryThread()) return;
+        throw new IllegalStateException(method + " must be called on the server main thread");
+    }
+
     public static boolean run(Plugin plugin, Runnable task) {
         if (plugin == null || !plugin.isEnabled()) return false;
         try {

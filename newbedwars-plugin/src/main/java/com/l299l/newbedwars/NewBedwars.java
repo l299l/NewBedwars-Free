@@ -2,7 +2,9 @@ package com.l299l.newbedwars;
 
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.api.NewBedwarsAPI;
+import com.l299l.newbedwars.api.events.NewBedwarsReloadEvent;
 import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
+import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.apiimpl.NewBedwarsApiImpl;
 import com.l299l.newbedwars.arena.maintenance.MaintenanceEditGuard;
 import com.l299l.newbedwars.arena.shops.customitems.GamePermissions;
@@ -81,6 +83,7 @@ import java.util.logging.Level;
 public final class NewBedwars extends JavaPlugin {
     private MainCommand mainCommand;
     private NewBedwarsApiImpl apiImpl;
+    private CombatTracker combatTracker;
     public static NewBedwars plugin;
     private Location lobbyLocation;
     private Updater updater;
@@ -236,7 +239,11 @@ public final class NewBedwars extends JavaPlugin {
         }
     }
 
+    private boolean loadedOnce;
+
     public void reloadAll() {
+        boolean reload = loadedOnce;
+        if (reload) ApiEvents.reload(NewBedwarsReloadEvent.Stage.PRE);
         ErrorOnce.reset();
         RegistryDefaults.install();
         NetworkManager.shutdown();
@@ -285,6 +292,8 @@ public final class NewBedwars extends JavaPlugin {
         lobbyLocation = null;
         NetworkManager.restart(this);
         if (updateService != null) updateService.restart();
+        loadedOnce = true;
+        if (reload) ApiEvents.reload(NewBedwarsReloadEvent.Stage.POST);
     }
 
     public Properties getProperties() {
@@ -348,6 +357,10 @@ public final class NewBedwars extends JavaPlugin {
         return getFile();
     }
 
+    public CombatTracker getCombatTracker() {
+        return combatTracker;
+    }
+
     public MainCommand getMainCommand() {
         return mainCommand;
     }
@@ -383,7 +396,8 @@ public final class NewBedwars extends JavaPlugin {
     private void reloadEvents(){
         getServer().getPluginManager().registerEvents(new LanguageEvent(this), this);
         getServer().getPluginManager().registerEvents(new InitializationEvent(this), this);
-        CombatTracker combat = new CombatTracker();
+        combatTracker = new CombatTracker();
+        CombatTracker combat = combatTracker;
         CombatListener deaths = new CombatListener(combat);
         for (Listener listener : List.of(new ConnectionListener(this), new SpectatorListener(this), new SetupListener(),
                 new InventoryListener(), new ArenaCommandListener(this), deaths, new MobListener(),

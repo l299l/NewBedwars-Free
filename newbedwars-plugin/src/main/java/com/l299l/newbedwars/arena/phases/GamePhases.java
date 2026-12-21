@@ -44,6 +44,10 @@ public class GamePhases {
         return Collections.unmodifiableList(phases);
     }
 
+    public int getCurrentIndex() {
+        return currentPhase;
+    }
+
     public Phase getCurrentPhase() {
         if (currentPhase >= phases.size()) return null;
         return phases.get(currentPhase);

@@ -16,7 +16,8 @@ import org.jetbrains.annotations.Nullable;
  * target leaves the arena it was in. To change a tag per viewer, listen to
  * {@link com.l299l.newbedwars.api.events.NametagUpdateEvent} instead.
  * <p>
- * Call the methods on the server thread.
+ * Methods that change something must be called on the server main thread and throw {@link IllegalStateException}
+ * otherwise. Methods that only read are safe from any thread and may return a momentarily stale value.
  *
  * @since 2.9-beta
  */

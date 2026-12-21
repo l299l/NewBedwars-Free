@@ -10,12 +10,13 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Fired after a player's arena or team chat message was delivered. It can't be cancelled; to block messages,
- * listen to Bukkit's chat event instead.
+ * Fired once for a player's arena or team chat message, <b>before</b> it is delivered: the recipients are
+ * known and the per-reader {@link ChatFormatEvent}s are not fired yet. Cancelling it drops the message: nobody
+ * receives it, the sender gets no message about it and the Bukkit chat event ends cancelled.
  *
  * @since 2.7-beta
  */
-public class ArenaChatEvent extends ArenaEvent {
+public class ArenaChatEvent extends CancellableArenaEvent {
     private static final HandlerList HANDLERS = new HandlerList();
     private final Player player;
     private final String message;

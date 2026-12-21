@@ -2,17 +2,28 @@ package com.l299l.newbedwars.apiimpl;
 
 import com.l299l.newbedwars.api.display.NametagVisibility;
 import com.l299l.newbedwars.api.events.ArenaChatEvent;
+import com.l299l.newbedwars.api.events.ArenaMessageEvent;
+import com.l299l.newbedwars.api.events.GeneratorDropEvent;
+import com.l299l.newbedwars.api.events.ShopCloseEvent;
+import com.l299l.newbedwars.api.events.ShopOpenEvent;
+import com.l299l.newbedwars.apiimpl.view.ApiGenerator;
+import com.l299l.newbedwars.arena.generators.Generator;
 import com.l299l.newbedwars.api.events.ArenaStateChangeEvent;
 import com.l299l.newbedwars.api.events.BedsDestroyedEvent;
 import com.l299l.newbedwars.api.events.BossBarUpdateEvent;
 import com.l299l.newbedwars.api.events.ChatFormatEvent;
+import com.l299l.newbedwars.api.events.ArenaCountdownEvent;
 import com.l299l.newbedwars.api.events.GamePhaseChangeEvent;
+import com.l299l.newbedwars.api.events.GameStartingEvent;
 import com.l299l.newbedwars.api.events.GeneratorUpgradeEvent;
 import com.l299l.newbedwars.api.events.NametagUpdateEvent;
 import com.l299l.newbedwars.api.events.NetworkArenasUpdateEvent;
 import com.l299l.newbedwars.api.events.NetworkJoinRequestEvent;
 import com.l299l.newbedwars.api.events.PartyChangeEvent;
+import com.l299l.newbedwars.api.events.NewBedwarsReloadEvent;
+import com.l299l.newbedwars.api.events.PlayerDeathArenaEvent;
 import com.l299l.newbedwars.api.events.PlayerRespawnArenaEvent;
+import com.l299l.newbedwars.api.events.PlayerSendToLobbyEvent;
 import com.l299l.newbedwars.api.events.PlayerSpectateEvent;
 import com.l299l.newbedwars.api.events.ScoreboardUpdateEvent;
 import com.l299l.newbedwars.api.events.ShopItemStackEvent;
@@ -49,6 +60,7 @@ import com.l299l.newbedwars.api.events.ShopPurchaseEvent;
 import com.l299l.newbedwars.api.events.TeamPickEvent;
 import com.l299l.newbedwars.api.events.TeamUpgradeEvent;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.arena.join.JoinRefusal;
 import com.l299l.newbedwars.arena.group.VoteOption;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.common.protocol.payload.TargetKind;
@@ -56,10 +68,12 @@ import com.l299l.newbedwars.parties.Party;
 import com.l299l.newbedwars.parties.PartyManager;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.PluginManager;
@@ -125,8 +139,16 @@ public final class ApiEvents {
         call(new PlayerRespawnArenaEvent(view(arena), player, view(team)));
     }
 
-    public static boolean spectate(IArena arena, Player player) {
-        return !call(new PlayerSpectateEvent(view(arena), player)).isCancelled();
+    public static boolean spectate(IArena arena, Player player, PlayerSpectateEvent.Reason reason) {
+        return !call(new PlayerSpectateEvent(view(arena), player, reason)).isCancelled();
+    }
+
+    public static boolean gameStarting(IArena arena, boolean forced, GameStartingEvent.Stage stage) {
+        return call(new GameStartingEvent(view(arena), forced, stage)).isCancelled();
+    }
+
+    public static void countdown(IArena arena, int secondsLeft) {
+        call(new ArenaCountdownEvent(view(arena), secondsLeft));
     }
 
     public static boolean trapTrigger(IArena arena, Team team, Player enemy, String trap) {
@@ -158,8 +180,23 @@ public final class ApiEvents {
         call(new GameStartEvent(view(arena)));
     }
 
-    public static void gameEnd(IArena arena, Team winner) {
-        call(new GameEndEvent(view(arena), view(winner)));
+    public static void gameEnd(IArena arena, Team winner, GameEndEvent.Reason reason, List<UUID> winners) {
+        call(new GameEndEvent(view(arena), view(winner), reason, winners));
+    }
+
+    public static PlayerDeathArenaEvent playerDeath(IArena arena, Player victim, Player killer, DamageCause cause,
+                                                    boolean finalDeath, Team dragonTeam, int respawnDelay,
+                                                    List<ItemStack> drops) {
+        return call(new PlayerDeathArenaEvent(view(arena), victim, killer, cause, finalDeath, view(dragonTeam),
+                respawnDelay, drops));
+    }
+
+    public static void reload(NewBedwarsReloadEvent.Stage stage) {
+        call(new NewBedwarsReloadEvent(stage));
+    }
+
+    public static PlayerSendToLobbyEvent sendToLobby(Player player, PlayerSendToLobbyEvent.Reason reason, Location target) {
+        return call(new PlayerSendToLobbyEvent(player, reason, target));
     }
 
     public static void arenaReset(IArena arena, ArenaResetEvent.Stage stage) {
@@ -167,7 +204,14 @@ public final class ApiEvents {
     }
 
     public static boolean playerJoin(IArena arena, Player player, boolean rejoin) {
-        return !call(new PlayerJoinArenaEvent(view(arena), player, rejoin)).isCancelled();
+        PlayerJoinArenaEvent event = call(new PlayerJoinArenaEvent(view(arena), player, rejoin));
+        if (!event.isCancelled()) return true;
+        Component message = event.getCancelMessage();
+        if (message != null) {
+            player.sendMessage(message);
+            JoinRefusal.shown(player.getUniqueId());
+        }
+        return false;
     }
 
     public static boolean teamPick(IArena arena, Player player, Team team, Team previous, List<Player> moved) {
@@ -200,11 +244,40 @@ public final class ApiEvents {
     }
 
     public static boolean bedBreak(IArena arena, Team team, Player breaker) {
-        return !call(new BedBreakEvent(view(arena), view(team), breaker)).isCancelled();
+        Location bed = team.getTeamBed() == null ? null : team.getTeamBed().getLocation();
+        if (bed == null) bed = new Location(null, 0, 0, 0);
+        return !call(new BedBreakEvent(view(arena), view(team), breaker, bed)).isCancelled();
     }
 
-    public static void playerKill(IArena arena, Player victim, Player killer, boolean finalKill, DamageCause cause, Team dragonTeam) {
-        call(new PlayerKillEvent(view(arena), victim, killer, finalKill, cause, view(dragonTeam)));
+    public static void playerKill(IArena arena, Player victim, Player killer, boolean finalKill, DamageCause cause,
+                                  Team dragonTeam, Location victimLocation, ItemStack weapon, boolean voidDeath,
+                                  List<Player> assisters) {
+        call(new PlayerKillEvent(view(arena), victim, killer, finalKill, cause, view(dragonTeam), victimLocation,
+                weapon, voidDeath, assisters));
+    }
+
+    private static boolean listening(HandlerList handlers) {
+        return handlers.getRegisteredListeners().length > 0;
+    }
+
+    public static Component arenaMessage(IArena arena, String messageKey, Player viewer, Component text) {
+        if (!listening(ArenaMessageEvent.getHandlerList())) return text;
+        ArenaMessageEvent event = call(new ArenaMessageEvent(view(arena), messageKey, viewer, text));
+        return event.isCancelled() ? null : event.getText();
+    }
+
+    public static ItemStack generatorDrop(IArena arena, Generator generator, ItemStack item) {
+        if (arena == null || !listening(GeneratorDropEvent.getHandlerList())) return item;
+        GeneratorDropEvent event = call(new GeneratorDropEvent(view(arena), new ApiGenerator(generator), item));
+        return event.isCancelled() ? null : event.getItem();
+    }
+
+    public static boolean shopOpen(IArena arena, Player player, ShopOpenEvent.Kind kind, Team team) {
+        return !call(new ShopOpenEvent(view(arena), player, kind, view(team))).isCancelled();
+    }
+
+    public static void shopClose(IArena arena, Player player, ShopOpenEvent.Kind kind, Team team) {
+        call(new ShopCloseEvent(view(arena), player, kind, view(team)));
     }
 
     public static int shopPurchase(IArena arena, Player player, String item, ShopPurchaseEvent.Kind kind, String priceType,
@@ -249,9 +322,9 @@ public final class ApiEvents {
         return event.isCancelled() ? null : event;
     }
 
-    public static void arenaChat(IArena arena, Player player, String message, Component component,
-                                 boolean teamChat, Team team) {
-        call(new ArenaChatEvent(view(arena), player, message, component, teamChat, view(team)));
+    public static boolean arenaChat(IArena arena, Player player, String message, Component component,
+                                    boolean teamChat, Team team) {
+        return !call(new ArenaChatEvent(view(arena), player, message, component, teamChat, view(team))).isCancelled();
     }
 
     public static NametagUpdateEvent nametagUpdate(Player viewer, Player target, IArena arena,

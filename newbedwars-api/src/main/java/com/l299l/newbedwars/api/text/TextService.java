@@ -15,7 +15,9 @@ import java.util.Map;
  * Every {@code String} NewBedwars accepts from an addon (scoreboard lines, boss bar texts, placeholder values) is
  * parsed like a text of a language file: MiniMessage tags, {@code &} color codes and {@code &#RRGGBB} can be mixed.
  * <p>
- * Call the methods on the server thread.
+ * Registering and unregistering (languages, placeholders) must be called on the server main thread and throws
+ * {@link IllegalStateException} otherwise. Rendering and parsing are safe from any thread, but a placeholder
+ * resolver then runs on that thread too, so it must only read.
  *
  * @since 2.9-beta
  */
@@ -65,6 +67,14 @@ public interface TextService {
      */
     void registerPlaceholder(@NotNull Plugin owner, @NotNull String name, @NotNull PlaceholderScope scope,
                              @NotNull PlaceholderResolver resolver);
+
+    /**
+     * Removes a placeholder {@code owner} registered with {@link #registerPlaceholder}.
+     *
+     * @return {@code false} when {@code owner} didn't register that placeholder
+     * @since 3.0.0
+     */
+    boolean unregisterPlaceholder(@NotNull Plugin owner, @NotNull String name);
 
     /**
      * Adds texts for {@link #message} and {@code NewBedwarsAPI#getMessage} in one language. Unlike

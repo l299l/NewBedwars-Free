@@ -6,7 +6,7 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.utils.TeamColor;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.NewBedwars;
-import com.l299l.newbedwars.arena.Arena;
+import com.l299l.newbedwars.arena.BuildRules;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.shops.customitems.CustomItem;
@@ -56,9 +56,7 @@ public class BlockListener implements Listener {
             return;
         }
         if (!arena.isPlayerInArena(p) || arena.status() != GameStatus.playing) return;
-        Arena arenaImpl = (Arena) arena;
-        if (arenaImpl.isInTeamBase(e.getBlock().getLocation())
-                || arenaImpl.isNearIslandGenerator(e.getBlock().getLocation())) {
+        if (BuildRules.isProtected(arena, e.getBlock().getLocation())) {
             e.setCancelled(true);
             return;
         }
@@ -91,9 +89,7 @@ public class BlockListener implements Listener {
         if (arena.status() != GameStatus.playing) return;
         if (!arena.isPlayerInArena(p) || arena.getSpectators().contains(p)) return;
         Block target = e.getBlock().getRelative(e.getBlockFace());
-        Arena arenaImpl = (Arena) arena;
-        if (arenaImpl.isInTeamBase(target.getLocation())
-                || arenaImpl.isNearIslandGenerator(target.getLocation())) {
+        if (BuildRules.isProtected(arena, target.getLocation())) {
             e.setCancelled(true);
         }
     }

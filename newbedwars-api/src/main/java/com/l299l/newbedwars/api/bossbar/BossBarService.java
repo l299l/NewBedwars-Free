@@ -13,7 +13,8 @@ import java.util.List;
  * The boss bars of {@code bossBars.yml} and boss bars shown by addons. Get it with
  * {@link com.l299l.newbedwars.api.NewBedwarsAPI#getBossBars()}.
  * <p>
- * Call the methods on the server thread.
+ * Methods that change something must be called on the server main thread and throw {@link IllegalStateException}
+ * otherwise. Methods that only read are safe from any thread and may return a momentarily stale value.
  *
  * @since 2.8-beta
  */

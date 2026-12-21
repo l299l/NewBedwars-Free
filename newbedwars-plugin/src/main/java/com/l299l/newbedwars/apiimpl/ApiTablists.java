@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.utils.SafeRead;
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.tablist.TablistService;
 import com.l299l.newbedwars.api.view.ArenaView;
@@ -11,7 +13,6 @@ import com.l299l.newbedwars.tablist.TablistManager;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -38,7 +39,7 @@ public final class ApiTablists implements TablistService {
     public List<String> getLayouts() {
         TablistManager manager = manager();
         if (manager == null) return List.of();
-        List<String> ids = new ArrayList<>(manager.getConfig().layouts().keySet());
+        List<String> ids = SafeRead.copy(manager.getConfig().layouts().keySet());
         ids.sort(Comparator.naturalOrder());
         return ids;
     }
@@ -80,6 +81,7 @@ public final class ApiTablists implements TablistService {
 
     @Override
     public void setPlayerLayout(Plugin owner, Player player, String layoutId) {
+        MainThread.require("TablistService.setPlayerLayout");
         if (owner == null) throw new IllegalArgumentException("owner is null");
         if (player == null) throw new IllegalArgumentException("player is null");
         TablistManager manager = manager();
@@ -90,6 +92,7 @@ public final class ApiTablists implements TablistService {
 
     @Override
     public void clearPlayerLayout(Plugin owner, Player player) {
+        MainThread.require("TablistService.clearPlayerLayout");
         if (owner == null) throw new IllegalArgumentException("owner is null");
         TablistManager manager = manager();
         if (player != null && manager != null) manager.clearOverride(owner, player);
@@ -97,12 +100,14 @@ public final class ApiTablists implements TablistService {
 
     @Override
     public void refresh(Player player) {
+        MainThread.require("TablistService.refresh");
         TablistManager manager = manager();
         if (player != null && manager != null) manager.refresh(player);
     }
 
     @Override
     public void refresh(ArenaView arena) {
+        MainThread.require("TablistService.refresh");
         TablistManager manager = manager();
         IArena internal = arena == null ? null : ArenaRegistry.byName(arena.getName());
         if (manager != null && internal != null) manager.refresh(internal);

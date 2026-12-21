@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.arena;
 
+import com.l299l.newbedwars.api.events.GameEndEvent;
+import com.l299l.newbedwars.api.events.GameStartingEvent;
 import com.l299l.newbedwars.api.events.LeaveReason;
 import com.l299l.newbedwars.arena.team.TeamPicks;
 import com.l299l.newbedwars.config.lang.MessageKey;
@@ -9,6 +11,7 @@ import com.l299l.newbedwars.arena.generators.Generator;
 import com.l299l.newbedwars.arena.generators.GeneratorType;
 import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
 import com.l299l.newbedwars.arena.phases.GamePhases;
+import com.l299l.newbedwars.arena.phases.Phase;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.setup.Setup;
 import com.l299l.newbedwars.arena.shops.TeamShop;
@@ -20,6 +23,7 @@ import com.l299l.newbedwars.utils.TeamColorId;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 import java.util.*;
 import java.util.List;
@@ -29,6 +33,20 @@ import java.util.function.Function;
 public interface IArena {
     void start();
     void setArenaStarting();
+    boolean vetoStart(boolean forced, GameStartingEvent.Stage stage);
+    boolean setCountdown(int seconds);
+    boolean setPhaseTimeLeft(int seconds);
+    boolean hasPhaseTimer();
+    List<Phase> getPhaseList();
+    int getCurrentPhaseIndex();
+    void endGameWithWinner(Team winner);
+    boolean movePlayerToTeam(Player player, Team team);
+    boolean eliminatePlayer(UUID player);
+    boolean respawnNow(Player player);
+    boolean forfeitRejoinSlot(UUID player);
+    default Collection<GamePlayer> getFinishedPlayers() {
+        return List.of();
+    }
     void stop();
 
     void discardDisplay();
@@ -106,6 +124,9 @@ public interface IArena {
     default int getPhaseDuration() {
         return 0;
     }
+    default long getGameStartMillis() {
+        return 0;
+    }
     void setPhaseTime(int time);
     boolean isEnabled();
     boolean canBeEnabled();
@@ -171,6 +192,15 @@ public interface IArena {
     boolean destroyBed(Team team);
     boolean eliminateTeam(Team team);
     void endGame(String criteria);
+    void endGameByAdmin();
+    void abortGame(GameEndEvent.Reason reason);
+    boolean isStatsRecorded();
+    void setStatsRecorded(Plugin owner, boolean recorded);
+    void releaseStatsOptOut(Plugin owner);
+    int getRespawnTime();
+    boolean isInTeamBase(Location loc);
+    boolean isNearIslandGenerator(Location loc);
+    void removePlacedBlock(Location loc);
     void enderDragonEnd();
     void enderDragonStart();
     void disableRegeneration();

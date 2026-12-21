@@ -17,7 +17,8 @@ import java.util.List;
  * disabled ({@link com.l299l.newbedwars.api.NewBedwarsAPI#unregisterAll}). The sidebar is hidden while at least
  * one addon hides it.
  * <p>
- * Call the methods on the server thread.
+ * Methods that change something must be called on the server main thread and throw {@link IllegalStateException}
+ * otherwise. Methods that only read are safe from any thread and may return a momentarily stale value.
  *
  * @since 2.8-beta
  */

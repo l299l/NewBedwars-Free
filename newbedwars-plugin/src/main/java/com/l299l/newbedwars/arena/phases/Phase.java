@@ -35,7 +35,7 @@ public class Phase {
 
         for (PhaseAction action : actions) {
             try {
-                action.execute(arena);
+                PhaseActionRun.within(this, () -> action.execute(arena));
             } catch (RuntimeException e) {
                 NewBedwars.plugin.getLogger().warning("Phase '" + name + "' action failed: " + e);
             }
@@ -55,6 +55,15 @@ public class Phase {
                 arena.setPhaseTime(duration);
             }
         }.runTaskTimer(NewBedwars.plugin, 0, 20);
+    }
+
+    public boolean hasTimer() {
+        return task != null && !task.isCancelled();
+    }
+
+    public void setDuration(int seconds, IArena arena) {
+        duration = seconds;
+        arena.setPhaseTime(seconds);
     }
 
     public void cancel() {

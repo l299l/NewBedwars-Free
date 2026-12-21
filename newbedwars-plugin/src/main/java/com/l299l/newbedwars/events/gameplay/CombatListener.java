@@ -8,6 +8,7 @@ import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
+import com.l299l.newbedwars.api.events.PlayerDeathArenaEvent;
 import com.l299l.newbedwars.apiimpl.ApiEvents;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
@@ -161,6 +162,26 @@ public class CombatListener implements Listener {
                 resources.add(stack.clone());
             }
         }
+        Team dyingTeam = arena.getTeam(p);
+        boolean finalDeath = dyingTeam != null && dyingTeam.isBedDestroyed();
+        EntityDamageEvent.DamageCause cause = deathCause(lastDamage, combat.takeVoidDeath(p.getUniqueId()));
+        boolean isVoid = cause == EntityDamageEvent.DamageCause.VOID;
+        Player credited = killer != null && arena.isPlayerInArena(killer) ? killer : null;
+        Location diedAt = p.getLocation().clone();
+        ItemStack held = credited == null ? null : credited.getInventory().getItemInMainHand();
+        ItemStack weapon = held == null || held.getType().isAir() ? null : held.clone();
+        List<Player> assisters = new ArrayList<>();
+        for (UUID helperId : combat.assisters(p.getUniqueId(), credited == null ? null : credited.getUniqueId())) {
+            Player helper = Bukkit.getPlayer(helperId);
+            if (helper != null && helper.isOnline() && arena.isPlayerInArena(helper) && !helper.equals(p)) assisters.add(helper);
+        }
+        PlayerDeathArenaEvent death = ApiEvents.playerDeath(arena, p, credited, cause, finalDeath, dragonTeam,
+                arena.getRespawnTime(), resources);
+        if (death.isCancelled()) {
+            surviveDeath(p);
+            return;
+        }
+        boolean keepResources = death.isKeepResources() && !finalDeath;
         Location lastGround = combat.takeGround(p.getUniqueId());
         combat.clearAttacker(p.getUniqueId());
         if (killer != null && arena.isPlayerInArena(killer)) {
@@ -172,14 +193,14 @@ public class CombatListener implements Listener {
                     killerGp.addFinalKill();
                 }
             }
-            if (mobKill) {
+            if (!keepResources && mobKill) {
                 Location dropAt = lastGround != null && lastGround.getWorld() != null
                         && p.getLocation().getY() < p.getWorld().getMinHeight()
                         ? lastGround : p.getLocation();
                 for (ItemStack stack : resources) {
                     dropAt.getWorld().dropItemNaturally(dropAt, stack);
                 }
-            } else {
+            } else if (!keepResources) {
                 final Player finalKiller = killer;
                 for (ItemStack stack : resources) {
                     ArmorContents.giveOrDrop(finalKiller, stack);
@@ -187,12 +208,12 @@ public class CombatListener implements Listener {
             }
         }
         GamePlayer dyingGp = arena.getPlayer(p.getUniqueId());
-        if (dyingGp != null) dyingGp.addDeath();
-        Team dyingTeam = arena.getTeam(p);
-        EntityDamageEvent.DamageCause cause = deathCause(lastDamage, combat.takeVoidDeath(p.getUniqueId()));
-        boolean isVoid = cause == EntityDamageEvent.DamageCause.VOID;
-        ApiEvents.playerKill(arena, p, killer != null && arena.isPlayerInArena(killer) ? killer : null,
-                dyingTeam != null && dyingTeam.isBedDestroyed(), cause, dragonTeam);
+        if (dyingGp != null) {
+            dyingGp.addDeath();
+            if (!finalDeath) dyingGp.setRespawnDelay(death.getRespawnDelay());
+            if (keepResources) dyingGp.setKeptResources(resources);
+        }
+        ApiEvents.playerKill(arena, p, credited, finalDeath, cause, dragonTeam, diedAt, weapon, isVoid, assisters);
         final Component victimName = arena.coloredName(p);
         arena.killPlayer(p);
         final Player killerPlayer = killer != null && arena.isPlayerInArena(killer) ? killer : null;
@@ -202,7 +223,7 @@ public class CombatListener implements Listener {
                     .with("player", victimName)
                     .with("killer", killerName));
         } else if (isVoid) {
-            if (lastGround != null && !resources.isEmpty() && lastGround.getWorld() != null) {
+            if (!keepResources && lastGround != null && !resources.isEmpty() && lastGround.getWorld() != null) {
                 for (ItemStack stack : resources) {
                     lastGround.getWorld().dropItemNaturally(lastGround, stack);
                 }
@@ -218,6 +239,13 @@ public class CombatListener implements Listener {
                     .with("player", victimName)
                     .with("killer", causeText(viewer, causeKey)));
         }
+    }
+
+    private static void surviveDeath(Player p) {
+        var maxHealth = p.getAttribute(Attribute.MAX_HEALTH);
+        if (maxHealth != null) p.setHealth(maxHealth.getValue());
+        p.setFireTicks(0);
+        p.setFallDistance(0f);
     }
 
     static EntityDamageEvent.DamageCause deathCause(EntityDamageEvent lastDamage, boolean quickVoid) {

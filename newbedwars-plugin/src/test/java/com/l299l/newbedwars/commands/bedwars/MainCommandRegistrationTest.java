@@ -163,7 +163,7 @@ class MainCommandRegistrationTest {
     @Test
     void addonLobbyAdminCommandNeedsAdminOrItsOwnPermission() {
         AddonCommand addon = addon("addonadmin", "myaddon.use");
-        main.register(new ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
+        main.register(new ApiSubCommand(null, addon), MainCommand.Context.LOBBY_ADMIN);
         Command bw = mock(Command.class);
         String[] args = {"addonadmin"};
 
@@ -189,7 +189,7 @@ class MainCommandRegistrationTest {
     @Test
     void addonAdminCommandWithoutPermissionIsAdminOnly() {
         AddonCommand addon = addon("adminonly", null);
-        main.register(new ApiSubCommand(addon), MainCommand.Context.LOBBY_ADMIN);
+        main.register(new ApiSubCommand(null, addon), MainCommand.Context.LOBBY_ADMIN);
         Command bw = mock(Command.class);
         Player updater = playerWith("newbedwars.bw.update");
         main.onCommand(updater, bw, "bw", new String[]{"adminonly"});

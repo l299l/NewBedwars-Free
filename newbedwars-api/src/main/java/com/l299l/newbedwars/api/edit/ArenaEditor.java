@@ -3,6 +3,7 @@ package com.l299l.newbedwars.api.edit;
 import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.ArenaState;
 import com.l299l.newbedwars.api.view.GeneratorKind;
+import com.l299l.newbedwars.api.view.Gamerule;
 import org.bukkit.Location;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -15,7 +16,8 @@ import java.util.Optional;
  * Only works while the arena is {@link ArenaState#WAITING}; otherwise every method throws
  * {@link IllegalStateException}. Invalid input throws {@link IllegalArgumentException}, for example a
  * location outside the arena's world. Changes are written to the arena file shortly after, or right away
- * with {@link #save()}.
+ * with {@link #save()}. Every method must be called on the server main thread and throws
+ * {@link IllegalStateException} otherwise.
  */
 public interface ArenaEditor {
     /** @param minPlayers at least 1 */
@@ -79,6 +81,14 @@ public interface ArenaEditor {
      * @since 2.7-beta
      */
     void setUpgradeGui(@NotNull String guiId);
+
+    /**
+     * Sets a game rule, like {@code /bw arena gamerule}. Needs a waiting arena like every edit; the change is
+     * written to the arena file shortly after.
+     *
+     * @since 3.0.0
+     */
+    void setGamerule(@NotNull Gamerule rule, boolean value);
 
     /**
      * Adds a {@link com.l299l.newbedwars.api.view.GeneratorKind#CUSTOM} generator, like

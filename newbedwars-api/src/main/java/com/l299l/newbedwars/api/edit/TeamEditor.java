@@ -5,7 +5,7 @@ import org.bukkit.entity.EntityType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-/** Changes one team of an arena. The rules of {@link ArenaEditor} apply. */
+/** Changes one team of an arena. The rules of {@link ArenaEditor} apply, including the main thread rule. */
 public interface TeamEditor {
     @NotNull String getName();
 

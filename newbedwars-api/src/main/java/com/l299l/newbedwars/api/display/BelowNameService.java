@@ -13,6 +13,9 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * The text is removed when the owner is disabled, when the target quits and when the target leaves the arena it
  * was in. When several addons set a text for the same player, the one set last wins.
+ * <p>
+ * Methods that change something must be called on the server main thread and throw {@link IllegalStateException}
+ * otherwise. Methods that only read are safe from any thread and may return a momentarily stale value.
  *
  * @since 2.9-beta
  */

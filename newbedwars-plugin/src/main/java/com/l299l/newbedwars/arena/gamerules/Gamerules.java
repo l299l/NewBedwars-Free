@@ -54,6 +54,30 @@ public class Gamerules {
         return value != null ? value : fallback;
     }
 
+    public Boolean get(String name) {
+        return switch (name) {
+            case "RandomTeams" -> RandomTeams;
+            case "AllowParties" -> AllowParties;
+            case "AllowSpectators" -> AllowSpectators;
+            case "AllowTeamChat" -> AllowTeamChat;
+            case "AllowGlobalChat" -> AllowGlobalChat;
+            case "AllowPrivateChat" -> AllowPrivateChat;
+            case "AllowTeamDamage" -> AllowTeamDamage;
+            case "MakeSwordsPermanent" -> MakeSwordsPermanent;
+            case "MakeToolsPermanent" -> MakeToolsPermanent;
+            case "AllowMultipleGolems" -> AllowMultipleGolems;
+            case "SplitPartiesToStart" -> SplitPartiesToStart;
+            case "MapVote" -> MapVote;
+            case "TeamSelection" -> TeamSelection;
+            case "TeamSelectionBalanced" -> TeamSelectionBalanced;
+            case "TeamSelectionPartyLeader" -> TeamSelectionPartyLeader;
+            case "AllowSpectatingOtherTeams" -> AllowSpectatingOtherTeams;
+            case "TeamChatByDefault" -> TeamChatByDefault;
+            case "PreventVoidDrops" -> PreventVoidDrops;
+            default -> null;
+        };
+    }
+
     public void setGamerule(String name, Boolean value) {
         switch (name) {
             case "RandomTeams" -> RandomTeams = value;

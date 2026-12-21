@@ -9,6 +9,7 @@ import com.l299l.newbedwars.api.events.PlayerRespawnArenaEvent;
 import com.l299l.newbedwars.api.events.ShopItemStackEvent;
 import com.l299l.newbedwars.api.events.TrapTriggerEvent;
 import com.l299l.newbedwars.api.view.ArenaState;
+import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.api.view.GeneratorKind;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.generators.GeneratorType;
@@ -17,6 +18,7 @@ import com.l299l.newbedwars.parties.Party;
 import com.l299l.newbedwars.utils.TeamColorId;
 import com.l299l.newbedwars.api.events.*;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.arena.join.JoinRefusal;
 import com.l299l.newbedwars.arena.team.Team;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -24,6 +26,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
@@ -36,6 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -131,13 +135,54 @@ class ApiEventsTest {
 
     @Test
     void gameEndCarriesWinnerOrNullOnDraw() {
-        ApiEvents.gameEnd(arena, team);
+        ApiEvents.gameEnd(arena, team, GameEndEvent.Reason.WIN, List.of());
         assertEquals("Red", captured(GameEndEvent.class).getWinner().getName());
     }
 
     @Test
+    void gameEndCarriesTheReasonAndTheWinnerIds() {
+        UUID id = UUID.randomUUID();
+        ApiEvents.gameEnd(arena, team, GameEndEvent.Reason.MOST_KILLS, List.of(id));
+        GameEndEvent e = captured(GameEndEvent.class);
+        assertEquals(GameEndEvent.Reason.MOST_KILLS, e.getReason());
+        assertEquals(List.of(id), e.getWinners());
+        assertThrows(UnsupportedOperationException.class, () -> e.getWinners().add(UUID.randomUUID()));
+    }
+
+    @Test
+    void playerDeathIsReturnedSoTheCallerSeesWhatListenersChanged() {
+        doAnswer(inv -> {
+            PlayerDeathArenaEvent e = inv.getArgument(0);
+            e.setRespawnDelay(9);
+            e.setCancelled(true);
+            return null;
+        }).when(pm).callEvent(any(Event.class));
+        PlayerDeathArenaEvent e = ApiEvents.playerDeath(arena, player, null, DamageCause.FALL, false, null, 5, List.of());
+        assertEquals(9, e.getRespawnDelay());
+        assertTrue(e.isCancelled());
+        assertEquals(DamageCause.FALL, e.getCause());
+        assertEquals("A1", e.getArena().getName());
+    }
+
+    @Test
+    void reloadEventCarriesTheStage() {
+        ApiEvents.reload(NewBedwarsReloadEvent.Stage.PRE);
+        assertEquals(NewBedwarsReloadEvent.Stage.PRE, captured(NewBedwarsReloadEvent.class).getStage());
+    }
+
+    @Test
+    void sendToLobbyEventIsBuiltHereAndReturnedToTheCaller() {
+        Location lobby = mock(Location.class);
+        PlayerSendToLobbyEvent e = ApiEvents.sendToLobby(player, PlayerSendToLobbyEvent.Reason.ADDON, lobby);
+        assertSame(player, e.getPlayer());
+        assertEquals(PlayerSendToLobbyEvent.Reason.ADDON, e.getReason());
+        assertSame(lobby, e.getTarget());
+        verify(pm).callEvent(e);
+    }
+
+    @Test
     void gameEndDrawHasNoWinner() {
-        ApiEvents.gameEnd(arena, null);
+        ApiEvents.gameEnd(arena, null, GameEndEvent.Reason.DRAW, List.of());
         assertNull(captured(GameEndEvent.class).getWinner());
     }
 
@@ -168,6 +213,62 @@ class ApiEventsTest {
     }
 
     @Test
+    void bedBreakCarriesACopyOfTheBedLocation() {
+        Location bed = new Location(null, 5, 65, 7);
+        team.setTeamBed(bed);
+        ApiEvents.bedBreak(arena, team, player);
+        Location seen = captured(BedBreakEvent.class).getLocation();
+        assertEquals(5, seen.getX());
+        assertEquals(7, seen.getZ());
+        seen.setX(99);
+        assertEquals(5, bed.getX());
+    }
+
+    @Test
+    void killCarriesLocationWeaponVoidFlagAndAssisters() {
+        Player helper = mock(Player.class);
+        ItemStack weapon = mock(ItemStack.class);
+        ItemStack copy = mock(ItemStack.class);
+        when(weapon.clone()).thenReturn(copy);
+        when(copy.clone()).thenReturn(copy);
+        Location at = new Location(null, 1, 2, 3);
+        List<Player> assisters = new ArrayList<>(List.of(helper));
+        ApiEvents.playerKill(arena, player, null, false, DamageCause.VOID, null, at, weapon, true, assisters);
+        PlayerKillEvent e = captured(PlayerKillEvent.class);
+        assertEquals(3, e.getVictimLocation().getZ());
+        e.getVictimLocation().setZ(0);
+        assertEquals(3, e.getVictimLocation().getZ());
+        assertSame(copy, e.getWeapon());
+        assertTrue(e.isVoid());
+        assertEquals(List.of(helper), e.getAssisters());
+        assisters.clear();
+        assertEquals(1, e.getAssisters().size());
+    }
+
+    @Test
+    void arenaChatCancelIsReportedBeforeDelivery() {
+        assertTrue(ApiEvents.arenaChat(arena, player, "gg", Component.text("gg"), false, null));
+        cancelEverything();
+        assertFalse(ApiEvents.arenaChat(arena, player, "gg", Component.text("gg"), false, null));
+    }
+
+    @Test
+    void shopOpenCarriesKindAndTeamAndCanBeCancelled() {
+        assertTrue(ApiEvents.shopOpen(arena, player, ShopOpenEvent.Kind.SHOP, team));
+        cancelEverything();
+        assertFalse(ApiEvents.shopOpen(arena, player, ShopOpenEvent.Kind.UPGRADES, null));
+    }
+
+    @Test
+    void shopCloseIsInformationOnly() {
+        ApiEvents.shopClose(arena, player, ShopOpenEvent.Kind.UPGRADES, team);
+        ShopCloseEvent e = captured(ShopCloseEvent.class);
+        assertEquals(ShopOpenEvent.Kind.UPGRADES, e.getKind());
+        assertEquals(team.getName(), e.getTeam().orElseThrow().getName());
+        assertFalse(e instanceof Cancellable);
+    }
+
+    @Test
     void bedBreakCancelIsReported() {
         assertTrue(ApiEvents.bedBreak(arena, team, player));
         cancelEverything();
@@ -177,7 +278,7 @@ class ApiEventsTest {
     @Test
     void killCarriesFinalFlagKillerAndCause() {
         Player killer = mock(Player.class);
-        ApiEvents.playerKill(arena, player, killer, true, DamageCause.VOID, null);
+        ApiEvents.playerKill(arena, player, killer, true, DamageCause.VOID, null, new Location(null, 1, 2, 3), null, true, List.of());
         PlayerKillEvent e = captured(PlayerKillEvent.class);
         assertSame(player, e.getVictim());
         assertSame(killer, e.getKiller());
@@ -188,13 +289,13 @@ class ApiEventsTest {
 
     @Test
     void killByDragonCarriesTheDragonTeam() {
-        ApiEvents.playerKill(arena, player, null, false, DamageCause.ENTITY_EXPLOSION, team);
+        ApiEvents.playerKill(arena, player, null, false, DamageCause.ENTITY_EXPLOSION, team, new Location(null, 0, 0, 0), null, false, List.of());
         assertEquals(team.getName(), captured(PlayerKillEvent.class).getDragonTeam().orElseThrow().getName());
     }
 
     @Test
     void killerMayBeNull() {
-        ApiEvents.playerKill(arena, player, null, false, DamageCause.FALL, null);
+        ApiEvents.playerKill(arena, player, null, false, DamageCause.FALL, null, new Location(null, 0, 0, 0), null, false, List.of());
         assertNull(captured(PlayerKillEvent.class).getKiller());
     }
 
@@ -334,10 +435,10 @@ class ApiEventsTest {
     @Test
     void trapTriggerAndSpectateCanBeCancelled() {
         assertTrue(ApiEvents.trapTrigger(arena, team, player, "ALARMTRAP"));
-        assertTrue(ApiEvents.spectate(arena, player));
+        assertTrue(ApiEvents.spectate(arena, player, PlayerSpectateEvent.Reason.JOIN_AS_SPECTATOR));
         cancelEverything();
         assertFalse(ApiEvents.trapTrigger(arena, team, player, "ALARMTRAP"));
-        assertFalse(ApiEvents.spectate(arena, player));
+        assertFalse(ApiEvents.spectate(arena, player, PlayerSpectateEvent.Reason.JOIN_AS_SPECTATOR));
     }
 
     @Test
@@ -496,5 +597,86 @@ class ApiEventsTest {
         Component styled = Component.text("gg", NamedTextColor.GREEN);
         ApiEvents.arenaChat(arena, player, "gg", styled, false, null);
         assertEquals(styled, captured(ArenaChatEvent.class).getMessageComponent());
+    }
+
+    @Test
+    void gameStartingCarriesStageAndForcedAndReportsAVeto() {
+        assertFalse(ApiEvents.gameStarting(arena, true, GameStartingEvent.Stage.COUNTDOWN));
+        GameStartingEvent e = captured(GameStartingEvent.class);
+        assertTrue(e.isForced());
+        assertEquals(GameStartingEvent.Stage.COUNTDOWN, e.getStage());
+        assertEquals("A1", e.getArena().getName());
+
+        cancelEverything();
+        assertTrue(ApiEvents.gameStarting(arena, false, GameStartingEvent.Stage.START));
+    }
+
+    @Test
+    void countdownCarriesTheSecondsLeftAndCannotBeCancelled() {
+        ApiEvents.countdown(arena, 7);
+        ArenaCountdownEvent e = captured(ArenaCountdownEvent.class);
+        assertEquals(7, e.getSecondsLeft());
+        assertFalse(e instanceof Cancellable);
+    }
+
+    @Test
+    void onlyAJoinAsSpectatorCanBeCancelled() {
+        cancelEverything();
+        assertFalse(ApiEvents.spectate(arena, player, PlayerSpectateEvent.Reason.JOIN_AS_SPECTATOR));
+        for (PlayerSpectateEvent.Reason reason : PlayerSpectateEvent.Reason.values()) {
+            if (reason == PlayerSpectateEvent.Reason.JOIN_AS_SPECTATOR) continue;
+            assertTrue(ApiEvents.spectate(arena, player, reason), reason.name());
+        }
+    }
+
+    @Test
+    void spectateCarriesTheReason() {
+        ApiEvents.spectate(arena, player, PlayerSpectateEvent.Reason.FINAL_DEATH);
+        PlayerSpectateEvent e = captured(PlayerSpectateEvent.class);
+        assertEquals(PlayerSpectateEvent.Reason.FINAL_DEATH, e.getReason());
+        assertSame(player, e.getPlayer());
+        e.setCancelled(true);
+        assertFalse(e.isCancelled());
+    }
+
+    @Test
+    void aCancelledJoinShowsTheAddonsMessageInsteadOfTheGenericRefusal() {
+        Player named = mock(Player.class);
+        when(named.getUniqueId()).thenReturn(UUID.randomUUID());
+        Component message = Component.text("You are banned from queues");
+        doAnswer(inv -> {
+            PlayerJoinArenaEvent e = inv.getArgument(0);
+            e.setCancelled(true);
+            e.setCancelMessage(message);
+            return null;
+        }).when(pm).callEvent(any(Event.class));
+
+        assertFalse(ApiEvents.playerJoin(arena, named, false));
+
+        verify(named).sendMessage(message);
+        assertTrue(JoinRefusal.take(named));
+        assertFalse(JoinRefusal.take(named));
+    }
+
+    @Test
+    void aCancelledJoinWithoutAMessageKeepsTheGenericRefusal() {
+        Player named = mock(Player.class);
+        when(named.getUniqueId()).thenReturn(UUID.randomUUID());
+        cancelEverything();
+
+        assertFalse(ApiEvents.playerJoin(arena, named, true));
+
+        verify(named, never()).sendMessage(any(Component.class));
+        assertFalse(JoinRefusal.take(named));
+    }
+
+    @Test
+    void theJoinMessageOnlyCountsWhenCancelled() {
+        PlayerJoinArenaEvent e = new PlayerJoinArenaEvent(mock(ArenaView.class), player, false);
+        assertNull(e.getCancelMessage());
+        e.setCancelMessage(Component.text("x"));
+        assertEquals(Component.text("x"), e.getCancelMessage());
+        e.setCancelMessage(null);
+        assertNull(e.getCancelMessage());
     }
 }

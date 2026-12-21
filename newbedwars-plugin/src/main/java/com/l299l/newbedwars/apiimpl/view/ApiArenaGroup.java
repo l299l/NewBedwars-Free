@@ -6,6 +6,7 @@ import com.l299l.newbedwars.api.view.ArenaView;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.group.ArenaGroup;
 import com.l299l.newbedwars.arena.join.ArenaJoinService;
+import com.l299l.newbedwars.utils.SafeRead;
 import org.bukkit.Material;
 
 import java.util.ArrayList;
@@ -25,13 +26,13 @@ public final class ApiArenaGroup implements ArenaGroupView {
 
     @Override
     public List<String> getArenaNames() {
-        return List.copyOf(group.getArenas());
+        return SafeRead.copy(group.getArenas());
     }
 
     @Override
     public List<ArenaView> getArenas() {
         List<ArenaView> result = new ArrayList<>();
-        for (IArena a : group.resolve(ArenaRegistry::find)) result.add(new ApiArena(a));
+        for (IArena a : SafeRead.retry(() -> group.resolve(ArenaRegistry::find), List.<IArena>of())) result.add(new ApiArena(a));
         return result;
     }
 
@@ -43,7 +44,7 @@ public final class ApiArenaGroup implements ArenaGroupView {
 
     @Override
     public List<String> getProblems() {
-        return group.problems(ArenaRegistry::find);
+        return SafeRead.retry(() -> group.problems(ArenaRegistry::find), List.<String>of());
     }
 
     @Override

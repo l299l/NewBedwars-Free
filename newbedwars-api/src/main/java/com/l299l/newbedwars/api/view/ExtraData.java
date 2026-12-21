@@ -10,6 +10,9 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * The getters return {@code defaultValue} when the key is missing or holds another type, e.g. {@code getInt}
  * on a text value.
+ * <p>
+ * The getters, {@link #has} and {@link #keys} are safe from any thread (momentarily stale at worst). {@code set} and
+ * {@code remove} must be called on the server main thread and throw {@link IllegalStateException} otherwise.
  */
 public interface ExtraData {
     @Nullable String getString(@NotNull String key, @Nullable String defaultValue);

@@ -3,6 +3,7 @@ package com.l299l.newbedwars.commands.bedwars.main;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.arena.join.JoinRefusal;
 import com.l299l.newbedwars.commands.bedwars.BwCommand;
 import com.l299l.newbedwars.network.NetworkManager;
 import org.bukkit.entity.Player;
@@ -53,7 +54,7 @@ public class RejoinCommand extends BwCommand {
         }
         if (rejoinArena.rejoin(p)) {
             msg.send(p, Msg.REJOINED);
-        } else {
+        } else if (!JoinRefusal.take(p)) {
             msg.send(p, Msg.REJOIN_FAILED);
         }
     }

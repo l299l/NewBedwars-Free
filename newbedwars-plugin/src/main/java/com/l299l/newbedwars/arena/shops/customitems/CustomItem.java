@@ -107,8 +107,9 @@ public class CustomItem implements GUIEntry {
         String language = NewBedwars.plugin.getPlayerManager().getPlayer(player.getName()).language();
         Material resolvedMaterial = material;
         if (TeamColor.undyedKind(material) != null) {
-            Team team = ArenaRegistry.byWorld(player.getWorld()).getTeam(player);
-            resolvedMaterial = TeamColor.recolor(material, team.getColor());
+            IArena arena = ArenaRegistry.byWorld(player.getWorld());
+            Team team = arena == null ? null : arena.getTeam(player);
+            if (team != null) resolvedMaterial = TeamColor.recolor(material, team.getColor());
         }
         ItemStack item = new ItemStack(resolvedMaterial, Math.max(1, stackAmount));
         ItemMeta meta = item.getItemMeta();
@@ -132,10 +133,18 @@ public class CustomItem implements GUIEntry {
             PotionType pt = getPotionTypeByName(name);
             if (pt != null) potionMeta.setBasePotionType(pt);
         }
-        NamespacedKey key = new NamespacedKey(NewBedwars.plugin, "custom_item_name");
-        meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, name);
+        meta.getPersistentDataContainer().set(nameKey(), PersistentDataType.STRING, name);
         item.setItemMeta(meta);
         return ApiEvents.shopItemStack(player, name, ShopItemStackEvent.Use.GIVEN, item);
+    }
+
+    public static String nameOf(ItemStack stack) {
+        if (stack == null || stack.getType().isAir() || !stack.hasItemMeta()) return null;
+        return stack.getItemMeta().getPersistentDataContainer().get(nameKey(), PersistentDataType.STRING);
+    }
+
+    private static NamespacedKey nameKey() {
+        return new NamespacedKey(NewBedwars.plugin, "custom_item_name");
     }
 
     private static PotionType getPotionTypeByName(String name) {

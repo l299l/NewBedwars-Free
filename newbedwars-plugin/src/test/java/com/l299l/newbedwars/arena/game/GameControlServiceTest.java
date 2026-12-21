@@ -6,6 +6,8 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import com.l299l.newbedwars.text.TextOut;
 import com.l299l.newbedwars.arena.shops.TeamUpgrades;
 import com.l299l.newbedwars.arena.shops.Upgrade;
+import com.l299l.newbedwars.api.events.GameStartingEvent;
+import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.arena.team.TeamBed;
 import com.l299l.newbedwars.config.lang.Msg;
@@ -17,16 +19,20 @@ import com.l299l.newbedwars.arena.game.GameControlService.Action;
 import com.l299l.newbedwars.arena.game.GameControlService.Outcome;
 import com.l299l.newbedwars.text.RenderContext;
 import com.l299l.newbedwars.text.TextParser;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,9 +43,12 @@ import static org.mockito.Mockito.*;
 
 class GameControlServiceTest {
     private IArena arena;
+    private MockedStatic<Bukkit> bukkit;
 
     @BeforeEach
     void setUp() {
+        bukkit = mockStatic(Bukkit.class);
+        bukkit.when(() -> Bukkit.getOfflinePlayer(any(UUID.class))).thenReturn(mock(OfflinePlayer.class));
         ArenaRegistry.clear();
         arena = mock(IArena.class);
         when(arena.getArenaName()).thenReturn("Castle");
@@ -48,6 +57,7 @@ class GameControlServiceTest {
 
     @AfterEach
     void tearDown() {
+        bukkit.close();
         ArenaRegistry.clear();
     }
 
@@ -87,10 +97,10 @@ class GameControlServiceTest {
     @Test
     void stopIsADrawWhilePlaying() {
         assertEquals("GameNotInProgress", run(GameStatus.waiting, Action.STOP).key());
-        verify(arena, never()).endGame(anyString());
+        verify(arena, never()).endGameByAdmin();
         Outcome o = run(GameStatus.playing, Action.STOP);
         assertTrue(o.success());
-        verify(arena).endGame("DRAW");
+        verify(arena).endGameByAdmin();
     }
 
     @Test
@@ -255,5 +265,156 @@ class GameControlServiceTest {
                 GameControlService.setUpgradeLevel("Castle", "Red", "SHARPNESS", sharpness.maxLevel + 1, "x").key());
         assertEquals(Code.INVALID_NAME, GameControlService.setUpgradeLevel("Castle", "Red", "SHARPNESS", -1, "x").code());
         assertEquals("AdminUpgradeCannotLower", GameControlService.setUpgradeLevel("Castle", "Red", "SHARPNESS", 1, "x").key());
+    }
+
+    private GamePlayer gamePlayer(UUID id, String name, Team team) {
+        Player player = mock(Player.class);
+        when(player.getUniqueId()).thenReturn(id);
+        when(player.getName()).thenReturn(name);
+        GamePlayer gp = mock(GamePlayer.class);
+        when(gp.getPlayer()).thenReturn(player);
+        when(gp.getTeam()).thenReturn(team);
+        return gp;
+    }
+
+    @Test
+    void forceStartAndStartCanBeVetoedByAnAddon() {
+        when(arena.vetoStart(true, GameStartingEvent.Stage.START)).thenReturn(true);
+        Outcome vetoed = run(GameStatus.waiting, Action.FORCE_START);
+        assertEquals(Code.FAILED, vetoed.code());
+        assertEquals("AdminActionCancelled", vetoed.key());
+        verify(arena, never()).start();
+        verify(arena, never()).broadcast(eq(Msg.ADMIN_FORCED_START), any(Function.class));
+
+        when(arena.vetoStart(true, GameStartingEvent.Stage.COUNTDOWN)).thenReturn(true);
+        assertEquals(Code.FAILED, run(GameStatus.waiting, Action.START).code());
+        verify(arena, never()).setArenaStarting();
+    }
+
+    @Test
+    void endGameWithAWinnerOrAsADraw() {
+        Team red = team("Red");
+        assertEquals(Code.NOT_READY, GameControlService.endGame("Castle", "Red", "x").code());
+        when(arena.status()).thenReturn(GameStatus.playing);
+
+        Outcome win = GameControlService.endGame("Castle", "red", "x");
+        assertTrue(win.success());
+        verify(arena).endGameWithWinner(red);
+        assertEquals("Red", TextOut.plain(win.values().get("team")));
+
+        assertEquals(Code.NOT_FOUND, GameControlService.endGame("Castle", "Nope", "x").code());
+        verify(arena, times(1)).endGameWithWinner(any());
+
+        Outcome draw = GameControlService.endGame("Castle", null, "x");
+        assertTrue(draw.success());
+        verify(arena).endGameByAdmin();
+        assertEquals(Code.NOT_FOUND, GameControlService.endGame("nope", null, "x").code());
+    }
+
+    @Test
+    void setTeamMovesAPlayerOfARunningGame() {
+        Team red = team("Red");
+        Team blue = mock(Team.class);
+        when(blue.getName()).thenReturn("Blue");
+        when(blue.coloredName()).thenReturn(Component.text("Blue"));
+        when(blue.isAlive()).thenReturn(true);
+        when(arena.getTeam("Blue")).thenReturn(blue);
+        when(arena.getTeams()).thenReturn(Map.of("Red", red, "Blue", blue));
+        UUID id = UUID.randomUUID();
+        GamePlayer gp = gamePlayer(id, "Alice", red);
+        when(arena.getPlayer(id)).thenReturn(gp);
+
+        assertEquals(Code.NOT_READY, GameControlService.setPlayerTeam("Castle", id, "Blue", "x").code());
+        when(arena.status()).thenReturn(GameStatus.playing);
+        assertEquals(Code.ALREADY_DONE, GameControlService.setPlayerTeam("Castle", id, "Red", "x").code());
+        assertEquals(Code.NOT_FOUND, GameControlService.setPlayerTeam("Castle", id, "Green", "x").code());
+        assertEquals(Code.NOT_FOUND, GameControlService.setPlayerTeam("Castle", UUID.randomUUID(), "Blue", "x").code());
+
+        when(blue.isAlive()).thenReturn(false);
+        assertEquals("AdminTeamNotInGame", GameControlService.setPlayerTeam("Castle", id, "Blue", "x").key());
+        when(blue.isAlive()).thenReturn(true);
+
+        assertEquals("AdminPlayerNotInGame", GameControlService.setPlayerTeam("Castle", id, "Blue", "x").key());
+        when(arena.movePlayerToTeam(gp.getPlayer(), blue)).thenReturn(true);
+        Outcome ok = GameControlService.setPlayerTeam("Castle", id, "Blue", "x");
+        assertTrue(ok.success());
+        assertEquals("Alice", TextOut.plain(ok.values().get("player")));
+    }
+
+    @Test
+    void playersWhoAreOutAreReportedAsSuch() {
+        UUID id = UUID.randomUUID();
+        team("Red");
+        GamePlayer gone = gamePlayer(id, "Bob", null);
+        when(arena.getFinishedPlayers()).thenReturn(List.of(gone));
+        when(arena.status()).thenReturn(GameStatus.playing);
+
+        assertEquals(Code.ALREADY_DONE, GameControlService.eliminatePlayer("Castle", id, "x").code());
+        assertEquals(Code.NOT_READY, GameControlService.respawnPlayer("Castle", id, "x").code());
+        assertEquals(Code.NOT_READY, GameControlService.setPlayerTeam("Castle", id, "Red", "x").code());
+        assertEquals(Code.NOT_FOUND, GameControlService.eliminatePlayer("Castle", UUID.randomUUID(), "x").code());
+        assertEquals(Code.NOT_FOUND, GameControlService.respawnPlayer("Castle", UUID.randomUUID(), "x").code());
+    }
+
+    @Test
+    void eliminateAndRespawnAPlayer() {
+        UUID id = UUID.randomUUID();
+        GamePlayer gp = gamePlayer(id, "Alice", null);
+        when(arena.getPlayer(id)).thenReturn(gp);
+        assertEquals(Code.NOT_READY, GameControlService.eliminatePlayer("Castle", id, "x").code());
+        when(arena.status()).thenReturn(GameStatus.playing);
+
+        assertEquals("AdminPlayerNotRespawning", GameControlService.respawnPlayer("Castle", id, "x").key());
+        when(arena.respawnNow(gp.getPlayer())).thenReturn(true);
+        assertTrue(GameControlService.respawnPlayer("Castle", id, "x").success());
+
+        assertEquals(Code.NOT_READY, GameControlService.eliminatePlayer("Castle", id, "x").code());
+        when(arena.eliminatePlayer(id)).thenReturn(true);
+        Outcome out = GameControlService.eliminatePlayer("Castle", id, "x");
+        assertTrue(out.success());
+        assertEquals("AdminEliminatedPlayer", out.key());
+    }
+
+    @Test
+    void phaseTimeNeedsARunningTimedPhaseAndAValidNumber() {
+        assertEquals(Code.NOT_READY, GameControlService.setPhaseTime("Castle", 10, "x").code());
+        when(arena.status()).thenReturn(GameStatus.playing);
+        assertEquals(Code.INVALID_NAME, GameControlService.setPhaseTime("Castle", 0, "x").code());
+        assertEquals(Code.INVALID_NAME, GameControlService.setPhaseTime("Castle", 86401, "x").code());
+
+        when(arena.getNextGamePhase()).thenReturn("");
+        assertEquals(Code.ALREADY_DONE, GameControlService.setPhaseTime("Castle", 10, "x").code());
+        when(arena.getNextGamePhase()).thenReturn("Two");
+        assertEquals(Code.NOT_READY, GameControlService.setPhaseTime("Castle", 10, "x").code());
+
+        when(arena.hasPhaseTimer()).thenReturn(true);
+        Outcome ok = GameControlService.setPhaseTime("Castle", 10, "x");
+        assertTrue(ok.success());
+        verify(arena).setPhaseTimeLeft(10);
+        assertEquals("10", TextOut.plain(ok.values().get("time")));
+    }
+
+    @Test
+    void countdownNeedsAStartingArenaAndAValidNumber() {
+        when(arena.status()).thenReturn(GameStatus.waiting);
+        assertEquals("AdminCountdownNotRunning", GameControlService.setCountdown("Castle", 10, "x").key());
+        when(arena.status()).thenReturn(GameStatus.starting);
+        assertEquals(Code.INVALID_NAME, GameControlService.setCountdown("Castle", 0, "x").code());
+        assertEquals(Code.INVALID_NAME, GameControlService.setCountdown("Castle", 3601, "x").code());
+        assertEquals(Code.NOT_READY, GameControlService.setCountdown("Castle", 10, "x").code());
+        when(arena.setCountdown(10)).thenReturn(true);
+        assertTrue(GameControlService.setCountdown("Castle", 10, "x").success());
+        assertEquals(Code.NOT_FOUND, GameControlService.setCountdown("nope", 10, "x").code());
+    }
+
+    @Test
+    void forfeitRejoinNeedsARejoinSlot() {
+        UUID id = UUID.randomUUID();
+        assertEquals("AdminNoRejoinSlot", GameControlService.forfeitRejoin("Castle", id, "x").key());
+        when(arena.getRejoinSlots()).thenReturn(Map.of(id, 1L));
+        assertEquals(Code.NOT_FOUND, GameControlService.forfeitRejoin("Castle", id, "x").code());
+        when(arena.forfeitRejoinSlot(id)).thenReturn(true);
+        assertTrue(GameControlService.forfeitRejoin("Castle", id, "x").success());
+        assertEquals(Code.NOT_FOUND, GameControlService.forfeitRejoin("nope", id, "x").code());
     }
 }

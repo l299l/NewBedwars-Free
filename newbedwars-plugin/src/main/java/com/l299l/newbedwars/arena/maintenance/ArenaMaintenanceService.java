@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.arena.maintenance;
 
+import com.l299l.newbedwars.api.events.GameEndEvent;
 import com.l299l.newbedwars.config.lang.MessageKey;
 import com.l299l.newbedwars.config.lang.Msg;
 import com.google.gson.Gson;
@@ -557,6 +558,7 @@ public final class ArenaMaintenanceService {
         if (arenaWorld.equals(Bukkit.getWorlds().get(0))) return done(Code.FAILED, Msg.ARENA_DELETE_FAILED, name, null);
         Path worldFolder = arenaWorld.getWorldFolder().toPath();
 
+        arena.abortGame(GameEndEvent.Reason.ARENA_DISABLED);
         DecoUtils.removeAllArmorStands(arena);
         Location lobby = NewBedwars.plugin.getLobbyLocation();
         for (Player p : new ArrayList<>(arenaWorld.getPlayers())) {

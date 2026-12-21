@@ -5,6 +5,7 @@ import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.arena.join.JoinRefusal;
 import com.l299l.newbedwars.common.protocol.NetMessage;
 import com.l299l.newbedwars.common.protocol.payload.JoinReject;
 import com.l299l.newbedwars.common.protocol.payload.JoinTicket;
@@ -237,7 +238,7 @@ public final class JoinTicketHandler implements Listener {
             plugin.getLogger().info("[Network] " + p.getName() + " rejoined arena " + arena.getArenaName());
             return;
         }
-        NewBedwars.plugin.getMessages().send(p, Msg.REJOIN_FAILED);
+        if (!JoinRefusal.take(p)) NewBedwars.plugin.getMessages().send(p, Msg.REJOIN_FAILED);
         plugin.getLogger().info("[Network] Rejoin of " + p.getName() + " into " + t.arena + " failed");
         messenger.send(p, NetMessage.of(serverId, new JoinReject(t.requestId, p.getUniqueId(), t.arena, JoinReject.Reason.OTHER)));
         awaiting.put(p.getUniqueId(), System.currentTimeMillis() + timeoutMillis);

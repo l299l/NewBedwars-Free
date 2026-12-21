@@ -6,6 +6,7 @@ public class TeamBed {
     private final Location location;
     private final Team team;
     private boolean isAlive = true;
+    private long brokenAt = -1;
 
     public TeamBed(Location location, Team team) {
         this.location = location;
@@ -13,6 +14,7 @@ public class TeamBed {
     }
 
     public void destroy() {
+        if (isAlive) brokenAt = System.currentTimeMillis();
         isAlive = false;
     }
 
@@ -28,8 +30,13 @@ public class TeamBed {
         return team;
     }
 
+    public long getBrokenAt() {
+        return isAlive ? -1 : brokenAt;
+    }
+
     public void respawn() {
         isAlive = true;
+        brokenAt = -1;
     }
 
 }

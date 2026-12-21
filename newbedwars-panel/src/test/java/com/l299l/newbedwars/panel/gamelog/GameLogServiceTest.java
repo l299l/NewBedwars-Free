@@ -16,6 +16,7 @@ import com.l299l.newbedwars.panel.gamelog.GameLog.Entry;
 import com.l299l.newbedwars.panel.gamelog.GameLog.Type;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,15 +66,20 @@ class GameLogServiceTest {
         bob = player("Bob", blue);
     }
 
+    private PlayerKillEvent kill(Player victim, Player killer, boolean finalKill, DamageCause cause, TeamView dragon) {
+        return new PlayerKillEvent(arena, victim, killer, finalKill, cause, dragon, new Location(null, 0, 0, 0), null,
+                cause == DamageCause.VOID, List.of());
+    }
+
     private List<Entry> entries() {
         return log.after("castle", 0, 100).entries();
     }
 
     @Test
     void killsDeathsAndBedsCarryTeamColours() {
-        service.onKill(new PlayerKillEvent(arena, bob, alice, true, DamageCause.ENTITY_ATTACK));
-        service.onKill(new PlayerKillEvent(arena, alice, null, false, DamageCause.VOID));
-        service.onBed(new BedBreakEvent(arena, blue, alice));
+        service.onKill(kill(bob, alice, true, DamageCause.ENTITY_ATTACK, null));
+        service.onKill(kill(alice, null, false, DamageCause.VOID, null));
+        service.onBed(new BedBreakEvent(arena, blue, alice, new Location(null, 0, 0, 0)));
         List<Entry> e = entries();
         assertEquals(Type.FINAL_KILL, e.get(0).type());
         assertEquals("Alice", e.get(0).player());
@@ -88,7 +94,7 @@ class GameLogServiceTest {
 
     @Test
     void dragonDeathIsLoggedAsDragon() {
-        service.onKill(new PlayerKillEvent(arena, alice, null, true, DamageCause.ENTITY_EXPLOSION, blue));
+        service.onKill(kill(alice, null, true, DamageCause.ENTITY_EXPLOSION, blue));
         Entry e = entries().get(0);
         assertEquals(Type.DEATH, e.type());
         assertEquals("FINAL DRAGON", e.detail());
@@ -99,7 +105,7 @@ class GameLogServiceTest {
         service.onChat(new ArenaChatEvent(arena, alice, "go mid", true, red));
         service.onPhase(new GamePhaseChangeEvent(arena, "One", "Two", true));
         service.onLeave(new PlayerLeaveArenaEvent(arena, bob, LeaveReason.DISCONNECT));
-        service.onEnd(new GameEndEvent(arena, null));
+        service.onEnd(new GameEndEvent(arena, null, GameEndEvent.Reason.DRAW, List.of()));
         List<Entry> e = entries();
         assertEquals(Type.TEAM_CHAT, e.get(0).type());
         assertEquals("go mid", e.get(0).detail());
@@ -112,7 +118,7 @@ class GameLogServiceTest {
 
     @Test
     void aResetKeepsTheOldGameUntilTheNextStart() {
-        service.onEnd(new GameEndEvent(arena, red));
+        service.onEnd(new GameEndEvent(arena, red, GameEndEvent.Reason.WIN, List.of()));
         service.onReset(new ArenaResetEvent(arena, ArenaResetEvent.Stage.PRE));
         service.onReset(new ArenaResetEvent(arena, ArenaResetEvent.Stage.POST));
         service.admin("Castle", "boss", "start", null);

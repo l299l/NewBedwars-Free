@@ -11,6 +11,7 @@ import com.l299l.newbedwars.api.view.NetworkMode;
 import com.l299l.newbedwars.arena.Arena;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
+import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.network.NetworkManager;
@@ -197,7 +198,9 @@ public class ChatEvent implements Listener {
         boolean teamAllowed = Boolean.TRUE.equals(arena.getGamerules().AllowTeamChat);
         Team team = arena.getTeam(sender);
         Team shownTeam = TablistRenderer.teamOf(arena, sender);
-        boolean teamByDefault = Boolean.TRUE.equals(arena.getGamerules().TeamChatByDefault);
+        GamePlayer senderPlayer = arena.getPlayer(sender.getUniqueId());
+        Boolean chosen = senderPlayer == null ? null : senderPlayer.getTeamChat();
+        boolean teamByDefault = chosen != null ? chosen : Boolean.TRUE.equals(arena.getGamerules().TeamChatByDefault);
         boolean toTeam = teamByDefault ? !prefixed && teamAllowed && team != null : prefixed && teamAllowed;
         String body = prefixed ? message.substring(1).trim() : message;
         if (prefixed && (teamByDefault || toTeam) && body.isEmpty()) return Plan.cancelled();
@@ -227,6 +230,7 @@ public class ChatEvent implements Listener {
             plugin.getMessages().send(sender, Msg.ARENA_CHAT_DISABLED);
             return Plan.cancelled();
         }
+        if (!ApiEvents.arenaChat(arena, sender, plain(body), bodyComponent, toTeam, team)) return Plan.cancelled();
         Map<Audience, Component> rendered = new LinkedHashMap<>();
         Set<Audience> cancelled = new LinkedHashSet<>();
         for (Audience recipient : recipients) {
@@ -242,7 +246,6 @@ public class ChatEvent implements Listener {
             rendered.put(recipient, line);
         }
         recipients.removeAll(cancelled);
-        ApiEvents.arenaChat(arena, sender, plain(body), bodyComponent, toTeam, team);
         return new Plan(false, recipients, rendered, toTeam);
     }
 

@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.apiimpl;
 
+import com.l299l.newbedwars.utils.MainThread;
 import com.l299l.newbedwars.api.display.NametagService;
 import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
 import com.l299l.newbedwars.display.AddonDisplay;
@@ -37,6 +38,7 @@ public final class ApiNametags implements NametagService {
 
     @Override
     public void setPrefix(Plugin owner, Player target, Component prefix) {
+        MainThread.require("NametagService.setPrefix");
         check(owner, target);
         track(registrations, tracked, owner);
         AddonDisplay.get().setPrefix(owner, target.getUniqueId(), prefix);
@@ -44,11 +46,13 @@ public final class ApiNametags implements NametagService {
 
     @Override
     public void setPrefix(Plugin owner, Player target, String prefix) {
+        MainThread.require("NametagService.setPrefix");
         setPrefix(owner, target, prefix == null ? null : TextParser.parse(prefix));
     }
 
     @Override
     public void setSuffix(Plugin owner, Player target, Component suffix) {
+        MainThread.require("NametagService.setSuffix");
         check(owner, target);
         track(registrations, tracked, owner);
         AddonDisplay.get().setSuffix(owner, target.getUniqueId(), suffix);
@@ -56,11 +60,13 @@ public final class ApiNametags implements NametagService {
 
     @Override
     public void setSuffix(Plugin owner, Player target, String suffix) {
+        MainThread.require("NametagService.setSuffix");
         setSuffix(owner, target, suffix == null ? null : TextParser.parse(suffix));
     }
 
     @Override
     public void clear(Plugin owner, Player target) {
+        MainThread.require("NametagService.clear");
         check(owner, target);
         AddonDisplay.get().clearTag(owner, target.getUniqueId());
     }

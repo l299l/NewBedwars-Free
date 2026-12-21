@@ -10,7 +10,9 @@ import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.arena.gamerules.Gamerules;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.arena.team.TeamSelectorManager;
+import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.config.Messages;
+import com.l299l.newbedwars.config.lang.MessageKey;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.placeholder.PapiText;
 import com.l299l.newbedwars.placeholder.registry.RegistryDefaults;
@@ -44,6 +46,7 @@ import java.util.Map;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
@@ -431,6 +434,78 @@ class ChatEventTest {
         fire(event, true);
         lastEvent = event;
         return team;
+    }
+
+    private GamePlayer choose(Boolean teamChat) {
+        UUID id = UUID.randomUUID();
+        when(sender.getUniqueId()).thenReturn(id);
+        GamePlayer gamePlayer = mock(GamePlayer.class);
+        when(gamePlayer.getTeamChat()).thenReturn(teamChat);
+        when(arena.getPlayer(id)).thenReturn(gamePlayer);
+        return gamePlayer;
+    }
+
+    @Test
+    void cancellingTheArenaChatEventDropsTheMessageWithoutTellingTheSender() {
+        doAnswer(inv -> {
+            if (inv.getArgument(0) instanceof ArenaChatEvent chat) chat.setCancelled(true);
+            return null;
+        }).when(pluginManager).callEvent(any());
+        Player teammate = reader("Mate");
+        Player other = reader("Other");
+        teamChat("hi", true, teammate, other);
+        assertTrue(lastEvent.isCancelled());
+        assertEquals(List.of(), sent(teammate));
+        assertEquals(List.of(), sent(sender));
+        assertEquals(List.of(), sent(other));
+        verify(messages, never()).send(eq(sender), any(MessageKey.class));
+        ArgumentCaptor<Event> fired = ArgumentCaptor.forClass(Event.class);
+        verify(pluginManager, atLeastOnce()).callEvent(fired.capture());
+        assertEquals(0, fired.getAllValues().stream().filter(ChatFormatEvent.class::isInstance).count());
+    }
+
+    @Test
+    void cancellingAnArenaChatMessageKeepsItFromTheViewers() {
+        doAnswer(inv -> {
+            if (inv.getArgument(0) instanceof ArenaChatEvent chat) chat.setCancelled(true);
+            return null;
+        }).when(pluginManager).callEvent(any());
+        Player other = reader("Other");
+        when(arena.getSpectators()).thenReturn(new ArrayList<>(List.of(other)));
+        format("ArenaChatFormat", "G:/message/");
+        AsyncChatEvent event = event(sender, "hi", new HashSet<>());
+        fire(event, true);
+        assertTrue(event.isCancelled());
+    }
+
+    @Test
+    void aPlayersTeamChatToggleRoutesMessagesWithoutBang() {
+        choose(true);
+        Player teammate = reader("Mate");
+        Player other = reader("Other");
+        teamChat("hi", false, teammate, other);
+        assertTrue(lastEvent.isCancelled());
+        assertEquals(List.of("T:hi"), sent(teammate));
+        assertEquals(List.of(), sent(other));
+    }
+
+    @Test
+    void aPlayersToggleOffSendsMessagesToEveryoneEvenWhenTheGameruleIsTeamByDefault() {
+        choose(false);
+        Player teammate = reader("Mate");
+        Player other = reader("Other");
+        teamChat("hi", true, teammate, other);
+        assertFalse(lastEvent.isCancelled());
+        assertEquals(Set.of(other), lastEvent.viewers());
+    }
+
+    @Test
+    void withoutAToggleTheGameruleDecides() {
+        choose(null);
+        Player teammate = reader("Mate");
+        Player other = reader("Other");
+        teamChat("hi", true, teammate, other);
+        assertTrue(lastEvent.isCancelled());
     }
 
     private AsyncChatEvent lastEvent;

@@ -1,6 +1,7 @@
 package com.l299l.newbedwars.apiimpl;
 
 import com.l299l.newbedwars.api.bossbar.BossBarService;
+import com.l299l.newbedwars.api.chat.ChatService;
 import com.l299l.newbedwars.api.display.BelowNameService;
 import com.l299l.newbedwars.api.display.NametagService;
 import com.l299l.newbedwars.api.events.LeaveReason;
@@ -26,12 +27,22 @@ import com.l299l.newbedwars.apiimpl.adapter.ApiShopLogic;
 import com.l299l.newbedwars.apiimpl.adapter.ApiUpgradeHandler;
 import com.l299l.newbedwars.apiimpl.adapter.ApiSubCommand;
 import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations;
+import com.l299l.newbedwars.apiimpl.adapter.ApiRegistrations.Kind;
+import com.l299l.newbedwars.apiimpl.adapter.AddonGuard;
+import com.l299l.newbedwars.utils.MainThread;
+import com.l299l.newbedwars.utils.SafeRead;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+import com.l299l.newbedwars.arena.shops.customitems.customitemlogic.CustomLogic;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.api.command.AddonCommand;
 import com.l299l.newbedwars.api.edit.ArenaEditor;
 import com.l299l.newbedwars.api.registry.ArmorTierDefinition;
 import com.l299l.newbedwars.api.command.CommandContext;
+import com.l299l.newbedwars.api.registry.PhaseActionContext;
 import com.l299l.newbedwars.api.registry.PhaseActionHandler;
+import com.l299l.newbedwars.arena.phases.Phase;
+import com.l299l.newbedwars.arena.phases.PhaseActionRun;
 import com.l299l.newbedwars.api.registry.ShopLogic;
 import com.l299l.newbedwars.api.registry.UpgradeDefinition;
 import com.l299l.newbedwars.arena.join.ArenaJoinService;
@@ -69,6 +80,7 @@ import com.l299l.newbedwars.arena.shops.editor.ShopEditService;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import com.l299l.newbedwars.api.view.ArenaGroupView;
 import com.l299l.newbedwars.apiimpl.view.ApiArenaGroup;
@@ -102,6 +114,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     private final ApiText text = new ApiText(registrations, messages);
     private final ApiNametags nametags = new ApiNametags(registrations);
     private final ApiBelowNames belowNames = new ApiBelowNames(registrations);
+    private final ApiChat chat = new ApiChat();
 
     @Override
     public String getVersion() {
@@ -111,7 +124,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     @Override
     public Collection<ArenaView> getArenas() {
         Collection<ArenaView> result = new ArrayList<>();
-        for (IArena arena : ArenaRegistry.all()) result.add(new ApiArena(arena));
+        for (IArena arena : SafeRead.copy(ArenaRegistry.all())) result.add(new ApiArena(arena));
         return result;
     }
 
@@ -129,8 +142,8 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public Optional<ArenaView> getArena(Player player) {
-        for (IArena arena : ArenaRegistry.all()) {
-            if (arena.isPlayerInArena(player) || arena.getSpectators().contains(player)) {
+        for (IArena arena : SafeRead.copy(ArenaRegistry.all())) {
+            if (arena.isPlayerInArena(player) || SafeRead.retry(() -> arena.getSpectators().contains(player), false)) {
                 return Optional.of(new ApiArena(arena));
             }
         }
@@ -161,7 +174,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     public Collection<NetworkArenaView> getNetworkArenas() {
         NetworkManager network = NetworkManager.get();
         if (network == null) return List.of();
-        return List.copyOf(network.getRemoteArenas().all());
+        return SafeRead.copy(network.getRemoteArenas().all());
     }
 
     @Override
@@ -177,12 +190,14 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public boolean requestNetworkJoin(Player player, String target) {
+        MainThread.require("requestNetworkJoin");
         NetworkManager network = lobby();
         return network != null && player != null && network.requestJoinByName(player, target);
     }
 
     @Override
     public boolean requestNetworkRejoin(Player player) {
+        MainThread.require("requestNetworkRejoin");
         NetworkManager network = lobby();
         return network != null && player != null && network.requestRejoin(player);
     }
@@ -247,6 +262,36 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     }
 
     @Override
+    public ChatService getChat() {
+        return chat;
+    }
+
+    @Override
+    public boolean openShop(Player player) {
+        return ApiShops.openShop(player);
+    }
+
+    @Override
+    public boolean openUpgrades(Player player) {
+        return ApiShops.openUpgrades(player);
+    }
+
+    @Override
+    public Optional<String> getShopItemName(ItemStack item) {
+        return ApiShops.itemName(item);
+    }
+
+    @Override
+    public Optional<ItemStack> createShopItem(String name, Player viewer) {
+        return ApiShops.create(name, viewer);
+    }
+
+    @Override
+    public boolean giveShopItem(Player player, String name, int amount) {
+        return ApiShops.give(player, name, amount);
+    }
+
+    @Override
     public CompletableFuture<List<LeaderboardEntry>> getLeaderboard(StatType stat, int limit) {
         return stats.leaderboard(stat, limit);
     }
@@ -266,7 +311,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
         Collection<ArenaGroupView> result = new ArrayList<>();
         ArenaGroupManager groups = ArenaGroupManager.get();
         if (groups != null) {
-            for (ArenaGroup g : groups.getGroups()) result.add(new ApiArenaGroup(g));
+            for (ArenaGroup g : SafeRead.copy(groups.getGroups())) result.add(new ApiArenaGroup(g));
         }
         return result;
     }
@@ -279,6 +324,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public ArenaEditor edit(ArenaView arena) {
+        MainThread.require("edit");
         IArena internal = ArenaRegistry.byName(arena.getName());
         if (internal == null) throw new IllegalArgumentException("arena " + arena.getName() + " does not exist (any more)");
         return new ApiEditor(internal);
@@ -291,19 +337,42 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public void registerPhaseAction(Plugin owner, String name, PhaseActionHandler handler) {
-        PhaseActionRegistry.register(name, (arena, argument) -> handler.execute(new ApiArena(arena), argument));
-        registrations.add(owner, () -> PhaseActionRegistry.unregister(name));
+        MainThread.require("registerPhaseAction");
+        BiConsumer<IArena, String> action = (arena, argument) ->
+                AddonGuard.run(owner, "phase action " + ApiRegistrations.normalize(name), () -> handler.execute(phaseContext(arena, argument)));
+        PhaseActionRegistry.register(name, action);
+        registrations.add(owner, Kind.PHASE_ACTION, name, () -> PhaseActionRegistry.unregister(name, action));
+    }
+
+    private static PhaseActionContext phaseContext(IArena arena, String argument) {
+        Phase phase = PhaseActionRun.phase();
+        List<String> args = argument.isEmpty() ? List.of() : List.of(argument.split(":", -1));
+        return new PhaseActionContext(new ApiArena(arena), argument, args, phase == null ? null : ApiPhases.info(phase),
+                PhaseActionRun.forced());
+    }
+
+    @Override
+    public boolean unregisterPhaseAction(Plugin owner, String name) {
+        MainThread.require("unregisterPhaseAction");
+        return registrations.release(owner, Kind.PHASE_ACTION, name);
     }
 
     @Override
     public void registerCommand(Plugin owner, AddonCommand command, CommandContext context, CommandContext... more) {
-        ApiSubCommand subCommand = new ApiSubCommand(command);
+        MainThread.require("registerCommand");
+        ApiSubCommand subCommand = new ApiSubCommand(owner, command);
         MainCommand main = NewBedwars.plugin.getMainCommand();
         MainCommand.Context[] contexts = new MainCommand.Context[1 + (more == null ? 0 : more.length)];
         contexts[0] = toInternal(context);
         for (int i = 1; i < contexts.length; i++) contexts[i] = toInternal(more[i - 1]);
         main.register(subCommand, contexts);
-        registrations.add(owner, () -> main.unregister(subCommand));
+        registrations.add(owner, Kind.COMMAND, subCommand.getName(), () -> main.unregister(subCommand));
+    }
+
+    @Override
+    public boolean unregisterCommand(Plugin owner, String name) {
+        MainThread.require("unregisterCommand");
+        return registrations.release(owner, Kind.COMMAND, name);
     }
 
     static MainCommand.Context toInternal(CommandContext context) {
@@ -313,24 +382,40 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public void registerShopLogic(Plugin owner, String key, ShopLogic logic) {
-        CustomLogicRegistry.register(key, () -> new ApiShopLogic(logic));
-        registrations.add(owner, () -> CustomLogicRegistry.unregister(key));
+        MainThread.require("registerShopLogic");
+        Supplier<CustomLogic> supplier = () -> new ApiShopLogic(owner, key, logic);
+        CustomLogicRegistry.register(key, supplier);
+        registrations.add(owner, Kind.SHOP_LOGIC, key, () -> CustomLogicRegistry.unregister(key, supplier));
+    }
+
+    @Override
+    public boolean unregisterShopLogic(Plugin owner, String key) {
+        MainThread.require("unregisterShopLogic");
+        return registrations.release(owner, Kind.SHOP_LOGIC, key);
     }
 
     @Override
     public void registerArmorTier(Plugin owner, ArmorTierDefinition tier) {
+        MainThread.require("registerArmorTier");
         ArmorTier registered = ArmorTier.register(tier.name(), tier.rank(), tier.boots(), tier.leggings(),
                 tier.chestplate(), tier.helmet());
-        registrations.add(owner, () -> ArmorTier.unregister(registered));
+        registrations.add(owner, Kind.ARMOR_TIER, tier.name(), () -> ArmorTier.unregister(registered));
+    }
+
+    @Override
+    public boolean unregisterArmorTier(Plugin owner, String name) {
+        MainThread.require("unregisterArmorTier");
+        return registrations.release(owner, Kind.ARMOR_TIER, name);
     }
 
     @Override
     public void registerUpgrade(Plugin owner, UpgradeDefinition upgrade) {
+        MainThread.require("registerUpgrade");
         if (upgrade.getEffect() == null && upgrade.getTrap() == null) {
             throw new IllegalArgumentException("an upgrade needs an effect or a trap");
         }
-        Upgrade registered = Upgrade.register(upgrade.getName(), upgrade.getMaxLevel(), new ApiUpgradeHandler(upgrade), upgrade.getPrices());
-        registrations.add(owner, () -> Upgrade.unregister(registered));
+        Upgrade registered = Upgrade.register(upgrade.getName(), upgrade.getMaxLevel(), new ApiUpgradeHandler(owner, upgrade), upgrade.getPrices());
+        registrations.add(owner, Kind.UPGRADE, upgrade.getName(), () -> Upgrade.unregister(registered));
         if (NewBedwars.plugin.getDataManager() != null) NewBedwars.plugin.getDataManager().getUpgradePricing().addMissing(registered);
         var items = NewBedwars.plugin.getCustomItemManager();
         if (items.getCustomItem(upgrade.getName()) == null) {
@@ -345,8 +430,14 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     }
 
     @Override
+    public boolean unregisterUpgrade(Plugin owner, String name) {
+        MainThread.require("unregisterUpgrade");
+        return registrations.release(owner, Kind.UPGRADE, name);
+    }
+
+    @Override
     public Optional<ArenaView> getSetupArena(Player player) {
-        for (IArena arena : ArenaRegistry.all()) {
+        for (IArena arena : SafeRead.copy(ArenaRegistry.all())) {
             if (arena.getPlayersOnSetup().contains(player.getUniqueId())) return Optional.of(new ApiArena(arena));
         }
         return Optional.empty();
@@ -355,7 +446,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
     @Override
     public Map<Player, ArenaView> getSetupPlayers() {
         Map<Player, ArenaView> result = new LinkedHashMap<>();
-        for (IArena arena : ArenaRegistry.all()) {
+        for (IArena arena : SafeRead.copy(ArenaRegistry.all())) {
             ApiArena view = new ApiArena(arena);
             for (Player player : view.getSetupPlayers()) result.put(player, view);
         }
@@ -364,7 +455,7 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public boolean registerShopItem(Plugin owner, ShopItem item, Map<String, ItemTexts> texts) {
-        if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("registerShopItem must be called on the server thread");
+        MainThread.require("registerShopItem");
         if (item == null) throw new IllegalArgumentException("item is null");
         if (ShopEditService.itemExists(item.name())) return false;
         ShopResult result = ShopEditService.saveItem(item);
@@ -393,9 +484,9 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public void addStat(UUID player, String name, StatType stat, int amount) {
+        MainThread.require("addStat");
         if (player == null) throw new IllegalArgumentException("player is null");
         PlayerStats delta = ApiStats.delta(stat, amount);
-        if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("addStat must be called on the server thread");
         PlayerManager pm = NewBedwars.plugin.getPlayerManager();
         DataManager data = NewBedwars.plugin.getDataManager();
         boolean sql = data != null && data.getPlayerDataSql() != null;
@@ -422,28 +513,24 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
         return arena;
     }
 
-    private static void requireMainThread(String method) {
-        if (!Bukkit.isPrimaryThread()) throw new IllegalStateException(method + " must be called on the server thread");
-    }
-
     @Override
     public JoinResult join(Player player, ArenaView arena) {
+        MainThread.require("join");
         if (player == null) throw new IllegalArgumentException("player is null");
-        requireMainThread("join");
         return ArenaJoinService.joinAsAddon(player, local(arena));
     }
 
     @Override
     public JoinResult spectate(Player player, ArenaView arena) {
+        MainThread.require("spectate");
         if (player == null) throw new IllegalArgumentException("player is null");
-        requireMainThread("spectate");
         return ArenaJoinService.spectate(player, local(arena));
     }
 
     @Override
     public boolean leave(Player player) {
+        MainThread.require("leave");
         if (player == null) return false;
-        requireMainThread("leave");
         IArena arena = arenaOf(player);
         if (arena == null) return false;
         arena.leave(player, LeaveReason.COMMAND);
@@ -452,8 +539,8 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public boolean sendToLobby(Player player) {
+        MainThread.require("sendToLobby");
         if (player == null) return false;
-        requireMainThread("sendToLobby");
         if (leave(player)) return true;
         return LobbyService.sendToLobby(player,
                 PlayerSendToLobbyEvent.Reason.ADDON);
@@ -493,20 +580,36 @@ public final class NewBedwarsApiImpl implements NewBedwarsAPI, Listener {
 
     @Override
     public void registerMessages(Plugin owner, String language, Map<String, String> texts) {
+        MainThread.require("registerMessages");
         String lang = language == null ? null : Languages.resolve(language);
         if (lang == null) throw new IllegalArgumentException("unknown language " + language + " (use "
                 + String.join(", ", Languages.codes()) + ")");
         messages.register(owner, lang, texts);
-        registrations.add(owner, () -> messages.release(owner));
+        if (!registrations.has(owner, Kind.MESSAGES, lang)) {
+            registrations.add(owner, Kind.MESSAGES, lang, () -> messages.release(owner, lang));
+        }
+    }
+
+    @Override
+    public boolean unregisterMessages(Plugin owner, String language) {
+        MainThread.require("unregisterMessages");
+        String lang = language == null ? null : Languages.resolve(language);
+        return lang != null && registrations.release(owner, Kind.MESSAGES, lang);
     }
 
     @Override
     public void unregisterAll(Plugin owner) {
+        MainThread.require("unregisterAll");
+        release(owner);
+    }
+
+    private void release(Plugin owner) {
         registrations.releaseAll(owner);
+        for (IArena arena : ArenaRegistry.all()) arena.releaseStatsOptOut(owner);
     }
 
     @EventHandler
     public void onPluginDisable(PluginDisableEvent event) {
-        registrations.releaseAll(event.getPlugin());
+        release(event.getPlugin());
     }
 }
