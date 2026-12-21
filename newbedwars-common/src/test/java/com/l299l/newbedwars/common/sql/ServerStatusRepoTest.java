@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 
@@ -84,5 +85,30 @@ class ServerStatusRepoTest {
         List<ServerState> out = ServerStatusRepo.readAll(c);
         assertEquals(Limits.MAX_DB_ROWS, out.size());
         verify(ps).setMaxRows(Limits.MAX_DB_ROWS);
+    }
+
+    @Test
+    void missingCreatePermissionIsFineWhenTheTableExists() throws Exception {
+        Connection c = mock(Connection.class);
+        Statement st = mock(Statement.class);
+        PreparedStatement ps = mock(PreparedStatement.class);
+        when(c.createStatement()).thenReturn(st);
+        when(st.executeUpdate(ServerStatusRepo.CREATE)).thenThrow(new SQLException("CREATE command denied"));
+        when(c.prepareStatement(ServerStatusRepo.EXISTS)).thenReturn(ps);
+        when(ps.executeQuery()).thenReturn(mock(ResultSet.class));
+
+        assertDoesNotThrow(() -> ServerStatusRepo.createTable(c));
+    }
+
+    @Test
+    void missingTableStillFails() throws Exception {
+        Connection c = mock(Connection.class);
+        Statement st = mock(Statement.class);
+        SQLException denied = new SQLException("CREATE command denied");
+        when(c.createStatement()).thenReturn(st);
+        when(st.executeUpdate(ServerStatusRepo.CREATE)).thenThrow(denied);
+        when(c.prepareStatement(ServerStatusRepo.EXISTS)).thenThrow(new SQLException("no such table"));
+
+        assertSame(denied, assertThrows(SQLException.class, () -> ServerStatusRepo.createTable(c)));
     }
 }

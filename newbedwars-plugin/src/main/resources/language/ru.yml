@@ -40,7 +40,7 @@ WaitingPos2Set: "&b[NewBedwars] &8&l> &fПозиция ожидания 2 уст
 setWaitingTimeSuccess: "&b[NewBedwars] &8&l> &fВремя ожидания установлено: &e"
 setGeneratorSuccess: "&b[NewBedwars] &8&l> &fГенератор установлен: &e"
 setGeneratorUnknownCustom: "&b[NewBedwars] &8&l> &cВ файле генераторов этой арены нет пользовательского генератора &e/id/&c. Доступны: &e/list/"
-saveSuccess: "&b[NewBedwars] &8&l> &fАрена &e сохранена"
+saveSuccess: "&b[NewBedwars] &8&l> &fАрена &e/arenaname/ &fсохранена"
 placeBedFirst: "&b[NewBedwars] &8&l> &fСначала нужно разместить кровать!"
 
 NormalSetupLore: "Базовая настройка, очень проста в использовании.; Рекомендуется для начала"

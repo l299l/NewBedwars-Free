@@ -13,6 +13,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,6 +39,7 @@ class UpdaterCustomEntriesTest {
         when(plugin.getLogger()).thenReturn(Logger.getLogger("test"));
         when(plugin.getResource(anyString())).thenAnswer(i -> getClass().getClassLoader().getResourceAsStream(i.getArgument(0, String.class)));
         File file = new File(dir.toFile(), name);
+        Files.createDirectories(file.getParentFile().toPath());
         try (InputStream in = getClass().getClassLoader().getResourceAsStream(name)) {
             Files.write(file.toPath(), in.readAllBytes());
         }
@@ -79,5 +81,26 @@ class UpdaterCustomEntriesTest {
         assertNotNull(conf.getConfigurationSection("Layouts.Mine"));
         assertEquals("hello {player}", conf.getStringList("Layouts.Mine.Playing.Header").get(0));
         assertTrue(conf.contains("Layouts.Default.Playing"));
+    }
+
+    @Test
+    void customGeneratorsSurviveStartAndReload(@TempDir Path dir) throws Exception {
+        File file = setUp(dir, "generators/defaultGenerators.yml");
+        Files.writeString(file.toPath(), Files.readString(file.toPath(), StandardCharsets.UTF_8)
+                + "\nCustomGenerators:\n  # my apples\n  Apples:\n    Material: GOLDEN_APPLE\n    SpawnDelay: [5, 4]\n",
+                StandardCharsets.UTF_8);
+
+        Updater updater = new Updater();
+        updater.reloadGeneratorsConfigurations();
+        updater.reloadGeneratorsConfigurations();
+
+        FileConfiguration conf = YamlConfiguration.loadConfiguration(file);
+        assertEquals("GOLDEN_APPLE", conf.getString("CustomGenerators.Apples.Material"));
+        assertEquals(List.of(5, 4), conf.getIntegerList("CustomGenerators.Apples.SpawnDelay"));
+        String text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+        assertTrue(text.contains("# my apples"));
+        assertTrue(text.startsWith("# ====="));
+        assertTrue(updater.getGeneratorsConfigurations().stream()
+                .anyMatch(c -> c.contains("CustomGenerators.Apples")));
     }
 }

@@ -77,6 +77,7 @@ public final class ArenaInfo {
         map.put("AllowSpectatingOtherTeams", g.AllowSpectatingOtherTeams);
         map.put("TeamChatByDefault", g.TeamChatByDefault);
         map.put("PreventVoidDrops", g.PreventVoidDrops);
+        map.put("NaturalRegeneration", g.NaturalRegeneration);
         return map;
     }
 

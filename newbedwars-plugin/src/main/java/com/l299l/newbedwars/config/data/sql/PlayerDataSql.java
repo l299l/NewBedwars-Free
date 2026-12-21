@@ -300,7 +300,7 @@ public final class PlayerDataSql implements Listener {
             PlayerSqlRepo.createAddonTable(c);
             addonTableReady = true;
         } catch (SQLException e) {
-            plugin.getLogger().log(Level.WARNING, "[MySQL] Could not create the addon data table; addon player data is not saved, tried again on the next start", e);
+            plugin.getLogger().warning("[MySQL] Could not create the addon data table; addon player data is not saved, tried again on the next start: " + e.getMessage());
         }
         schemaReady = true;
     }

@@ -142,6 +142,7 @@ New installs default to Squads. Existing servers keep their own values (`Default
 | `TeamSelectionBalanced` | `true` | A team can only be picked while it is one of the least picked teams (keeps teams even); `false` = any team with a free slot |
 | `AllowSpectatingOtherTeams` | `true` | `true` = players waiting to respawn (their bed is still alive) can watch every team with the spectator compass; `false` = only their own team. Eliminated players and `/bw spectate` spectators can always watch everyone |
 | `PreventVoidDrops` **(2.9-beta)** | `false` | `true` = items dropped by players in a running game are cancelled (silently) while there is no solid block below them down to the void level |
+| `NaturalRegeneration` | `true` | `false` = players don't regain health on their own during a game. With `true`, a [game phase](game-modes.md) can still turn it off later in the game |
 | `TeamChatByDefault` | `false` | `true` = normal chat goes to your team only and `!message` to everyone in the arena (the opposite of the default). Players without a team (waiting lobby, spectators) always chat with everyone |
 | `TeamSelectionPartyLeader` | `true` | With `AllowParties`: only the party leader picks and the whole party joins that team; `false` = every member picks on their own |
 

@@ -28,6 +28,7 @@ import com.l299l.newbedwars.scoreboard.NScoreboard;
 import com.l299l.newbedwars.scoreboard.ScoreboardManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
+import org.bukkit.GameRule;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -1386,5 +1387,26 @@ class ArenaTest {
         } finally {
             PhaseActionRegistry.unregister("FORCED_PROBE");
         }
+    }
+
+    @Test
+    void aNewGameTurnsNaturalRegenerationBackOn() {
+        arena.getGamerules().NaturalRegeneration = true;
+        try {
+            arena.start();
+        } catch (RuntimeException ignored) {
+        }
+        verify(world).setGameRule(GameRule.NATURAL_REGENERATION, true);
+    }
+
+    @Test
+    void aNewGameKeepsNaturalRegenerationOffWhenTheGameruleIsOff() {
+        arena.getGamerules().NaturalRegeneration = false;
+        try {
+            arena.start();
+        } catch (RuntimeException ignored) {
+        }
+        verify(world).setGameRule(GameRule.NATURAL_REGENERATION, false);
+        verify(world, never()).setGameRule(GameRule.NATURAL_REGENERATION, true);
     }
 }

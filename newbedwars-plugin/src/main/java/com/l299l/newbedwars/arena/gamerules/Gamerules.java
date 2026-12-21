@@ -27,6 +27,7 @@ public class Gamerules {
     public Boolean AllowSpectatingOtherTeams;
     public Boolean TeamChatByDefault;
     public Boolean PreventVoidDrops;
+    public Boolean NaturalRegeneration;
 
     public Gamerules() {
         HashMap<String, Boolean> gamerules = Properties.DefaultGamerules;
@@ -48,6 +49,7 @@ public class Gamerules {
         AllowSpectatingOtherTeams = orDefault(gamerules.get("AllowSpectatingOtherTeams"), true);
         TeamChatByDefault = orDefault(gamerules.get("TeamChatByDefault"), false);
         PreventVoidDrops = orDefault(gamerules.get("PreventVoidDrops"), false);
+        NaturalRegeneration = orDefault(gamerules.get("NaturalRegeneration"), true);
     }
 
     private static Boolean orDefault(Boolean value, boolean fallback) {
@@ -74,6 +76,7 @@ public class Gamerules {
             case "AllowSpectatingOtherTeams" -> AllowSpectatingOtherTeams;
             case "TeamChatByDefault" -> TeamChatByDefault;
             case "PreventVoidDrops" -> PreventVoidDrops;
+            case "NaturalRegeneration" -> NaturalRegeneration;
             default -> null;
         };
     }
@@ -98,6 +101,7 @@ public class Gamerules {
             case "AllowSpectatingOtherTeams" -> AllowSpectatingOtherTeams = value;
             case "TeamChatByDefault" -> TeamChatByDefault = value;
             case "PreventVoidDrops" -> PreventVoidDrops = value;
+            case "NaturalRegeneration" -> NaturalRegeneration = value;
         }
     }
     public String toJson() {
@@ -120,6 +124,7 @@ public class Gamerules {
                 ", \"AllowSpectatingOtherTeams\":" + AllowSpectatingOtherTeams +
                 ", \"TeamChatByDefault\":" + TeamChatByDefault +
                 ", \"PreventVoidDrops\":" + PreventVoidDrops +
+                ", \"NaturalRegeneration\":" + NaturalRegeneration +
                 '}';
     }
 }

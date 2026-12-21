@@ -20,6 +20,7 @@ public final class ServerStatusRepo {
             + "mode VARCHAR(16) NOT NULL, "
             + "state_json MEDIUMTEXT NOT NULL, "
             + "last_heartbeat BIGINT NOT NULL)";
+    static final String EXISTS = "SELECT server_id FROM " + TABLE + " LIMIT 0";
     static final String UPSERT = "INSERT INTO " + TABLE + " (server_id, mode, state_json, last_heartbeat) VALUES (?, ?, ?, ?) "
             + "ON DUPLICATE KEY UPDATE mode = VALUES(mode), state_json = VALUES(state_json), last_heartbeat = VALUES(last_heartbeat)";
     static final String SELECT_ALL = "SELECT server_id, state_json, last_heartbeat FROM " + TABLE
@@ -31,6 +32,17 @@ public final class ServerStatusRepo {
     public static void createTable(Connection c) throws SQLException {
         try (Statement st = c.createStatement()) {
             st.executeUpdate(CREATE);
+        } catch (SQLException e) {
+            if (!tableExists(c)) throw e;
+        }
+    }
+
+    private static boolean tableExists(Connection c) {
+        try (PreparedStatement ps = c.prepareStatement(EXISTS)) {
+            ps.executeQuery().close();
+            return true;
+        } catch (SQLException e) {
+            return false;
         }
     }
 

@@ -6,6 +6,8 @@ import com.l299l.newbedwars.arena.ArenaRegistry;
 import com.l299l.newbedwars.arena.GameStatus;
 import com.l299l.newbedwars.arena.IArena;
 import com.l299l.newbedwars.config.properties.Properties;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.tree.CommandNode;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.command.Command;
@@ -197,5 +199,65 @@ class ArenaCommandFilterTest {
         assertTrue(ArenaCommandFilter.isBlocked(player, "  /spawn"));
         assertTrue(ArenaCommandFilter.isBlocked(player, " spawn"));
         assertFalse(ArenaCommandFilter.isBlocked(player, null));
+    }
+
+    private abstract static class NodeCommand extends Command {
+        CommandNode<Object> node;
+
+        NodeCommand() {
+            super("node");
+        }
+    }
+
+    private void redirecting(String label, String target) {
+        NodeCommand command = mock(NodeCommand.class);
+        CommandNode<Object> redirect = LiteralArgumentBuilder.literal(target).build();
+        command.node = LiteralArgumentBuilder.literal(label).redirect(redirect).build();
+        when(command.getName()).thenReturn(label);
+        when(command.getAliases()).thenReturn(List.of());
+        when(commandMap.getCommand(label)).thenReturn(command);
+        when(commandMap.getCommand("minecraft:" + label)).thenReturn(command);
+    }
+
+    @Test
+    void vanillaAliasesFollowTheBlacklist() {
+        Properties.ArenaCommands = new ArrayList<>(List.of("msg", "teleport"));
+        for (String line : List.of("/msg a hi", "/tell a hi", "/w a hi", "/minecraft:tell a hi", "/minecraft:w a", "/tp a")) {
+            assertTrue(ArenaCommandFilter.isBlocked(player, line), line);
+        }
+        assertFalse(ArenaCommandFilter.isBlocked(player, "/xp add"));
+        Properties.ArenaCommands = new ArrayList<>(List.of("tell"));
+        assertTrue(ArenaCommandFilter.isBlocked(player, "/minecraft:msg a"));
+        assertTrue(ArenaCommandFilter.isBlocked(player, "/w a"));
+    }
+
+    @Test
+    void vanillaAliasesFollowTheWhitelist() {
+        Properties.ArenaCommandsMode = ArenaCommandMode.WHITELIST;
+        Properties.ArenaCommands = new ArrayList<>(List.of("msg", "experience"));
+        for (String line : List.of("/tell a", "/w a", "/minecraft:tell a", "/xp add")) {
+            assertFalse(ArenaCommandFilter.isBlocked(player, line), line);
+        }
+        assertTrue(ArenaCommandFilter.isBlocked(player, "/tm hi"));
+    }
+
+    @Test
+    void brigadierRedirectsAreResolved() {
+        redirecting("whisper", "msg");
+        Properties.ArenaCommands = new ArrayList<>(List.of("msg"));
+        assertTrue(ArenaCommandFilter.isBlocked(player, "/whisper a"));
+        assertTrue(ArenaCommandFilter.isBlocked(player, "/minecraft:whisper a"));
+        Properties.ArenaCommandsMode = ArenaCommandMode.WHITELIST;
+        assertFalse(ArenaCommandFilter.isBlocked(player, "/whisper a"));
+    }
+
+    @Test
+    void pluginCommandsDoNotJoinVanillaAliasGroups() {
+        PluginCommand own = mock(PluginCommand.class);
+        when(own.getName()).thenReturn("w");
+        when(own.getAliases()).thenReturn(List.of());
+        when(commandMap.getCommand("w")).thenReturn(own);
+        Properties.ArenaCommands = new ArrayList<>(List.of("msg"));
+        assertFalse(ArenaCommandFilter.isBlocked(player, "/w"));
     }
 }

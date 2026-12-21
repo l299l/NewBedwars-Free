@@ -69,6 +69,10 @@ While the arena is waiting, the tab list shows the picked team's colour (`{teamC
 
 The gamerule `PreventVoidDrops` **(2.9-beta)** (default `false`; `/bw gamerule PreventVoidDrops true`) silently cancels items dropped by players in a running game while there is no solid block below them down to the void level (the arena's quick void Y, or the world's minimum height). The default for new arenas is `DefaultGamerules.PreventVoidDrops` in `config.yml`.
 
+## Natural regeneration
+
+The gamerule `NaturalRegeneration` (default `true`; `/bw gamerule NaturalRegeneration false`) sets whether players regain health on their own. It is applied to the arena world at every game start; the `DISABLE_REGENERATION` [phase action](game-modes.md) can still turn regeneration off later in a game. The default for new arenas is `DefaultGamerules.NaturalRegeneration` in `config.yml`.
+
 ## Automatic setup
 
 Pick **Automatic** in the setup menu, build the arena, stand in the middle of it and run:

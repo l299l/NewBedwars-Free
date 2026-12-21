@@ -40,7 +40,7 @@ WaitingPos2Set: "&b[NewBedwars] &8&l> &fHas establecido la posición de espera 2
 setWaitingTimeSuccess: "&b[NewBedwars] &8&l> &fHas establecido el tiempo de espera en &e"
 setGeneratorSuccess: "&b[NewBedwars] &8&l> &fHas establecido el generador en &e"
 setGeneratorUnknownCustom: "&b[NewBedwars] &8&l> &cNo existe ningún generador personalizado &e/id/&c en el archivo de generadores de esta arena. Definidos: &e/list/"
-saveSuccess: "&b[NewBedwars] &8&l> &fHas guardado la arena &e"
+saveSuccess: "&b[NewBedwars] &8&l> &fHas guardado la arena &e/arenaname/"
 placeBedFirst: "&b[NewBedwars] &8&l> &f¡Tienes que colocar la cama primero!"
 
 NormalSetupLore: "Configuración básica, muy fácil de usar.; Recomendado al principio"

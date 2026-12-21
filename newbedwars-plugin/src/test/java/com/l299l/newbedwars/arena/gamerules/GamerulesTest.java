@@ -1,11 +1,13 @@
 package com.l299l.newbedwars.arena.gamerules;
 
+import com.google.gson.Gson;
 import com.l299l.newbedwars.config.properties.Properties;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -23,6 +25,29 @@ class GamerulesTest {
     void tearDown() {
         Properties.DefaultGamerules.clear();
         Properties.DefaultGamerules.putAll(saved);
+    }
+
+    @Test
+    void naturalRegenerationDefaultsToTrueAndCanBeSet() {
+        Gamerules g = new Gamerules();
+        assertTrue(g.NaturalRegeneration);
+        g.setGamerule("NaturalRegeneration", false);
+        assertFalse(g.get("NaturalRegeneration"));
+    }
+
+    @Test
+    void naturalRegenerationSurvivesTheArenaJsonAndIsOnWhenTheKeyIsMissing() {
+        Gamerules saved = new Gamerules();
+        saved.NaturalRegeneration = false;
+        assertFalse(load(saved.toJson()).NaturalRegeneration);
+        assertTrue(load("{\"MapVote\":false}").NaturalRegeneration);
+    }
+
+    private static Gamerules load(String json) {
+        Map<?, ?> values = new Gson().fromJson(json, HashMap.class);
+        Gamerules loaded = new Gamerules();
+        values.forEach((name, value) -> loaded.setGamerule((String) name, (Boolean) value));
+        return loaded;
     }
 
     @Test

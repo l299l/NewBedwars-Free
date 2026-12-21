@@ -1,5 +1,7 @@
 package com.l299l.newbedwars.config;
 
+import java.io.File;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -64,6 +66,15 @@ class LanguageKeysTest {
         for (String language : new String[]{"de", "es", "fr", "ru"}) {
             List<String> missing = missing(english, keys(language));
             System.out.println(language + ".yml is missing " + missing.size() + " keys: " + missing);
+        }
+    }
+
+    @Test
+    void theArenaSavedMessageNamesTheArenaInEveryLanguage() {
+        for (String code : Languages.BUNDLED) {
+            String text = YamlConfiguration.loadConfiguration(new File("src/main/resources/language/" + code + ".yml"))
+                    .getString("saveSuccess");
+            assertTrue(text != null && text.contains("/arenaname/"), code);
         }
     }
 }

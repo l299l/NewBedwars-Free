@@ -180,6 +180,8 @@ public class Properties{
         DefaultGamerules.put("TeamChatByDefault", dtcd instanceof Boolean b ? b : false);
         Object dpvd = get("DefaultGamerules.PreventVoidDrops");
         DefaultGamerules.put("PreventVoidDrops", dpvd instanceof Boolean b ? b : false);
+        Object dnr = get("DefaultGamerules.NaturalRegeneration");
+        DefaultGamerules.put("NaturalRegeneration", dnr instanceof Boolean b ? b : true);
         DefaultLanguage = text("DefaultLanguage");
 
         RejoinTimeEnabled = typed("RejoinTimeLimitEnabled", Boolean.class);

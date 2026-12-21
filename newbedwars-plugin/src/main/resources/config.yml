@@ -106,6 +106,8 @@ DefaultGamerules:
   # true: items dropped by players in a running game are cancelled while there is no solid block below them down to the void
   # (stops players throwing items into the void).
   PreventVoidDrops: false
+  # false: players don't regain health on their own during a game. A game phase can turn it off later in either case.
+  NaturalRegeneration: true
 
 
 # ----- Gameplay ------------------------------------------
@@ -342,7 +344,7 @@ MySQL:
   AllowPublicKeyRetrieval: false
 
 # PlaceholderAPI: %newbedwars_top_<stat>_<position>_name% and %newbedwars_top_<stat>_<position>_value%
-# (stat: wins, kills, final_kills or beds; position 1-10), for example in a hologram plugin.
+# (stat: wins, kills, final_kills, beds, best_win_streak or playtime; position 1-10), for example in a hologram plugin.
 # How often these placeholders are refreshed, in seconds (at least 5).
 Leaderboards:
   RefreshSeconds: 60

@@ -10,8 +10,14 @@ The first stable release. See the [upgrade guide](https://l299l.github.io/NewBed
 - **Below-name title** - `BelowName.Title` in `tablists.yml` adds a separate second part after the health, for example `20 ❤`
 - **Win streaks and playtime** - Player stats now also track the current and best win streak, time played in games, and the first and last game. Existing players start at 0. With MySQL the new columns are added on the first start; if the database user may not change tables, a warning is shown and everything else keeps working
 - **Top lists for best win streak and playtime** - Two new leaderboards for placeholders
+- **NaturalRegeneration gamerule** - Arenas can turn natural health regeneration off for the whole game (default on). Every game now starts with the arena's setting, so a map saved while a phase had turned regeneration off no longer starts without it
 
 ### Fixed
+- **Custom generators kept** - `CustomGenerators` in `generators/defaultGenerators.yml` is no longer removed on server start and `/bw reload` (in 2.9 it was lost)
+- **Arena command list and aliases** - `/tell`, `/w`, `/minecraft:tell` and other vanilla aliases are blocked or allowed together with the command they stand for (`msg`, `teammsg`, `experience`, `teleport`)
+- **Network status without CREATE permission** - Works when the table already exists and no longer fills the console with warnings every few seconds
+- **Parties after `/bw reload`** - Parties and pending invites are kept
+- **Arena saved message** - Now names the arena; a language file with the unchanged old text gets the new one, your own text is kept
 - **Game rules on future Paper versions** - Arena and lobby world rules (keep inventory, no daylight or weather cycle, no mob spawning and so on) no longer depend on rule names that Paper 26.x is removing
 - **Errors from more than one display** - When two different scoreboards, boss bars or tab list layouts fail, each one is now reported once in the console with its name; before, only the first was shown
 - **Arena that fails to load** - No longer leaves a stray waiting boss bar running until `/bw reload`

@@ -197,6 +197,7 @@ public class Arena implements IArena {
         gameEndMillis = 0;
         finishedPlayers.clear();
         forfeited.clear();
+        if (world != null) CompatRule.NATURAL_REGENERATION.set(world, !Boolean.FALSE.equals(gamerules.NaturalRegeneration));
         if (ArenaMaps.isEnabled() && ArenaMaps.hasTemplate(arenaName)) {
             ArenaMaps.markDirty(arenaName);
         }

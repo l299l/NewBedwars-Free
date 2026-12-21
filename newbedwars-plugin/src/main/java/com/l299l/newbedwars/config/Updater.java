@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.config;
 
+import com.l299l.newbedwars.config.lang.Msg;
 import com.l299l.newbedwars.NewBedwars;
 import com.l299l.newbedwars.common.update.Channel;
 import com.tchristofferson.configupdater.ConfigUpdater;
@@ -21,6 +22,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.Objects;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -113,6 +115,23 @@ public class Updater extends PluginFiles {
         return codes;
     }
 
+    static final Map<String, Set<String>> OLD_LANGUAGE_DEFAULTS = Map.of(Msg.SAVE_SUCCESS.name(), Set.of(
+            "&b[NewBedwars] &8&l> &fYou have saved the arena &e",
+            "&b[NewBedwars] &8&l> &fZapisano arenę &e",
+            "&b[NewBedwars] &8&l> &fDie Arena &e wurde gespeichert",
+            "&b[NewBedwars] &8&l> &fHas guardado la arena &e",
+            "&b[NewBedwars] &8&l> &fVous avez sauvegardé l'arène &e",
+            "&b[NewBedwars] &8&l> &fАрена &e сохранена"));
+
+    static void replaceOldDefaults(FileConfiguration conf, FileConfiguration bundled) {
+        if (conf == null || bundled == null) return;
+        OLD_LANGUAGE_DEFAULTS.forEach((key, oldTexts) -> {
+            String current = conf.getString(key);
+            String fresh = bundled.getString(key);
+            if (current != null && fresh != null && oldTexts.contains(current)) conf.set(key, fresh);
+        });
+    }
+
     public void reloadLanguages() {
         List<String> codes = languageCodes();
         langConfs.keySet().retainAll(codes);
@@ -126,6 +145,7 @@ public class Updater extends PluginFiles {
             if (conf != null) langConfs.put(lang, conf);
             Map<String, String> previous = conf == null ? Map.of() : topLevelTexts(conf);
             if (bundled) {
+                replaceOldDefaults(conf, bundledConf(resource));
                 save(conf, file);
                 List<String> ignored = conf != null && conf.contains("CustomItemsNames")
                         ? Collections.singletonList("CustomItemsNames") : Collections.emptyList();
@@ -197,9 +217,8 @@ public class Updater extends PluginFiles {
         }
         reloadGenerators();
         save(defaultGeneratorsConf, generatorsFile);
-        List<String> keep = defaultGeneratorsConf != null && defaultGeneratorsConf.contains("CustomGenerators")
-                ? Collections.singletonList("CustomGenerators") : Collections.emptyList();
-        update("generators/defaultGenerators.yml", generatorsFile, keep);
+        update("generators/defaultGenerators.yml", generatorsFile, Collections.emptyList());
+        restoreDroppedKeys(generatorsFile, defaultGeneratorsConf);
         reloadGenerators();
     }
 
@@ -271,7 +290,15 @@ public class Updater extends PluginFiles {
                 if (after.contains(path)) continue;
                 if (bundled != null && RemovedLanguageKeys.isRemoved(path)) continue;
                 Object value = before.get(path);
-                if (value instanceof ConfigurationSection section && !section.getKeys(false).isEmpty()) continue;
+                if (value instanceof ConfigurationSection section && !section.getKeys(false).isEmpty()) {
+                    if (bundled == null) {
+                        after.createSection(path);
+                        after.setComments(path, before.getComments(path));
+                        after.setInlineComments(path, before.getInlineComments(path));
+                        changed = true;
+                    }
+                    continue;
+                }
                 after.set(path, value instanceof ConfigurationSection ? new LinkedHashMap<String, Object>() : value);
                 after.setComments(path, before.getComments(path));
                 after.setInlineComments(path, before.getInlineComments(path));

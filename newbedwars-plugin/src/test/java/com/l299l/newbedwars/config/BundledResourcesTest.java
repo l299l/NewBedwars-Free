@@ -1,5 +1,6 @@
 package com.l299l.newbedwars.config;
 
+import com.l299l.newbedwars.placeholder.LeaderboardPlaceholders;
 import com.l299l.newbedwars.arena.generators.leveling.GeneratorLeveling;
 import com.l299l.newbedwars.arena.shops.upgrades.UpgradePricing;
 import com.l299l.newbedwars.config.data.yaml.guis.GuiCodec;
@@ -157,5 +158,11 @@ class BundledResourcesTest {
                 assertEquals(null, in, code + ".yml must not be at the jar root");
             }
         }
+    }
+
+    @Test
+    void leaderboardCommentListsEveryStat() throws Exception {
+        String config = Files.readString(Path.of(RES + "config.yml"));
+        for (String stat : LeaderboardPlaceholders.stats()) assertTrue(config.contains(stat), stat);
     }
 }

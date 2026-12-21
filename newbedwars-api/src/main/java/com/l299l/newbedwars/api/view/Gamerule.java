@@ -30,7 +30,13 @@ public enum Gamerule {
     TEAM_SELECTION_PARTY_LEADER("TeamSelectionPartyLeader"),
     ALLOW_SPECTATING_OTHER_TEAMS("AllowSpectatingOtherTeams"),
     TEAM_CHAT_BY_DEFAULT("TeamChatByDefault"),
-    PREVENT_VOID_DROPS("PreventVoidDrops");
+    PREVENT_VOID_DROPS("PreventVoidDrops"),
+    /**
+     * Whether health regenerates on its own when a game starts; a game phase can still turn it off later.
+     *
+     * @since 3.0.0
+     */
+    NATURAL_REGENERATION("NaturalRegeneration");
 
     private final String key;
 

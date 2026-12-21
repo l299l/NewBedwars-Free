@@ -1,5 +1,11 @@
 package com.l299l.newbedwars.config.data.sql;
 
+import com.l299l.newbedwars.player.AddonData;
+import org.mockito.ArgumentCaptor;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.Map;
+import java.util.logging.Level;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.config.properties.Properties;
 import com.l299l.newbedwars.NewBedwars;
@@ -114,5 +120,30 @@ class PlayerDataSqlTest {
             pm.addGameResult(id, "Leo", PlayerStats.game(0, 0, 0, 0, true, 0, 1));
             assertEquals(1, pm.getStats(id).wins());
         }
+    }
+
+    @Test
+    void missingAddonTableIsReportedInOneLineWithoutStackTrace() throws Exception {
+        NewBedwars plugin = mock(NewBedwars.class);
+        Logger log = mock(Logger.class);
+        PlayerManager pm = mock(PlayerManager.class);
+        AddonData addons = mock(AddonData.class);
+        Database db = mock(Database.class);
+        when(plugin.getLogger()).thenReturn(log);
+        when(plugin.getPlayerManager()).thenReturn(pm);
+        when(pm.getAddonData()).thenReturn(addons);
+        doReturn(Map.of(mock(AddonData.Key.class), mock(AddonData.Write.class))).when(addons).pending();
+        Connection c = mock(Connection.class, RETURNS_DEEP_STUBS);
+        when(c.createStatement().executeUpdate(PlayerSqlRepo.CREATE_ADDONS)).thenThrow(new SQLException("CREATE command denied"));
+        when(c.getMetaData().getTables(any(), any(), any(), any()).next()).thenReturn(false);
+        ArgumentCaptor<Database.Task> task = ArgumentCaptor.forClass(Database.Task.class);
+
+        new PlayerDataSql(plugin, db).flushAddonData();
+        verify(db).submit(eq("Saving addon data"), task.capture());
+        task.getValue().run(c);
+        task.getValue().run(c);
+
+        verify(log, times(1)).warning(contains("CREATE command denied"));
+        verify(log, never()).log(any(Level.class), anyString(), any(Throwable.class));
     }
 }

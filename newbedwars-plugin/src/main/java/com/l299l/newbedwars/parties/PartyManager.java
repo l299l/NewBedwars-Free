@@ -199,6 +199,15 @@ public class PartyManager {
         return networkNames.getOrDefault(id, "?");
     }
 
+    public void forgetNetworkParties() {
+        for (Party party : networkParties.values()) {
+            for (UUID member : new ArrayList<>(party.getMembers())) playerToParty.remove(member, party);
+            party.getMembers().clear();
+        }
+        networkParties.clear();
+        networkNames.clear();
+    }
+
     public void applyNetworkSync(PartySync sync) {
         if (sync == null) return;
         if (sync.removed != null) {

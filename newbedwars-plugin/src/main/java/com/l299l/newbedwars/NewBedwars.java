@@ -61,6 +61,7 @@ import com.l299l.newbedwars.world.template.ArenaResetPipeline;
 import com.l299l.newbedwars.world.template.BackgroundTasks;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.configuration.file.FileConfiguration;
@@ -276,7 +277,7 @@ public final class NewBedwars extends JavaPlugin {
         dataManager.load(updater.takeLegacyUpgradePrices());
         arenaGroupManager.load();
         mapVoteManager.clear();
-        partyManager = new PartyManager(this, messages);
+        partyManager = keepParties(partyManager, this, messages);
         if (bossBarManager != null) bossBarManager.stopAll();
         bossBarManager = new BossBarManager(updater.getBossBarsConf());
         bossBarManager.loadBossBars();
@@ -293,9 +294,14 @@ public final class NewBedwars extends JavaPlugin {
         reloadEvents();
         lobbyLocation = null;
         NetworkManager.restart(this);
+        if (NetworkManager.get() == null) partyManager.forgetNetworkParties();
         if (updateService != null) updateService.restart();
         loadedOnce = true;
         if (reload) ApiEvents.reload(NewBedwarsReloadEvent.Stage.POST);
+    }
+
+    static PartyManager keepParties(PartyManager current, Plugin plugin, Messages messages) {
+        return current != null ? current : new PartyManager(plugin, messages);
     }
 
     public Properties getProperties() {

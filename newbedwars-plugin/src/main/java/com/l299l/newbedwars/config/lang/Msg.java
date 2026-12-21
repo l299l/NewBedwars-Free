@@ -842,6 +842,7 @@ public final class Msg {
     public static final MessageKey INFO_RULE_ALLOW_SPECTATING_OTHER_TEAMS = new MessageKey("Info-Rule-AllowSpectatingOtherTeams");
     public static final MessageKey INFO_RULE_TEAM_CHAT_BY_DEFAULT = new MessageKey("Info-Rule-TeamChatByDefault");
     public static final MessageKey INFO_RULE_PREVENT_VOID_DROPS = new MessageKey("Info-Rule-PreventVoidDrops");
+    public static final MessageKey INFO_RULE_NATURAL_REGENERATION = new MessageKey("Info-Rule-NaturalRegeneration");
 
     public static final MessageKey TEAM_NAME_BLACK = new MessageKey("TeamName-BLACK");
     public static final MessageKey TEAM_NAME_DARK_BLUE = new MessageKey("TeamName-DARK_BLUE");
