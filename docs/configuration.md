@@ -240,7 +240,7 @@ The colour of the name itself can only be one of the 16 named colours (a limit o
 
 **Health.** `BelowName` (top level of `tablists.yml`, `Enabled: false` by default) shows a text under every player's name, `Format` defaults to `<red>{health}❤`. `Title` (empty by default) is an optional second part after it; the game puts a space between the two, so `Format: "<red>{health}"` with `Title: "<red>❤"` shows `20 ❤`. The title is the same under every name, so use `{health}` only in `Format`. `TabHealth` is `NONE` (default), `HEARTS` or `INTEGER` and shows the health next to the names in the tab list.
 
-**Lobby.** Besides `Header`, `Footer` and `PlayerFormat`, the `Lobby` section has `Nametags` (`false` by default; nametags with `Nametag.Prefix`, `Nametag.Suffix` and `Nametag.Visibility` for lobby players), `Sort` (tab list order for lobby players) and `Scoreboard` (the id of a scoreboard from `scoreboards.yml` shown to players outside arenas; empty = none). In the lobby scoreboard the arena placeholders are empty and the `/teams/` line is left out.
+**Lobby.** Besides `Header`, `Footer` and `PlayerFormat`, the `Lobby` section has `Nametags` (`false` by default; nametags with `Nametag.Prefix`, `Nametag.Suffix` and `Nametag.Visibility` for lobby players), `Sort` (tab list order for lobby players) and `Scoreboard` (the id of a scoreboard from `scoreboards.yml` shown to players outside arenas; empty = none). In the lobby scoreboard the arena placeholders are empty and the `/teams/` line is left out. Lobby name tags cost more with every player in the lobby, so turn them on only for lobbies of up to about 30 to 40 players.
 
 An arena uses, in this order: the layout set with `/bw setTablist <layout>`, the `Tablist` key of the mode applied with `/bw setMode`, then `DefaultTablist`. An unknown layout name falls back to `Default` with a console warning. The tab list refreshes every second and when players join or leave.
 
@@ -471,7 +471,7 @@ NewBedwars looks for new versions on Modrinth (GitHub as a fallback). Nothing ab
 | `Updates.Check` | `true` | `false` = never contact Modrinth or GitHub (also disables `/bw update`) |
 | `Updates.Notify` | `true` | Tell the console and admins (`newbedwars.update.notify`, one chat line on join) about a new version |
 | `Updates.AutoDownload` | `false` | Download new versions (checksum verified) into `plugins/update/`; installed on the next restart |
-| `Updates.Channel` | `BETA` | Versions to offer: `RELEASE`, `BETA` (releases and betas) or `ALPHA` (everything) |
+| `Updates.Channel` | `RELEASE` | Versions to offer: `RELEASE`, `BETA` (releases and betas) or `ALPHA` (everything). Servers installed before 3.0.0 keep `BETA` until you change it |
 | `Updates.CheckIntervalHours` | `12` | Hours between checks |
 
 ## Network mode

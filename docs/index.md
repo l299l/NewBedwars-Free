@@ -6,8 +6,8 @@ NewBedwars is a free Bedwars plugin for **Paper 1.21.4 to 26.x** (Paper or a Pap
 [:material-rocket-launch: Get started](installation.md){ .md-button }
 [:fontawesome-brands-github: Source on GitHub](https://github.com/l299l/NewBedwars-Free){ .md-button }
 
-!!! note "Beta"
-    NewBedwars is in beta, close to its first stable release. Gameplay is stable; please report problems on the [issue tracker](https://github.com/l299l/NewBedwars-Free/issues).
+!!! note "Stable release"
+    NewBedwars 3.0.0 is the first stable release. Please report problems on the [issue tracker](https://github.com/l299l/NewBedwars-Free/issues).
 
 ## Where to start
 
@@ -17,7 +17,7 @@ NewBedwars is a free Bedwars plugin for **Paper 1.21.4 to 26.x** (Paper or a Pap
 
     ---
 
-    Requirements, first start, the plugin's files, updating and upgrading from 2.8-beta.
+    Requirements, first start, the plugin's files, updating and [upgrading from a beta](upgrading.md).
 
     [:octicons-arrow-right-24: Install](installation.md)
 
@@ -83,7 +83,7 @@ NewBedwars is a free Bedwars plugin for **Paper 1.21.4 to 26.x** (Paper or a Pap
 
     ---
 
-    Parties with clickable invites, arena groups with map voting, per-arena and team chat, isolated tab lists, stats and leaderboards. English, Polish, German, Spanish, French and Russian, plus your own languages (2.9-beta).
+    Parties with clickable invites, arena groups with map voting, per-arena and team chat, isolated tab lists, stats with win streaks and playtime, and leaderboards. English, Polish, German, Spanish, French and Russian, plus your own languages (2.9-beta).
 
 -   :material-palette:{ .lg .middle } **Customization**
 
@@ -111,4 +111,5 @@ NewBedwars is a free Bedwars plugin for **Paper 1.21.4 to 26.x** (Paper or a Pap
 - Ideas and feature requests: [GitHub discussions](https://github.com/l299l/NewBedwars-Free/discussions)
 - Planned and finished features: [roadmap](https://github.com/l299l/NewBedwars-Free/issues/7)
 - Changes in every version: [changelog](https://github.com/l299l/NewBedwars-Free/blob/master/CHANGELOG.md)
+- Supported versions: [support policy](installation.md#support-policy)
 - License: GPLv3

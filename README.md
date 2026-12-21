@@ -16,7 +16,7 @@ Bedwars for Paper 1.21.4 to 26.x. Arenas are built and configured in-game, the s
 
 </div>
 
-NewBedwars is in beta, close to its first stable release (see the [roadmap](#roadmap)). Gameplay is stable; please report problems on the [issue tracker](https://github.com/l299l/NewBedwars-Free/issues).
+NewBedwars 3.0.0 is the first stable release (see the [roadmap](#roadmap)). Please report problems on the [issue tracker](https://github.com/l299l/NewBedwars-Free/issues).
 
 ## Overview
 
@@ -45,7 +45,8 @@ Arena files are saved atomically with rotating backups, every game starts from a
 - Arena backup, restore, export, import and map reset commands
 - JSON storage by default, or MySQL/MariaDB shared between servers
 - Velocity network mode with lobby and game servers
-- An addon API with events, arena and mode editing, game control, shop and display registration (tab list, scoreboards, boss bars), and from 2.9-beta Adventure components, name tags, chat formats and tab sorting (API 2)
+- An addon API with events, arena and mode editing, game control, shop and display registration (tab list, scoreboards, boss bars), and from 2.9-beta Adventure components, name tags, chat formats and tab sorting, and from 3.0 parties, arena groups, player data and more events (API 3)
+- Player stats with win streaks and playtime (3.0), and leaderboards
 - A web admin panel as an optional addon (from 2.7-beta)
 
 Optional integrations:
@@ -58,7 +59,7 @@ Optional integrations:
 
 ## Requirements
 
-- Paper 1.21.4 to 26.x, or a Paper fork such as Purpur. Spigot is not supported from 2.9-beta
+- Paper 1.21.4 to 26.x, or a Paper fork such as Purpur. Spigot and Folia are not supported ([support policy](https://l299l.github.io/NewBedwars-Free/installation/#support-policy))
 - Java 21 or newer
 - NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - For network mode: Velocity 4.x running on Java 25, and the same NewBedwars version on every server
@@ -81,7 +82,7 @@ Commands and permissions are listed in [docs/commands.md](https://l299l.github.i
 > [!NOTE]
 > **Available from 2.7-beta.** Versions up to 2.6-beta do not check for updates, so update to 2.7-beta once by hand; after that NewBedwars tells you about new versions itself.
 
-Upgrading from 2.8-beta? See [Upgrading from 2.8-beta](https://l299l.github.io/NewBedwars-Free/installation/#upgrading-from-28-beta) for the changed defaults and how to switch them back.
+Upgrading from 2.9-beta or older? See [Upgrading to 3.0](https://l299l.github.io/NewBedwars-Free/upgrading/) before you replace the jar.
 
 NewBedwars looks for new versions on Modrinth (GitHub as a fallback) every 12 hours. When one exists, it writes one line to the console and admins with `newbedwars.update.notify` get one chat line when they join. `/bw update download` downloads it (checksum verified) into `plugins/update/`, and the server installs it on the next restart; `Updates.AutoDownload: true` does that automatically. `Updates.Notify: false` turns off the messages, and `Updates.Check: false` turns off checking completely. The proxy plugin only writes a console line and shows it in `/nbwproxy` (settings under `updates:` in its `config.yml`).
 
@@ -118,6 +119,7 @@ The panel shows every arena live (state, players, phase, teams and beds), online
 - [Network mode](https://l299l.github.io/NewBedwars-Free/network/)
 - [Web panel](https://l299l.github.io/NewBedwars-Free/panel/)
 - [Addon API](https://l299l.github.io/NewBedwars-Free/api/)
+- [Upgrading to 3.0](https://l299l.github.io/NewBedwars-Free/upgrading/)
 - [Changelog](CHANGELOG.md)
 
 ## Addon API
@@ -270,15 +272,15 @@ The modules are `newbedwars-api`, `newbedwars-common`, `newbedwars-plugin` (Pape
 
 ## Roadmap
 
-**2.9-beta, the Display Update, is the last beta.** All planned features are done: parties, PlaceholderAPI, schematics, stats, the addon API, Citizens NPCs, map voting, network mode, automatic arena setup, update notifications, the web panel, and the new text, chat, scoreboard and tab list features.
+**3.0.0 is the first stable release.** All planned features are done: parties, PlaceholderAPI, schematics, stats, the addon API, Citizens NPCs, map voting, network mode, automatic arena setup, update notifications, the web panel, and the new text, chat, scoreboard and tab list features.
 
 What comes next:
 
-1. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.21.4 – 26.x), on a single server and on a network. 3.0.0 also removes the deprecated API methods.
+1. **3.x releases.** Bug fixes, support for new Minecraft releases and further addon API additions.
 
 The full list of planned and finished features is in the [roadmap issue](https://github.com/l299l/NewBedwars-Free/issues/7).
 
-Found a bug in a beta? Please [report it](https://github.com/l299l/NewBedwars-Free/issues). Every report brings the stable release closer.
+Found a bug? Please [report it](https://github.com/l299l/NewBedwars-Free/issues). Every report helps.
 
 ---
 

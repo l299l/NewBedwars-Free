@@ -16,7 +16,7 @@ public interface PhaseActionHandler {
     /**
      * Runs the action on the server thread.
      *
-     * @param arena    the arena whose phase ended
+     * @param arena    the arena whose phase is starting
      * @param argument the text after the colon in {@code ACTION:argument}, or an empty string
      */
     void execute(@NotNull ArenaView arena, @NotNull String argument);

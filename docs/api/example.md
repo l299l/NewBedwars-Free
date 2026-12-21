@@ -4,13 +4,13 @@ This page walks through a complete addon, [`docs/examples/event-logger`](https:/
 
 ## What the addon does
 
-- Logs every API event to the console and to the chat of players with `nbwlogger.use`.
+- Logs API events to the console and to the chat of players with `nbwlogger.use`.
 - Registers a phase action (`NBWLOG`), shop item logic (`NBWLIGHTNING`), an armor tier (`NBWTEST`), a team upgrade (`NBWSPEED`), a trap (`NBWBLIND`) and one subcommand (`/bw nbwinfo`).
 - Stores its own data in arenas and teams (extra data) and edits an arena with the arena editor.
 - Adds a placeholder `logger_events`, an addon boss bar, a scoreboard line and a tab list footer line.
 - Adds `/nbwlog` (`chat`, `modes`, `edit`) to print what the read-only API sees.
 
-To build it, run `mvn package` in the example folder (the NewBedwars API comes from JitPack) and copy `target/NewBedwarsEventLogger-1.0.jar` into the server's `plugins/` folder next to NewBedwars. It needs NewBedwars 2.9-beta or newer (API version 2; it also runs the Component API).
+To build it, run `mvn package` in the example folder (the NewBedwars API comes from JitPack) and copy `target/NewBedwarsEventLogger-1.0.jar` into the server's `plugins/` folder next to NewBedwars. It needs NewBedwars 3.0.0 or newer (API version 3).
 
 ## Project setup
 
@@ -33,7 +33,7 @@ To build it, run `mvn package` in the example folder (the NewBedwars API comes f
         <dependency>
             <groupId>com.github.l299l.NewBedwars-Free</groupId>
             <artifactId>newbedwars-api</artifactId>
-            <version>v2.9-beta</version>
+            <version>v3.0.0</version>
             <scope>provided</scope>
         </dependency>
 ```
@@ -59,7 +59,7 @@ permissions:
 
 ## Getting the API
 
-`NewBedwarsAPI.get()` returns the API, and throws when NewBedwars is not enabled. The addon also checks the [API version](index.md#api-version): the example creates teams with colour ids and styled names, which need API version 2 (2.9-beta), so on anything older it disables itself instead of failing later. `getApiVersion()` itself exists from 2.8-beta; to support older servers too, catch `NoSuchMethodError` as described in Getting started.
+`NewBedwarsAPI.get()` returns the API, and throws when NewBedwars is not enabled. The addon also checks the [API version](index.md#api-version): the example uses API version 3 (3.0.0), so on anything older it disables itself instead of failing later. `getApiVersion()` itself exists from 2.8-beta; to support older servers too, catch `NoSuchMethodError` as described in Getting started.
 
 ```java
     @Override
@@ -67,8 +67,8 @@ permissions:
         Bukkit.getPluginManager().registerEvents(this, this);
         NewBedwarsAPI api = NewBedwarsAPI.get();
         getLogger().info("API version of NewBedwars: " + api.getVersion());
-        if (api.getApiVersion() < 2) {
-            getLogger().warning("NewBedwars 2.9-beta or newer is needed (API version 2), disabling.");
+        if (api.getApiVersion() < 3) {
+            getLogger().warning("NewBedwars 3.0.0 or newer is needed (API version 3), disabling.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -105,13 +105,13 @@ The addon handles these events. Details of every getter are in [Events](data-and
 | Event | Meaning |
 |---|---|
 | `GameStartEvent` | The game starts, teams are assigned |
-| `GameEndEvent` | The game ends; `getWinner()` is `null` for a draw |
+| `GameEndEvent` | The game ends; `getWinner()` is `null` without a winner, `getReason()` says why |
 | `ArenaResetEvent` | Before (`PRE`) and after (`POST`) a map reset |
 | `ArenaStateChangeEvent` | The arena changes state, for example WAITING to STARTING |
 | `TeamsAssignedEvent` | Players were distributed into teams |
 | `PlayerJoinArenaEvent` | A player joins (also a rejoin); can be cancelled |
 | `PlayerLeaveArenaEvent` | A player leaves, with the reason (command, quit, ...) |
-| `PlayerSpectateEvent` | A player becomes a spectator |
+| `PlayerSpectateEvent` | A player becomes a spectator, with the reason |
 | `PlayerRespawnArenaEvent` | A player respawns |
 | `PlayerKillEvent` | A player dies: victim, killer, final kill, cause |
 | `BedBreakEvent` | A bed is destroyed; can be cancelled |
@@ -259,7 +259,7 @@ Extra data is your own storage inside an arena or a team. It is saved in the are
             ExtraData extra = w.getExtra(this);
             extra.set("wins", extra.getInt("wins", 0) + 1);
         }
-        log("GameEnd " + a(e) + " winner=" + (w == null ? "DRAW" : w.getName()));
+        log("GameEnd " + a(e) + " winner=" + (w == null ? "DRAW" : w.getName()) + " reason=" + e.getReason());
     }
 ```
 
@@ -296,15 +296,16 @@ The arena editor changes arenas that are being set up or waiting for players. `/
 
 ## Display
 
-The display APIs are new in 2.8-beta. See [Display](display.md) for all of them.
+See [Display](display.md) for all of them.
 
 ### Placeholder
 
-One registration works in `tablists.yml` as `{logger_events}`, and in `scoreboards.yml` and `bossBars.yml` as `/logger_events/`. See [Placeholders](display.md#placeholders). The counter is incremented by the addon's `log` method, which every handler calls.
+One registration works in `tablists.yml` as `{logger_events}`, and in `scoreboards.yml` and `bossBars.yml` as `/logger_events/`. See [Placeholders](text.md#placeholders-with-a-scope). The counter is incremented by the addon's `log` method, which every handler calls.
 
 ```java
         // Placeholder: {logger_events} in tablists.yml, /logger_events/ in scoreboards.yml and bossBars.yml.
-        api.registerPlaceholder(this, "logger_events", (viewer, arena) -> String.valueOf(loggedEvents.get()));
+        api.getText().registerPlaceholder(this, "logger_events", PlaceholderScope.SERVER,
+                (viewer, arena, team) -> loggedEvents.get());
 ```
 
 ### Boss bar

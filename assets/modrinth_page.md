@@ -12,7 +12,7 @@ A modern, fully configurable Bedwars plugin built from the ground up for **Paper
 
 Whether you're running a small survival server and just want a Bedwars minigame, or building a full network, NewBedwars gives you the tools to build polished arenas without a headache.
 
-> **This is a beta release, close to the first stable version** (see the roadmap below). Core gameplay is stable and feature-complete. Please report issues on [GitHub](https://github.com/l299l/NewBedwars-Free/issues).
+> **NewBedwars 3.0.0 is the first stable release.** Upgrading from a beta? Read [Upgrading to 3.0](https://l299l.github.io/NewBedwars-Free/upgrading/) first. Please report issues on [GitHub](https://github.com/l299l/NewBedwars-Free/issues).
 
 ## Why this exists
 
@@ -59,7 +59,7 @@ A lot of free Bedwars plugins make you pick one: simple but bare-bones, or power
 - Spectator mode with flight and a compass teleporter
 - English, Polish, German, Spanish, French and Russian, plus your own languages (copy a file in `language/`), with the language of the player's Minecraft client as an option (missing keys fall back to English)
 - Per-arena resource packs
-- Player stats, leaderboards and a profile GUI. Stats are stored by UUID, so a name change keeps them
+- Player stats (with win streaks and playtime from 3.0), leaderboards and a profile GUI. Stats are stored by UUID, so a name change keeps them
 
 **Servers and networks**
 - JSON storage by default, or MySQL/MariaDB to share stats between servers
@@ -71,11 +71,11 @@ A lot of free Bedwars plugins make you pick one: simple but bare-bones, or power
 - PlaceholderAPI: many placeholders under `%newbedwars_*%` plus leaderboard placeholders (optional)
 - WorldEdit / FastAsyncWorldEdit: build an arena from a `.schem` file (optional)
 - Citizens: lobby join NPCs with a live hologram (optional; without Citizens, `/bw npc create` spawns a simple NPC)
-- Addon API with events and registration of your own shop items, upgrades, armor, commands and phase actions; API 2 (2.9-beta) adds Adventure components, name tags, chat formats and tab sorting
+- Addon API with events and registration of your own shop items, upgrades, armor, commands and phase actions; API 2 (2.9-beta) adds Adventure components, name tags, chat formats and tab sorting; API 3 (3.0) adds parties, arena groups, player data and more events
 
 ## Requirements
 
-- **Server:** Paper 1.21.4 – 26.x, or a Paper fork such as Purpur. Spigot is not supported from 2.9-beta
+- **Server:** Paper 1.21.4 – 26.x, or a Paper fork such as Purpur. Spigot and Folia are not supported
 - **Java:** 21 or higher
 - NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - No other plugins are required. PlaceholderAPI, WorldEdit / FastAsyncWorldEdit and Citizens are optional.
@@ -237,13 +237,13 @@ NewBedwars has an API with events, so other plugins can hook into it. You can re
 
 ## Roadmap
 
-**2.9-beta, the Display Update, is the last beta.** All planned features are done: parties, PlaceholderAPI, schematics, stats, the addon API, Citizens NPCs, map voting, network mode, automatic arena setup, update notifications, the web panel, and the new text, chat, scoreboard and tab list features.
+**3.0.0 is the first stable release.** All planned features are done: parties, PlaceholderAPI, schematics, stats, the addon API, Citizens NPCs, map voting, network mode, automatic arena setup, update notifications, the web panel, and the new text, chat, scoreboard and tab list features.
 
 What comes next:
 
-1. **The first stable release, 3.0.0.** NewBedwars leaves beta when no major bugs are open and it has been tested on every supported server version (Paper 1.21.4 – 26.x), on a single server and on a network. 3.0.0 also removes the deprecated API methods.
+1. **3.x releases.** Bug fixes, support for new Minecraft releases and further addon API additions.
 
-Found a bug in a beta? Please [report it](https://github.com/l299l/NewBedwars-Free/issues). Every report brings the stable release closer.
+Found a bug? Please [report it](https://github.com/l299l/NewBedwars-Free/issues). Every report helps.
 
 ## Screenshots
 

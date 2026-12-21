@@ -213,7 +213,7 @@ Parent permissions grant their children. Everything not marked `true` defaults t
 | `newbedwars.bw.group` | op | All `/bw group ...` commands (grants `group.create` / `.delete` / `.add` / `.remove` / `.list` / `.info` / `.setitem`; each one alone allows only that `/bw group <sub>`) |
 | `newbedwars.bw.bypass` | op | Bypass setup-mode restrictions (for example entering setup worlds) |
 | `newbedwars.commands.bypass` **(2.9-beta)** | op | Use commands that the `ArenaCommands` setting blocks inside arenas |
-| `newbedwars.chat.color` | op | Use `&` colour codes and the allowed formatting tags (`ChatAllowedTags`) in arena and team chat messages (without it the text is shown literally) |
+| `newbedwars.chat.color` | op | Use `&` colour codes and the allowed formatting tags (`Chat.AllowedTags`) in arena and team chat messages (without it the text is shown literally) |
 
 ### Player
 

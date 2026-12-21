@@ -27,7 +27,7 @@ Both work, also mixed in one line: `&6Bedwars <gradient:red:blue>Arena</gradient
 
 - **Add a language.** Copy `language/en.yml` to `language/it.yml`, set `LanguageName` in it and translate the texts. Every file in the folder is a language; players pick one with `/bw lang`. `Language.UseClientLocale: true` gives new players the language of their Minecraft client, and `DefaultLanguage` is the fallback. Texts missing from your file are shown in English.
 - **Change a text.** Edit it in the language file, then `/bw reload`. Your changes and your own keys are kept when the plugin updates.
-- **Translate `scoreboards.yml`, `bossBars.yml` and `tablists.yml`.** Write `{lang:Key}` in a line, for example `{lang:ScoreboardLineMap}`, and put the text in each language file under that key. The files of new installs already do this; older files keep their own texts, see [Upgrading from 2.8-beta](installation.md#upgrading-from-28-beta).
+- **Translate `scoreboards.yml`, `bossBars.yml` and `tablists.yml`.** Write `{lang:Key}` in a line, for example `{lang:ScoreboardLineMap}`, and put the text in each language file under that key. The files of new installs already do this; older files keep their own texts, see [Upgrading from 2.8-beta](upgrading.md#from-28-beta-or-older).
 - **Team names.** `TeamName-<COLOR>` in the language files is translated per player; `teams.yml` can set your own names and colors.
 
 See [Languages](configuration.md#languages).
@@ -55,4 +55,24 @@ ArenaCommands:
 
 ## Does it run on Spigot?
 
-No. From 2.9-beta NewBedwars needs Paper 1.21.4 to 26.x (or a Paper fork such as Purpur) and Java 21. On Spigot the plugin stops at start with a message in the console. For Minecraft 1.17 to 1.21.3 use 2.8-beta.
+No, and it does not run on Folia or behind BungeeCord either. From 2.9-beta NewBedwars needs Paper 1.21.4 to 26.x (or a Paper fork such as Purpur) and Java 21. On Spigot the plugin stops at start with a message in the console. For Minecraft 1.17 to 1.21.3 use 2.8-beta. See the [support policy](installation.md#support-policy).
+
+## Troubleshooting
+
+Look for the message in the server console (`logs/latest.log`).
+
+| Message | Cause and fix |
+|---|---|
+| `This NewBedwars version needs Paper 1.21.4 or newer (or a Paper fork). Spigot is not supported.` | The server is not Paper. Install Paper or a fork such as Purpur |
+| `This NewBedwars version needs Paper 1.21.4 or newer (this server runs ...)` | The server is too old. Update Paper, or use NewBedwars 2.8-beta on 1.17 to 1.21.3 |
+| `UnsupportedClassVersionError` while loading a NewBedwars jar (a Java error) | The Java version is too old: the plugin and panel need Java 21, the proxy plugin needs Java 25 |
+| `[Network] Can not send ... the channel newbedwars:main is not registered. Is NewBedwars-Proxy installed on Velocity?` | `Network.Mode` is `GAME` or `LOBBY`, but the proxy plugin is missing or did not load. Install it on Velocity, see [Network mode](network.md) |
+| `[Network] Network.ServerId is empty, using '...'` | Set `Network.ServerId` to this server's name in `velocity.toml` |
+| `[Network] Dropped an unreadable message (other protocol version? ...)` | The servers and the proxy run different versions. Install the same version everywhere |
+| `[MySQL] Could not prepare the database (...)` | The database cannot be reached or set up. Check the `MySQL` section of `config.yml` and the user's permissions; the reason follows in the log. Player data and stats may not be saved until this works |
+| `[MySQL] Could not add the new stats columns (needs ALTER permission); ...` | Give the database user `ALTER` permission and restart. Until then win streaks and playtime are not saved |
+| `[MySQL] Could not create the addon data table; ...` | Give the database user `CREATE` permission and restart. Until then data saved by addons is not stored |
+| `[MySQL] Could not add the leaderboard indexes (...)` | Leaderboards work, only slower. The reason is in the message |
+| `... was built for an older NewBedwars API; ask its author for a build for API 3` | Update the named addon, see [Upgrading](upgrading.md#addons) |
+
+When you [report a bug](https://github.com/l299l/NewBedwars-Free/issues), include the server version, the NewBedwars version and the relevant part of `logs/latest.log`. Problems with the web panel are listed in [its guide](panel.md#troubleshooting).

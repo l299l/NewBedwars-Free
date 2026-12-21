@@ -3,7 +3,7 @@
 NewBedwars keeps two kinds of player data:
 
 - **Player data:** language and quick-buy layout.
-- **Stats:** wins, losses, kills, deaths, final kills, beds broken and games played. Leaderboards and the stats placeholders use these.
+- **Stats:** wins, losses, kills, deaths, final kills, beds broken and games played, and from 3.0 the current and best win streak, time played in games, and the first and last game. Leaderboards and the stats placeholders use these.
 
 `Storage.Type` in `config.yml` decides where they are kept:
 
@@ -42,9 +42,10 @@ For a database on another machine, set `MySQL.SslMode: REQUIRED` (or `VERIFY_CA`
 | Table | Columns |
 |---|---|
 | `nbw_player_data` | `uuid` (key), `name`, `language`, `fast_buy`, `updated` |
-| `nbw_player_stats` | `uuid` (key), `name`, `wins`, `losses`, `kills`, `deaths`, `final_kills`, `beds_broken`, `games_played` |
+| `nbw_player_stats` | `uuid` (key), `name`, `wins`, `losses`, `kills`, `deaths`, `final_kills`, `beds_broken`, `games_played`, `win_streak`, `best_win_streak`, `playtime_seconds`, `first_played`, `last_played` |
+| `nbw_addon_data` | `uuid`, `owner` (addon), `data_key`, `value`, `updated`: data that addons save per player |
 
-Rows are keyed by the player's UUID, so a player who changes their Minecraft name keeps their stats; `name` is the last name the player joined with. Reading these tables from other programs is safe. The plugin only ever adds to stats (`wins = wins + 1`) and never overwrites them, so editing a stat by hand is safe too. An online player sees the new value after they rejoin.
+Rows are keyed by the player's UUID, so a player who changes their Minecraft name keeps their stats; `name` is the last name the player joined with. Reading these tables from other programs is safe. Game results are added to the stored numbers (`wins = wins + 1`), so editing a stat by hand is safe too; a lost game sets `win_streak` back to 0, and addons can set or reset stats. An online player sees the new value after they rejoin.
 
 ### Upgrading from 2.6-beta or older
 

@@ -442,8 +442,8 @@ public interface NewBedwarsAPI {
     /**
      * Builds one stack of the shop item {@code name} (items.yml, case-insensitive) as {@code viewer} would get it
      * from the shop: texts in their language, team-colored blocks in their team's color (a viewer without a team
-     * gets the plain item), {@code ShopItemStackEvent} with use {@code GIVEN} fired. Nothing is given or paid. Safe
-     * from any thread.
+     * gets the plain item), {@code ShopItemStackEvent} with use {@code GIVEN} fired. Nothing is given or paid. Main
+     * thread only.
      *
      * @return empty when there is no shop item with that name
      * @since 3.0.0
@@ -501,7 +501,7 @@ public interface NewBedwarsAPI {
 
     /**
      * Adds an action that admins can use in the {@code GamePhases} of config.yml, as {@code NAME} or
-     * {@code NAME:argument}. The handler runs on the server thread when the phase's time is over.
+     * {@code NAME:argument}. The handler runs on the server thread when the phase that lists it starts (the previous phase's time ran out or an admin skipped to it).
      */
     void registerPhaseAction(@NotNull Plugin owner, @NotNull String name, @NotNull PhaseActionHandler handler);
 

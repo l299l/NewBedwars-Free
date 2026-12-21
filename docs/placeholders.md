@@ -129,9 +129,11 @@ The best players of all time, for leaderboard holograms, signs or menus (DecentH
 | `%newbedwars_top_<stat>_<position>_name%` | Name of the player at that place |
 | `%newbedwars_top_<stat>_<position>_value%` | Their value |
 
-`<stat>` is `wins`, `kills`, `final_kills` or `beds`, and `<position>` is `1` to `10`. Example: `%newbedwars_top_wins_1_name%` - `%newbedwars_top_wins_1_value%` wins.
+`<stat>` is `wins`, `kills`, `final_kills`, `beds`, `best_win_streak` or `playtime` (in seconds), and `<position>` is `1` to `10`. Example: `%newbedwars_top_wins_1_name%` - `%newbedwars_top_wins_1_value%` wins.
 
 An empty place shows `-` as the name (`LeaderboardPlaceholderEmpty` in the language files) and `0` as the value. The lists are refreshed every `Leaderboards.RefreshSeconds` seconds (60 by default, in `config.yml`). With `Storage.Type: MYSQL` they show the whole network.
+
+`best_win_streak` and `playtime` are new in 3.0. Their lists are only built once one of their placeholders is used, so they show empty places until the next refresh. Both are counted from the update to 3.0.0.
 
 ## Per arena
 

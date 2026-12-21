@@ -2,10 +2,7 @@
 
 See [Getting started](index.md) for how to get `NewBedwarsAPI api` and the dependency.
 
-> [!IMPORTANT]
-> **New in 2.9-beta (API version 2).**
-
-NewBedwars renders every text with [Adventure](https://docs.advntr.dev/) components. `api.getText()` returns the `TextService`, which gives addons the same text engine. Call it on the server thread.
+NewBedwars renders every text with [Adventure](https://docs.advntr.dev/) components. `api.getText()` returns the `TextService`, which gives addons the same text engine. Registering needs the server thread; parsing and rendering are safe from any thread (your placeholder resolvers then run there, so they must only read).
 
 ## Text formats
 
@@ -27,6 +24,7 @@ Text a **player typed** must never be parsed, because it could contain tags. Put
 | `legacy(component)` | the text with `§` colour codes (`§x§r§r§g§g§b§b` for RGB colours) for APIs that only take strings |
 | `plain(component)` | the text without formatting |
 | `registerPlaceholder(owner, name, scope, resolver)` | adds a placeholder, see below |
+| `unregisterPlaceholder(owner, name)` | removes your placeholder |
 | `registerLanguage(owner, code, texts)` | adds texts for `message` and `getMessage` in one language |
 
 ```java
@@ -57,11 +55,9 @@ api.getText().registerPlaceholder(this, "team_tag", PlaceholderScope.TEAM,
 | `ARENA` | an arena | renders empty |
 | `TEAM` | a team (the player is in one, or the text is about one) | renders empty |
 
-`PlaceholderResolver#resolve(Player viewer, ArenaView arena, TeamView team)` is called on the server thread every time a text using the placeholder is rendered, so keep it fast. `viewer` is the player the text is about (the player whose name is listed, whose scoreboard is shown or who sends a chat message); it is `null` in server-wide texts. It returns a `Component` (used as it is), a `String` (parsed like any text), a `Number` or any other object (its `toString()`, as plain text), or `null` for empty. An exception is logged once per name and renders as empty.
+`PlaceholderResolver#resolve(Player viewer, ArenaView arena, TeamView team)` is called every time a text using the placeholder is rendered, normally on the server thread (PlaceholderAPI and `render` can call it from another one), so only read and keep it fast. `viewer` is the player the text is about (the player whose name is listed, whose scoreboard is shown or who sends a chat message); it is `null` in server-wide texts. It returns a `Component` (used as it is), a `String` (parsed like any text), a `Number` or any other object (its `toString()`, as plain text), or `null` for empty. An exception is logged once per name and renders as empty.
 
 A name is 1 to 48 letters, digits, `_` or `.`. `registerPlaceholder` throws `IllegalArgumentException` for other names, for names NewBedwars uses itself (such as `player`, `arena`, `teamColor`) and for names that are already registered. Placeholders are removed when your plugin is disabled or on `unregisterAll(owner)`.
-
-The older `api.registerPlaceholder(owner, name, TextPlaceholder)` (see [Display](display.md#placeholders)) keeps working: it registers a `SERVER` placeholder in the same registry.
 
 ## Messages and languages
 

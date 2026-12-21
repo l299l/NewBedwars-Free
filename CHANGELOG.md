@@ -2,7 +2,9 @@
 
 All notable changes to NewBedwars are documented here.
 
-## [Unreleased]
+## [3.0.0]
+
+The first stable release. See the [upgrade guide](https://l299l.github.io/NewBedwars-Free/upgrading/) before replacing the jar.
 
 ### Added
 - **Below-name title** - `BelowName.Title` in `tablists.yml` adds a separate second part after the health, for example `20 ❤`
@@ -22,6 +24,9 @@ All notable changes to NewBedwars are documented here.
 - **Proxy: MySQL driver** - The bundled MySQL driver was updated to a version without known security issues
 
 ### Changed
+- **Stable release channel** - New installs check for stable updates (`Updates.Channel: RELEASE`); existing servers keep their setting, set it to `RELEASE` to stop getting beta notices. The same applies to the proxy's `updates.channel`
+- **License files** - Every jar now contains the license and a list of the bundled libraries with their licenses
+- **Party invites** - `/party invite` with a shortened form of your own name is refused like inviting yourself
 - **Smaller plugin jar** - The plugin no longer bundles two libraries it only used to format arena files, so the jar is about 2.8 MB smaller. Arena files saved from now on are written as `"key": value` instead of `"key" : value`; old files load as before
 
 ### Addon API

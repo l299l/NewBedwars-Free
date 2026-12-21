@@ -12,7 +12,7 @@ A web admin panel for [NewBedwars](https://modrinth.com/plugin/new-bedwars). Dro
 
 The panel runs inside your Paper server. You don't need a separate website, database or extra program, and it speaks HTTPS out of the box.
 
-> **This is an addon.** It needs **NewBedwars** of the **same version** on the same server. It is a beta, like NewBedwars itself. Please report issues on [GitHub](https://github.com/l299l/NewBedwars-Free/issues).
+> **This is an addon.** It needs **NewBedwars** of the **same version** on the same server. Please report issues on [GitHub](https://github.com/l299l/NewBedwars-Free/issues).
 
 ## Features
 
@@ -48,7 +48,7 @@ The panel runs inside your Paper server. You don't need a separate website, data
 - Group the dashboard arenas by team format
 
 **Accounts, roles and activity log**
-- One account per person, created from the console with a one-time password that must be changed at the first login
+- One account per person, created from the console with a one-time password that is valid for 24 hours and must be changed at the first login
 - Built-in `admin` and `staff` (view only) roles, plus your own roles from 22 permissions, grouped with toggles in the roles editor
 - Nobody can grant more than they have, so a moderator can't make themselves an admin
 - Shop items that run commands or give permissions need their own permission (`shop.commands`) to edit
@@ -121,8 +121,8 @@ The panel runs inside your Paper server. You don't need a separate website, data
 
 ## Requirements
 
-- **NewBedwars 2.9-beta or newer**, the same version as this jar
-- **Server:** Paper 1.21.4 – 26.x (Spigot is not supported from 2.9-beta)
+- **NewBedwars 3.0.0 or newer**, the same version as this jar
+- **Server:** Paper 1.21.4 – 26.x (Spigot and Folia are not supported)
 - NewBedwars 2.8-beta is the last version for Paper 1.17 to 1.21.3
 - **Java:** a standard JDK/JRE (e.g. Eclipse Temurin), which includes the built-in web server
 - One free TCP port (8150 by default)
@@ -149,7 +149,7 @@ The full guide covers roles, your own certificate, reverse proxies, network mode
 | `/nbwpanel user reset <name>` | New one-time password, logs the user out everywhere |
 | `/nbwpanel user delete <name>` / `user list` | Delete an account / list accounts with their role |
 | `/nbwpanel network status` | Network role and, on a gateway, every server's status |
-| `/nbwpanel network secret` | Print a new random shared secret for network mode |
+| `/nbwpanel network secret` | Make a new random shared secret for network mode (from the console it is written to `network-secret.txt`) |
 | `/nbwpanel network forget <server>` | Accept a game server's new certificate |
 
 Commands work from the console, or in game for players with `newbedwars.panel.manage`.

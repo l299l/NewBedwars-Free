@@ -16,7 +16,7 @@ By default (`Network.Mode: NONE`) NewBedwars is a single server and nothing on t
 
 Set up Velocity forwarding as usual (`player-info-forwarding-mode = "MODERN"` in `velocity.toml`, `proxies.velocity` in each Paper server's `config/paper-global.yml`).
 
-> **Install the proxy plugin.** Besides routing, it blocks players from sending fake NewBedwars network messages to your servers. Don't run `Network.Mode: GAME/LOBBY` without it.
+> **Install the proxy plugin.** Besides routing, it blocks players from sending fake NewBedwars network messages to your servers. Don't run `Network.Mode: GAME/LOBBY` without it: install it on Velocity before you set `Network.Mode` on any server.
 
 ## Scoreboard
 `/server/` in `scoreboards.yml` shows the server's name (`Network.ServerId`); the default waiting scoreboard has a `Server:` line. A line with `/server/` is left out on a single server. Existing `scoreboards.yml` files are not changed by an update: add the line yourself.
@@ -100,7 +100,7 @@ mysql:
 updates:
   check: true                      # false = never look for a new proxy version
   notify: true                     # one console line when a newer proxy version is out
-  channel: BETA                    # RELEASE, BETA or ALPHA
+  channel: RELEASE                 # RELEASE, BETA or ALPHA (configs from older versions keep BETA)
 ```
 
 - The proxy picks the fullest arena that still has room (the same rule as `/bw join` on one server). If the game server refuses (the arena filled up in the meantime), the proxy tries one other server. If that fails too, the players go back to the lobby.
@@ -124,6 +124,7 @@ In network mode, `/party` (alias `/p`) is handled by the proxy, so parties survi
 
 ## Security
 - Firewall your backend servers (lobby and game) from the internet and only let the proxy reach them. With Velocity modern forwarding the forwarding secret is the only thing that stops someone from connecting to a backend directly and claiming any identity. Keep `forwarding.secret` private and never expose backend ports.
+- Lobby and game servers trust the messages that reach them through the proxy, so this is only safe while nothing but your proxy can connect to them.
 - The proxy never forwards the `newbedwars:main` plugin channel from players to servers, so clients cannot forge join tickets or party data. Messages from a backend are checked against the sending player's connection, the sender's role (only lobbies define groups) and the size limits above.
 - MySQL: `ssl-mode` defaults to `PREFERRED` (encrypt when the server supports it, no certificate check). For a database on another machine use `REQUIRED`, or `VERIFY_CA` / `VERIFY_IDENTITY` with a trusted certificate, and a dedicated database user that only has access to the NewBedwars database. Only game servers and the proxy need the `nbw_servers` table; treat the credentials in `config.yml` as secrets.
 - Hardening added in 2.6-beta: a join request is only accepted for the player who sent it (target at most 64 characters); a game server can only move players that are on it; join tickets expire and a lobby allows one join request per player per second; the proxy drops oversized or malformed messages and reserves arena slots only until the real state arrives; when `game-servers` is set in the proxy config, states from other servers are ignored (and logged once); the proxy only reads the first 256 `nbw_servers` rows. The proxy config and item/GUI YAML are loaded with a safe loader (no `!!java` tags), and `/bw arena import` limits unpacked size to 2 GB.

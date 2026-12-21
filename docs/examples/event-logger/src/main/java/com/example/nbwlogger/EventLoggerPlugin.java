@@ -5,6 +5,7 @@ import com.l299l.newbedwars.api.bossbar.*;
 import com.l299l.newbedwars.api.edit.*;
 import com.l299l.newbedwars.api.command.*;
 import com.l299l.newbedwars.api.registry.*;
+import com.l299l.newbedwars.api.text.PlaceholderScope;
 import com.l299l.newbedwars.api.*;
 import com.l299l.newbedwars.api.events.*;
 import org.bukkit.Bukkit;
@@ -49,8 +50,8 @@ public class EventLoggerPlugin extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(this, this);
         NewBedwarsAPI api = NewBedwarsAPI.get();
         getLogger().info("API version of NewBedwars: " + api.getVersion());
-        if (api.getApiVersion() < 2) {
-            getLogger().warning("NewBedwars 2.9-beta or newer is needed (API version 2), disabling.");
+        if (api.getApiVersion() < 3) {
+            getLogger().warning("NewBedwars 3.0.0 or newer is needed (API version 3), disabling.");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -92,7 +93,8 @@ public class EventLoggerPlugin extends JavaPlugin implements Listener {
         api.registerCommand(this, new InfoCommand("nbwinfo"), CommandContext.GAME, CommandContext.LOBBY_ADMIN, CommandContext.CONSOLE);
 
         // Placeholder: {logger_events} in tablists.yml, /logger_events/ in scoreboards.yml and bossBars.yml.
-        api.registerPlaceholder(this, "logger_events", (viewer, arena) -> String.valueOf(loggedEvents.get()));
+        api.getText().registerPlaceholder(this, "logger_events", PlaceholderScope.SERVER,
+                (viewer, arena, team) -> loggedEvents.get());
         log("Registered phase action, shop logic, armor tier, upgrade, trap, placeholder and 2 commands");
     }
 
@@ -206,7 +208,7 @@ public class EventLoggerPlugin extends JavaPlugin implements Listener {
             ExtraData extra = w.getExtra(this);
             extra.set("wins", extra.getInt("wins", 0) + 1);
         }
-        log("GameEnd " + a(e) + " winner=" + (w == null ? "DRAW" : w.getName()));
+        log("GameEnd " + a(e) + " winner=" + (w == null ? "DRAW" : w.getName()) + " reason=" + e.getReason());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -304,7 +306,7 @@ public class EventLoggerPlugin extends JavaPlugin implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onSpectate(PlayerSpectateEvent e) {
-        log("Spectate " + e.getPlayer().getName() + " -> " + a(e) + " cancelled=" + e.isCancelled());
+        log("Spectate " + e.getPlayer().getName() + " -> " + a(e) + " reason=" + e.getReason() + " cancelled=" + e.isCancelled());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

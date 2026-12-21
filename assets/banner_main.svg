@@ -17,8 +17,8 @@
       <stop offset="40%" style="stop-color:#ffffff" />
       <stop offset="100%" style="stop-color:#ffd93d" />
     </linearGradient>
-    <!-- Beta badge gradient -->
-    <linearGradient id="betaGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+    <!-- Version badge gradient -->
+    <linearGradient id="badgeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" style="stop-color:#ff4444" />
       <stop offset="100%" style="stop-color:#cc0000" />
     </linearGradient>
@@ -135,13 +135,13 @@
     Modern · Configurable · Feature-Rich
   </text>
 
-  <!-- Beta badge -->
+  <!-- Version badge -->
   <g transform="translate(820, 105)">
-    <rect x="0" y="0" width="90" height="28" rx="14" fill="url(#betaGrad)"/>
+    <rect x="0" y="0" width="90" height="28" rx="14" fill="url(#badgeGrad)"/>
     <rect x="1" y="1" width="88" height="26" rx="13" fill="none" stroke="#ff8888" stroke-width="1" opacity="0.5"/>
     <text x="45" y="19" font-family="'Segoe UI', Arial, sans-serif" font-size="13"
           font-weight="700" fill="#ffffff" text-anchor="middle" letter-spacing="2">
-      v2.9-BETA
+      v3.0.0
     </text>
   </g>
 

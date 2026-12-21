@@ -18,29 +18,43 @@ See [Getting started](index.md) for how to get `NewBedwarsAPI api` and the depen
 | `getUpgradePrices()` / `saveUpgradePrices(upgrade, tiers)` | `UpgradePrice`s of `data/upgrades.yml` (`name`, `tiers`, `maxLevel`, `builtIn`); a tier (`UpgradeTier`) is a `price` and a `currency` |
 | `getOptions()` | materials, enchantments, flags, logic keys, upgrades, price types, buy actions and languages of this server |
 
-`ShopGui.itemPrices()` **(2.8-beta)** is a map of shop item id to `ItemPrice` (`price`, `currency`, `amount`; the last two may be null = the item's own), the `ItemPrices` section of the file (see [Shop and upgrades](../shop-and-upgrades.md)). When saving, `null` keeps the current prices and an empty map removes them. The older `ShopGui` constructors still work.
+`ShopGui.itemPrices()` is a map of shop item id to `ItemPrice` (`price`, `currency`, `amount`; the last two may be null = the item's own), the `ItemPrices` section of the file (see [Shop and upgrades](../shop-and-upgrades.md)). When saving, `null` keeps the current prices and an empty map removes them.
 
 Changes return a `ShopResult` (`OK`, `NOT_FOUND`, `INVALID` with the field in `detail`, `IN_USE` with the places in `detail`, `BUSY`, `NAME_TAKEN`, `FAILED`).
-
-> [!WARNING]
-> **`ShopGui.closeOnTransaction` is deprecated and will be removed in the first stable release (3.0.0).** The `CloseOnTransaction` setting of GUI files never had an effect (shops always stay open after a purchase), so it was removed from GUI files and the web panel in 2.8-beta. The record component is still there so existing addons keep compiling, but it is always `false` and ignored when saving. Pass `false` and don't read it.
 
 ```java
 ShopEditor shop = api.getShop();
 shop.getItem("Wool").thenAccept(item -> item.ifPresent(wool ->
         shop.saveItem(new ShopItem(wool.name(), wool.material(), 32, wool.price(), wool.priceType(), wool.onBuy(),
-                wool.logic(), wool.permanent(), wool.permission(), wool.enchantments(), wool.flags(), List.of()))));
+                wool.logic(), wool.permanent(), wool.permission(), wool.enchantments(), wool.flags(), List.of(),
+                wool.commands(), wool.openGui(), wool.givePermission(), wool.priceMaterial()))));
 ```
 
-## Game modes
+## Shops and shop items
 
-> **New in 2.8-beta.**
+| `NewBedwarsAPI` | Does |
+|---|---|
+| `openShop(player)` / `openUpgrades(player)` | opens the menu of the player's team like the NPC (`ShopOpenEvent` fires first). `false` when the player is not alive in a `PLAYING` arena, has no team or no shop, or an addon cancelled it. Server thread |
+| `getShopItemName(item)` | the `items.yml` name of a shop item stack, empty for other items |
+| `createShopItem(name, viewer)` | one stack as `viewer` would get it (their language, team colour; `ShopItemStackEvent` fires). Nothing is paid or given. Server thread |
+| `giveShopItem(player, name, amount)` | gives the item for free, extra items drop at the player's feet; `false` for an unknown name or amount below 1. Server thread |
+
+```java
+if (api.getShopItemName(player.getInventory().getItemInMainHand()).isEmpty()) {
+    api.giveShopItem(player, "Wool", 16);
+}
+api.openShop(player);
+```
+
+`ShopOpenEvent` can cancel the menu (no message is sent), `ShopCloseEvent` fires after it closed. Right-click behaviour of special items is [shop item logic](registering.md#shop-item-logic).
+
+## Game modes
 
 `api.getModes()` returns `ModeService`, the data behind the web panel's Modes page and its **Apply mode** picker. Every method can be called from any thread and returns a `CompletableFuture`; the work runs on the server thread and the futures complete there.
 
 | Method | Does |
 |---|---|
-| `getModes()` | `ModeInfo`s in the order of `modes.yml`, then built-in modes the file doesn't list: `id`, `generators`, `gamePhases`, `shopGui`, `upgradeGui` (null = the mode leaves it unchanged), `maxInTeam` (0 = unchanged), `teams` (a hint, never applied; 0 = not set), `builtIn`, `scoreboards` **(2.9-beta)** (sidebar ids from `scoreboards.yml` per game state `Waiting`, `InGame`, `Ending`, a missing state = unchanged; `saveMode` rejects unknown states and ids; the nine-argument constructor sets it to empty and `saveMode` then removes the block) and `tablist` (tab list layout id, null = unchanged; `saveMode` rejects an unknown layout with `unknown tablist: X`; the old eight-argument `ModeInfo` constructor still exists and sets it to null) |
+| `getModes()` | `ModeInfo`s in the order of `modes.yml`, then built-in modes the file doesn't list: `id`, `generators`, `gamePhases`, `shopGui`, `upgradeGui` (null = the mode leaves it unchanged), `maxInTeam` (0 = unchanged), `teams` (a hint, never applied; 0 = not set), `builtIn`, `scoreboards` (sidebar ids from `scoreboards.yml` per game state `Waiting`, `InGame`, `Ending`, a missing state = unchanged; `saveMode` rejects unknown states and ids; an empty map removes the block) and `tablist` (tab list layout id, null = unchanged; `saveMode` rejects an unknown layout with `unknown tablist: X`) |
 | `getPhaseLists()` | `PhaseListInfo`s: the `id` and its `phases` (`PhaseInfo`: `name`, `duration` in seconds until the next phase, 0 for the last one, and `actions` as written in `modes.yml`, e.g. `DIAMOND_GENERATOR:2`) |
 | `getArenaModes()` | `ArenaModeInfo` per arena, sorted by name: `arena`, `waiting` (only then can a mode be applied), `generators`, `gamePhases`, `shopGui`, `upgradeGui` (null when not set), `maxInTeam` and `teams` (team count) |
 | `getGeneratorConfigs()` | ids of every loaded generator config, sorted |

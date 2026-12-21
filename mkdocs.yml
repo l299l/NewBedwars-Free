@@ -76,6 +76,7 @@ nav:
   - Home: index.md
   - Getting started:
       - Installation: installation.md
+      - Upgrading to 3.0: upgrading.md
       - Arena setup: arena-setup.md
       - Shop and upgrades: shop-and-upgrades.md
       - Game modes and phases: game-modes.md
@@ -86,6 +87,7 @@ nav:
       - Placeholders: placeholders.md
       - Storage: storage.md
       - Balance simulator: balance-simulator.md
+      - Changelog: changelog.md
   - Network and panel:
       - Network mode: network.md
       - Web panel: panel.md
