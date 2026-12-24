@@ -30,6 +30,7 @@ The first stable release. See the [upgrade guide](https://l299l.github.io/NewBed
 - **Proxy: MySQL driver** - The bundled MySQL driver was updated to a version without known security issues
 
 ### Changed
+- **Exploded team blocks drop** - Placed wool, glass, terracotta, concrete and other colored shop blocks destroyed by TNT or a fireball now drop as the shop item; before, they disappeared
 - **Stable release channel** - New installs check for stable updates (`Updates.Channel: RELEASE`); existing servers keep their setting, set it to `RELEASE` to stop getting beta notices. The same applies to the proxy's `updates.channel`
 - **License files** - Every jar now contains the license and a list of the bundled libraries with their licenses
 - **Party invites** - `/party invite` with a shortened form of your own name is refused like inviting yourself

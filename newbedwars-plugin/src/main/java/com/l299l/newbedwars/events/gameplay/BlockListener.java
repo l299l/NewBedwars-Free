@@ -17,6 +17,7 @@ import org.bukkit.entity.*;
 import com.l299l.newbedwars.arena.player.GamePlayer;
 import com.l299l.newbedwars.arena.team.Team;
 import com.l299l.newbedwars.config.properties.Properties;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import com.l299l.newbedwars.arena.setup.DecoUtils;
 import org.bukkit.Material;
@@ -36,6 +37,7 @@ import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Objects;
 
 import static com.l299l.newbedwars.events.gameplay.GameplayUtil.*;
 
@@ -205,13 +207,32 @@ public class BlockListener implements Listener {
             return arena.isBlastProtBlock(loc.clone().add(0, 1, 0));
         });
 
+        Player itemOwner = explosionItemOwner(e.getEntity(), arena);
         e.blockList().removeIf(block -> {
             TeamColor.Kind kind = TeamColor.kindOf(block.getType());
             if (kind == null || kind == TeamColor.Kind.BED) return false;
             arena.removeBlastProtBlock(block.getLocation());
+            ItemStack drop = explosionDrop(block.getType(), kind, itemOwner);
             block.setType(Material.AIR, false);
+            if (drop != null) {
+                block.getWorld().dropItemNaturally(block.getLocation().add(0.5, 0.5, 0.5), drop);
+            }
             return true;
         });
+    }
+
+    private Player explosionItemOwner(Entity exploded, IArena arena) {
+        Object source = null;
+        if (exploded instanceof TNTPrimed tnt) source = tnt.getSource();
+        else if (exploded instanceof Projectile projectile) source = projectile.getShooter();
+        if (source instanceof Player p && arena.isPlayerInArena(p)) return p;
+        return arena.getPlayers().stream().map(Bukkit::getPlayer).filter(Objects::nonNull).findFirst().orElse(null);
+    }
+
+    private ItemStack explosionDrop(Material type, TeamColor.Kind kind, Player itemOwner) {
+        CustomItem shopItem = plugin.getCustomItemManager().getTeamBlockItem(kind);
+        if (shopItem == null || itemOwner == null) return null;
+        return shopItem.getItem(itemOwner, 1).withType(type);
     }
 
     @EventHandler
