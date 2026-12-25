@@ -2,7 +2,7 @@
 
 All notable changes to NewBedwars are documented here.
 
-## [3.0.0]
+## [3.0.0] - 25.12.2026
 
 The first stable release. See the [upgrade guide](https://l299l.github.io/NewBedwars-Free/upgrading/) before replacing the jar.
 
